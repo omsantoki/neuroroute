@@ -1,0 +1,25 @@
+# USD per 1M tokens, standard tier, short-context (<=272K input) rates.
+# Source: https://developers.openai.com/api/docs/pricing (checked 2026-12-02).
+# Keys are bare model ids (no provider prefix). Add an entry for any model you
+# put in MODEL_*; unpriced models are reported with cost 0 and priced=false.
+currency: USD
+unit: per_1m_tokens
+verified: "2026-12-02"
+models:
+  # configured tiers
+  gpt-5-nano:   {input: 0.05, cached_input: 0.005, output: 0.40}
+  gpt-5-mini:   {input: 0.25, cached_input: 0.025, output: 2.00}
+  gpt-5.5:      {input: 5.00, cached_input: 0.50,  output: 30.00}
+  # other OpenAI models that can be swapped in
+  gpt-5:        {input: 1.25, cached_input: 0.125, output: 10.00}
+  gpt-5.1:      {input: 1.25, cached_input: 0.125, output: 10.00}
+  gpt-5.2:      {input: 1.75, cached_input: 0.175, output: 14.00}
+  gpt-5.4-nano: {input: 0.20, cached_input: 0.02,  output: 1.25}
+  gpt-5.4-mini: {input: 0.75, cached_input: 0.075, output: 4.50}
+  gpt-5.4:      {input: 2.50, cached_input: 0.25,  output: 15.00}
+  gpt-4.1-mini: {input: 0.40, cached_input: 0.10,  output: 1.60}
+  gpt-4.1:      {input: 2.00, cached_input: 0.50,  output: 8.00}
+  gpt-4o-mini:  {input: 0.15, cached_input: 0.075, output: 0.60}
+  gpt-4o:       {input: 2.50, cached_input: 1.25,  output: 10.00}
+  # embeddings (input only)
+  text-embedding-3-small: {input: 0.02, output: 0.0}
