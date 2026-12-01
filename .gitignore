@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*credentials*.json
+
+# assistant / tooling local files
+CLAUDE.md
+AGENTS.md
+.claude/
+graphify-out/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# data
+data/raw/
+benchmark/cache/
+models/*.pkl
+
+# os
+.DS_Store
+Thumbs.db
+
+# local prompt kit (kept out of the repo)
+PROMPTS.md
