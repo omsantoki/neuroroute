@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Live routing view
+The dashboard SHALL let a user enter a query, choose a mode (cheap, balanced, best) and optionally attach image, audio or PDF files, send it to the API, and show the answer, the execution graph that ran (with escalations visibly distinguished from the attempt that produced the answer) and a per-node table of kind, model, tokens, cost, latency and confidence. API errors MUST be shown as a message, not a crash.
+
+#### Scenario: Query with an escalation
+- **WHEN** a routed query escalates from tier 1 to tier 2
+- **THEN** the graph shows both attempts, an escalation edge between them, and the tier 2 nodes marked as the answering attempt
+
+#### Scenario: API unreachable
+- **WHEN** the API cannot be reached
+- **THEN** the Live tab shows an error message with the configured API URL
+
+### Requirement: Benchmark comparison view
+The dashboard SHALL load the most recent benchmark results file and show headline cards comparing a selected NeuroRoute mode against `fixed_large` (cost saving, accuracy change, p50 latency change, share escalated), a cost vs accuracy chart with the Pareto front, p50/p95 latency bars, the escalation rate per system and accuracy per category. Values MUST come only from the results file.
+
+#### Scenario: No results yet
+- **WHEN** `benchmark/results/` contains no results file
+- **THEN** the tab explains how to run the benchmark instead of failing
+
+#### Scenario: Latest file is chosen
+- **WHEN** several results files exist
+- **THEN** the one with the newest timestamp in its name is shown by default
+
+### Requirement: Telemetry view with savings estimate
+The dashboard SHALL list recent routed queries from the API's telemetry endpoint and show total actual cost, the estimated cost of an always-large pipeline for the same queries, and the difference. The estimate MUST price the first answering sample's tokens at the tier 3 model's rates and MUST be labelled as an estimate.
+
+#### Scenario: Savings computed
+- **WHEN** two queries were answered at tier 1 for $0.0002 in total and their tier 3 estimate is $0.004
+- **THEN** the tab shows $0.0038 saved (95%)
+
+#### Scenario: Tier 3 model not priced
+- **WHEN** the tier 3 model has no entry in the price table
+- **THEN** the savings card says the estimate is unavailable instead of showing zero

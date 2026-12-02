@@ -16,7 +16,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY neuroroute ./neuroroute
 COPY benchmark ./benchmark
 COPY dashboard ./dashboard
+COPY .streamlit ./.streamlit
 RUN uv sync --frozen --no-dev
 
-EXPOSE 8000
+EXPOSE 8000 8501
 CMD ["uvicorn", "neuroroute.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
