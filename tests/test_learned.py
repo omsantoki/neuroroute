@@ -19,6 +19,7 @@ from neuroroute.executor.adapters.base import AdapterError
 from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
 from neuroroute.planner.graph_builder import build_attempt_graph
 from neuroroute.planner.policy import load_policy
+from neuroroute.telemetry.store import MemoryTelemetryStore
 from neuroroute.types import NodeKind, QueryProfile
 from tests.conftest import FAKE_KEY
 from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
@@ -117,9 +118,11 @@ async def test_ladder_uses_suggested_tier(tmp_path) -> None:
         NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, FakeEmbedder()),
     }
     suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=HARD), None)
-    ladder = EscalationLadder(settings, policy, handlers, suggester=suggester)
+    recorder = MemoryTelemetryStore()
+    ladder = EscalationLadder(settings, policy, handlers, recorder=recorder, suggester=suggester)
     result = await ladder.route("Who wrote Hamlet?")
     assert result.path[0] == "router" and result.attempts[0].tier == 3
+    assert sorted(e["node_id"] for e in recorder.events) == sorted(result.path)
     assert result.profile.suggested_tier == 3 and result.profile.source == "learned"
 
 

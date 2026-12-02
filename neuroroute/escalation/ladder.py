@@ -72,7 +72,9 @@ class EscalationLadder:
     def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
         return select_route(profile, mode, self.policy)
 
-    async def _suggest_tier(self, query: str, profile: QueryProfile, result: RouteResult) -> float:
+    async def _suggest_tier(
+        self, query: str, profile: QueryProfile, result: RouteResult, events: list[Any]
+    ) -> float:
         """Let the learned router (and the LLM tie-break) pick the base tier. Returns cost."""
         assert self.suggester is not None
         heuristic = rule_tier(profile, self.policy)
@@ -85,6 +87,7 @@ class EscalationLadder:
         profile.source = source  # type: ignore[assignment]
         result.nodes.extend(nodes)
         result.path.extend(n.node_id for n in nodes)
+        events.extend(TelemetryEvent.from_result(result.query_id, n) for n in nodes)
         return sum(n.cost_usd for n in nodes)
 
     async def _convert(
@@ -172,7 +175,7 @@ class EscalationLadder:
         result.path.extend(conversion.results.keys())
         pre_cost = conversion.cost_usd
         if self.suggester is not None:
-            pre_cost += await self._suggest_tier(routed_query, profile, result)
+            pre_cost += await self._suggest_tier(routed_query, profile, result, events)
         plan = self.plan(profile, mode)
         tiers = self._tiers(plan)
         for tier in tiers:  # fail fast before spending anything
