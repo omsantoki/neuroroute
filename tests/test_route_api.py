@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from neuroroute.api.main import create_app
+from neuroroute.config import get_settings
+from neuroroute.escalation.ladder import RouterConfigError
+from neuroroute.telemetry.store import MemoryTelemetryStore
+from neuroroute.types import NodeKind, NodeResult, RouteResult
+from tests.conftest import FAKE_KEY
+
+
+class StubRouter:
+    def __init__(self, result: RouteResult | None = None, exc: Exception | None = None):
+        self.result = result
+        self.exc = exc
+        self.calls: list[tuple[str, str]] = []
+
+    async def route(self, query, mode="balanced", attachments=None) -> RouteResult:
+        self.calls.append((query, mode))
+        if self.exc:
+            raise self.exc
+        assert self.result is not None
+        return self.result.model_copy(update={"mode": mode})
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OPENAI_API_KEY", FAKE_KEY)
+    monkeypatch.chdir("/")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def ok_result() -> RouteResult:
+    node = NodeResult(node_id="t1_s1", kind=NodeKind.LLM, model="openai:m", output="4",
+                      cost_usd=0.0001, latency_ms=12.0)  # fmt: skip
+    return RouteResult(answer="4", path=["t1_s1"], nodes=[node], confidence=0.9,
+                       total_cost_usd=0.0001)  # fmt: skip
+
+
+def client(router: StubRouter) -> TestClient:
+    return TestClient(create_app(router=router, store=MemoryTelemetryStore()))
+
+
+def test_route_success() -> None:
+    router = StubRouter(ok_result())
+    response = client(router).post("/route", json={"query": "What is 2+2?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == "4" and body["mode"] == "balanced"
+    assert body["nodes"][0]["cost_usd"] > 0 and body["nodes"][0]["latency_ms"] > 0
+    assert router.calls == [("What is 2+2?", "balanced")]
+    assert FAKE_KEY not in response.text
+
+
+def test_route_passes_mode() -> None:
+    router = StubRouter(ok_result())
+    assert (
+        client(router).post("/route", json={"query": "hi", "mode": "best"}).json()["mode"] == "best"
+    )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"query": ""}, {"query": "   "}, {"query": "hi", "mode": "turbo"}, {}],
+)
+def test_route_rejects_invalid_input(payload: dict) -> None:
+    assert client(StubRouter(ok_result())).post("/route", json=payload).status_code == 422
+
+
+def test_route_missing_tier_model_is_503() -> None:
+    router = StubRouter(exc=RouterConfigError("MODEL_TIER1 is not set"))
+    response = client(router).post("/route", json={"query": "hi"})
+    assert response.status_code == 503
+    assert "MODEL_TIER1" in response.json()["detail"]
+
+
+def test_route_all_failed_is_502() -> None:
+    failed = RouteResult(
+        answer="", stop_reason="error",
+        nodes=[NodeResult(node_id="t1_s1", kind=NodeKind.LLM, error="openai: down")],
+    )  # fmt: skip
+    response = client(StubRouter(failed)).post("/route", json={"query": "hi"})
+    assert response.status_code == 502
+    detail = response.json()["detail"]
+    assert detail["query_id"] == failed.query_id
+    assert detail["errors"] == ["t1_s1: openai: down"]
+
+
+def test_real_wiring_without_tier_models_is_503() -> None:
+    app = create_app(store=MemoryTelemetryStore())
+    response = TestClient(app).post("/route", json={"query": "hi"})
+    assert response.status_code == 503
+    assert "MODEL_TIER1" in response.json()["detail"]
+
+
+def test_health_reports_telemetry_backend() -> None:
+    response = client(StubRouter(ok_result())).get("/health")
+    assert response.json()["telemetry"] == "memory"

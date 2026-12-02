@@ -1,0 +1,27 @@
+## Purpose
+
+Exposes the router over HTTP so clients, the benchmark and the dashboard can send a query and see exactly how it was answered.
+
+## ADDED Requirements
+
+### Requirement: Route endpoint
+The API SHALL expose `POST /route` accepting a JSON body with a non-empty `query` and an optional `mode` of `cheap`, `balanced` (default) or `best`. It MUST return a route result containing the query id, the answer, the mode, the query profile, the ordered list of executed node ids, per-node model, tokens, cost, latency and confidence, the overall confidence, the number of escalations, total cost, total latency, per-attempt summaries with their execution graphs, and the stop reason.
+
+#### Scenario: Successful route
+- **WHEN** a client posts `{"query": "What is 2+2?"}`
+- **THEN** the response is 200 with a non-empty answer, mode `balanced` and at least one node with its cost and latency
+
+#### Scenario: Invalid input
+- **WHEN** a client posts an empty query or an unknown mode
+- **THEN** the response is 422
+
+#### Scenario: No secrets in the result
+- **WHEN** a client calls `POST /route`
+- **THEN** the response body does not contain any API key value
+
+### Requirement: Routing failures are reported clearly
+If every attempt fails, the endpoint SHALL respond with HTTP 502 and an error message without provider credentials. If the tier models are not configured, it MUST respond with HTTP 503 naming the missing setting.
+
+#### Scenario: Tier models missing
+- **WHEN** `MODEL_TIER1` is not set and a client posts a query
+- **THEN** the response is 503 and the message names `MODEL_TIER1`

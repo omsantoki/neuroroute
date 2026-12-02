@@ -1,0 +1,23 @@
+## Purpose
+
+Keeps a durable record of every node execution and every routed query, so cost, latency and escalation behaviour can be analysed and shown on the dashboard.
+
+## ADDED Requirements
+
+### Requirement: Events and query summaries are persisted
+The telemetry store SHALL persist every node telemetry event and one summary row per routed query (query id, mode, answer, confidence, escalations, total cost, total latency, stop reason, time). It MUST create its tables on startup if they do not exist.
+
+#### Scenario: Fresh database
+- **WHEN** the store starts against an empty database
+- **THEN** the event and query tables exist afterwards
+
+#### Scenario: Route recorded
+- **WHEN** a query is routed through three nodes
+- **THEN** three event rows and one query row are stored with the same query id
+
+### Requirement: Telemetry never breaks routing
+A failure to write telemetry SHALL be logged and MUST NOT fail the route request. When the database is unreachable at startup, the service MUST keep running with an in-memory store and report which backend is active.
+
+#### Scenario: Database down at startup
+- **WHEN** the API starts and the database cannot be reached
+- **THEN** the API starts, routes queries and reports the telemetry backend as `memory`
