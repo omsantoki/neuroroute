@@ -22,6 +22,7 @@ __pycache__/
 # data
 data/raw/
 benchmark/cache/
+benchmark/corpus/
 models/*.pkl
 
 # os
