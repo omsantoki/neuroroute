@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     max_cost_per_query_usd: float = Field(default=0.05, gt=0)
     max_latency_ms: int = Field(default=30000, gt=0)
 
+    # Retrieval (RAG)
+    rag_enabled: bool = True
+    qdrant_collection: str = "neuroroute_docs"
+    rag_top_k: int = Field(default=4, ge=1, le=20)
+
     # Routing policy file; empty means the bundled planner/policies.yaml
     policies_path: str | None = None
 

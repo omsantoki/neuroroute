@@ -15,6 +15,7 @@ from neuroroute.config import Settings, get_settings
 from neuroroute.escalation.ladder import EscalationLadder, RouterConfigError
 from neuroroute.executor.adapters.registry import AdapterRegistry
 from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
+from neuroroute.executor.rag import QdrantRetriever, RetrievalHandler
 from neuroroute.planner.policy import cached_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore, TelemetryStore, create_store
 from neuroroute.types import NodeKind, RouteResult, RoutingMode
@@ -40,15 +41,37 @@ class RouteRequest(BaseModel):
         return value
 
 
-def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationLadder, Any]:
-    """Wire the ladder with real adapters. Returns the ladder and the registry to close."""
+class Resources:
+    """Network clients owned by a router, closed together on shutdown."""
+
+    def __init__(self, registry: AdapterRegistry, *clients: Any) -> None:
+        self.registry = registry
+        self.clients = [c for c in clients if c is not None]
+
+    async def aclose(self) -> None:
+        await self.registry.aclose()
+        for client in self.clients:
+            await client.close()
+
+
+def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationLadder, Resources]:
+    """Wire the ladder with real adapters. Returns the ladder and the resources to close."""
     policy = cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
-    handlers = {
+    embedder = registry.embedder()
+    handlers: dict[NodeKind, Any] = {
         NodeKind.LLM: LLMNodeHandler(registry),
-        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, registry.embedder()),
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, embedder),
     }
-    return EscalationLadder(settings, policy, handlers, recorder=store), registry
+    qdrant = None
+    if settings.rag_enabled and embedder is not None:
+        from qdrant_client import AsyncQdrantClient
+
+        qdrant = AsyncQdrantClient(url=settings.qdrant_url, timeout=3)
+        retriever = QdrantRetriever(qdrant, embedder, settings.qdrant_collection)
+        handlers[NodeKind.RAG] = RetrievalHandler(retriever, top_k=settings.rag_top_k)
+    ladder = EscalationLadder(settings, policy, handlers, recorder=store)
+    return ladder, Resources(registry, qdrant)
 
 
 def create_app(*, router: Router | None = None, store: TelemetryStore | None = None) -> FastAPI:

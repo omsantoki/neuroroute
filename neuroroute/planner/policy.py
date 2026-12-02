@@ -74,6 +74,16 @@ class ConfidencePolicy(BaseModel):
         return self
 
 
+class ContextPolicy(BaseModel):
+    """A context node (retrieval or tool) that runs before the samples."""
+
+    enabled: bool = True
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+CONTEXT_NODES = ("rag", "calculator", "web_search")
+
+
 class Policy(BaseModel):
     modes: dict[str, ModePolicy]
     tiers: dict[int, TierPolicy]
@@ -82,9 +92,13 @@ class Policy(BaseModel):
     context_max_chars: int = Field(default=4000, gt=0)
     confidence: ConfidencePolicy = Field(default_factory=ConfidencePolicy)
     prompts: dict[str, str] = Field(default_factory=dict)
+    context: dict[str, ContextPolicy] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _cross_references(self) -> Policy:
+        unknown = set(self.context) - set(CONTEXT_NODES)
+        if unknown:
+            raise ValueError(f"unknown context nodes {sorted(unknown)}")
         missing_modes = {"cheap", "balanced", "best"} - set(self.modes)
         if missing_modes:
             raise ValueError(f"policy is missing modes {sorted(missing_modes)}")
@@ -102,6 +116,10 @@ class Policy(BaseModel):
         if not self.rules:
             raise ValueError("policy needs at least one rule")
         return self
+
+    def context_enabled(self, name: str) -> bool:
+        entry = self.context.get(name)
+        return entry is not None and entry.enabled
 
     def prompt(self, task_type: TaskType | str) -> str:
         key = task_type.value if isinstance(task_type, TaskType) else task_type

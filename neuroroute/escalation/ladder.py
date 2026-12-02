@@ -11,7 +11,7 @@ from neuroroute.analyzer.heuristics import analyze
 from neuroroute.config import Settings
 from neuroroute.executor.adapters.tokens import count_tokens
 from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
-from neuroroute.planner.graph_builder import build_attempt_graph, tier_model
+from neuroroute.planner.graph_builder import CONTEXT_KINDS, build_attempt_graph, tier_model
 from neuroroute.planner.policy import Policy, RoutePlan, select_route
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 from neuroroute.types import (
@@ -65,6 +65,25 @@ class EscalationLadder:
 
     def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
         return select_route(profile, mode, self.policy)
+
+    def context_for(self, profile: QueryProfile) -> list[str]:
+        """Context nodes this query needs and this ladder can run."""
+        wanted: list[str] = []
+        if profile.needs_retrieval and self.settings.rag_enabled:
+            wanted.append("rag")
+        wanted += [t for t in ("calculator", "web_search") if t in profile.needs_tools]
+        names = []
+        for name in wanted:
+            kind = CONTEXT_KINDS[name][0]
+            handler = self.handlers.get(kind)
+            supports = getattr(handler, "supports", None)
+            if (
+                handler is not None
+                and self.policy.context_enabled(name)
+                and (supports is None or supports(name))
+            ):
+                names.append(name)
+        return names
 
     def _tiers(self, plan: RoutePlan) -> list[int]:
         return [t for t in plan.tiers() if t in self.policy.tiers]
@@ -121,6 +140,8 @@ class EscalationLadder:
         result = RouteResult(answer="", mode=mode, profile=profile)
         spent = 0.0
         extra: list[dict[str, Any]] = []
+        context = self.context_for(profile)
+        shared: dict[str, NodeResult] = {}
         best: AttemptSummary | None = None
         stop_reason: StopReason | None = None
 
@@ -135,15 +156,20 @@ class EscalationLadder:
                     stop_reason = "budget_cost"
                     break
 
-            graph = build_attempt_graph(tier, profile, self.policy, self.settings)
+            first = index == 0
+            graph = build_attempt_graph(
+                tier, profile, self.policy, self.settings, context if first else None
+            )
             ctx = RunContext(
                 query_id=result.query_id, query=query, extra_messages=extra,
-                metadata={"mode": mode, "tier": tier},
+                metadata={"mode": mode, "tier": tier}, shared=dict(shared),
             )  # fmt: skip
             attempt_start = self.clock()
             node_results = await runner.run(graph, ctx, deadline_s=max(remaining_ms, 0) / 1000)
             attempt = self._summarize(tier, graph, node_results)
             attempt.latency_ms = (self.clock() - attempt_start) * 1000
+            if first:
+                shared = {name: node_results[name] for name in context if name in node_results}
             spent += attempt.cost_usd
             result.attempts.append(attempt)
             result.nodes.extend(node_results.values())

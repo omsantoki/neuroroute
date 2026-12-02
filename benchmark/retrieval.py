@@ -4,48 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from neuroroute.executor.adapters.embeddings import Embedder
+from neuroroute.executor.rag import Chunk, chunk_markdown, load_corpus
 
-_HEADING = re.compile(r"(?m)^(?=#{1,3} )")
+__all__ = ["Chunk", "Retriever", "chunk_markdown", "load_corpus"]
+
 _EMBED_BATCH = 64
-
-
-@dataclass(frozen=True)
-class Chunk:
-    source: str
-    text: str
-
-
-def chunk_markdown(text: str, source: str, max_chars: int = 800) -> list[Chunk]:
-    """Split on headings, then pack paragraphs into chunks of at most `max_chars`."""
-    chunks: list[Chunk] = []
-    for section in _HEADING.split(text):
-        paragraphs = [p.strip() for p in section.split("\n\n") if p.strip()]
-        current = ""
-        for para in paragraphs:
-            if current and len(current) + len(para) + 2 > max_chars:
-                chunks.append(Chunk(source, current))
-                current = ""
-            current = f"{current}\n\n{para}" if current else para
-            while len(current) > max_chars:
-                chunks.append(Chunk(source, current[:max_chars]))
-                current = current[max_chars:]
-        if current:
-            chunks.append(Chunk(source, current))
-    return chunks
-
-
-def load_corpus(corpus_dir: Path, max_chars: int = 800) -> list[Chunk]:
-    chunks: list[Chunk] = []
-    for path in sorted(corpus_dir.glob("*.md")):
-        chunks.extend(chunk_markdown(path.read_text(), path.name, max_chars))
-    return chunks
 
 
 class Retriever:

@@ -1,4 +1,7 @@
-"""Builds the execution graph for one tier attempt: parallel samples -> confidence check."""
+"""Builds the execution graph for one tier attempt.
+
+[context nodes] -> N parallel samples -> check
+"""
 
 from __future__ import annotations
 
@@ -8,16 +11,43 @@ from neuroroute.types import ExecutionGraph, ExecutionNode, NodeKind, QueryProfi
 
 CHECK_METHOD = "self_consistency"
 
+# Context node name -> (node kind, params)
+CONTEXT_KINDS: dict[str, tuple[NodeKind, dict[str, str]]] = {
+    "rag": (NodeKind.RAG, {}),
+    "calculator": (NodeKind.TOOL, {"tool": "calculator"}),
+    "web_search": (NodeKind.TOOL, {"tool": "web_search"}),
+}
+
 
 def tier_model(tier: int, policy: Policy, settings: Settings) -> str:
     """`provider:model-id` for a tier, resolved from settings (raises if unset)."""
     return str(settings.model_spec(policy.tiers[tier].model_setting))
 
 
+def context_nodes(names: list[str], policy: Policy) -> list[ExecutionNode]:
+    """Retrieval/tool nodes that run before the samples."""
+    nodes = []
+    for name in names:
+        kind, params = CONTEXT_KINDS[name]
+        extra = policy.context[name].params if name in policy.context else {}
+        nodes.append(ExecutionNode(id=name, kind=kind, params={**params, **extra}))
+    return nodes
+
+
 def build_attempt_graph(
-    tier: int, profile: QueryProfile, policy: Policy, settings: Settings
+    tier: int,
+    profile: QueryProfile,
+    policy: Policy,
+    settings: Settings,
+    context: list[str] | None = None,
 ) -> ExecutionGraph:
-    """One attempt at `tier`: N independent sample nodes and a check node over them."""
+    """One attempt at `tier`: optional context nodes, N samples and a check node.
+
+    `context` names the context nodes to run first (only in the first attempt; later
+    attempts reuse their results through the run context).
+    """
+    pre = context_nodes(list(context or []), policy)
+    pre_ids = [node.id for node in pre]
     tier_policy = policy.tiers[tier]
     model = tier_model(tier, policy, settings)
     system_prompt = policy.prompt(profile.task_type)
@@ -32,6 +62,7 @@ def build_attempt_graph(
                 "options": dict(tier_policy.options),
                 "sample": i,
             },
+            depends_on=list(pre_ids),
         )
         for i in range(1, tier_policy.samples + 1)
     ]
@@ -45,6 +76,6 @@ def build_attempt_graph(
             "task_type": profile.task_type.value,
             "prior": tier_policy.prior,
         },
-        depends_on=[node.id for node in samples],
+        depends_on=[*pre_ids, *(node.id for node in samples)],
     )
-    return ExecutionGraph(nodes=[*samples, check], output_node=check.id)
+    return ExecutionGraph(nodes=[*pre, *samples, check], output_node=check.id)

@@ -24,6 +24,8 @@ class RunContext:
     query: str
     extra_messages: list[dict[str, Any]] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Results of context nodes (retrieval, tools) from an earlier attempt, reused later.
+    shared: dict[str, NodeResult] = field(default_factory=dict)
 
 
 class NodeHandler(Protocol):

@@ -25,6 +25,9 @@ def is_reasoning_model(model: str) -> bool:
 
 def map_openai_error(exc: Exception) -> AdapterError:
     """Classify an OpenAI SDK exception as transient (retry) or permanent."""
+    # An exhausted quota also arrives as HTTP 429, but retrying cannot help.
+    if getattr(exc, "code", None) == "insufficient_quota":
+        return AdapterError("openai: insufficient_quota (add API credits)", provider="openai")
     if isinstance(
         exc,
         openai.APITimeoutError

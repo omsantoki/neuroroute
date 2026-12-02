@@ -356,3 +356,17 @@ def test_registry_embedder_built_when_configured(settings) -> None:
     embedder = AdapterRegistry(configured).embedder()
     assert isinstance(embedder, OpenAIEmbedder)
     assert embedder.model == "text-embedding-3-small"
+
+
+def test_insufficient_quota_is_not_retried() -> None:
+    from neuroroute.executor.adapters.base import TransientAdapterError
+    from neuroroute.executor.adapters.openai_adapter import map_openai_error
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    body = {"error": {"code": "insufficient_quota", "message": "no credits"}}
+    exc = openai.RateLimitError(
+        "no credits", response=httpx.Response(429, request=request, json=body), body=body["error"]
+    )
+    mapped = map_openai_error(exc)
+    assert not isinstance(mapped, TransientAdapterError)
+    assert "insufficient_quota" in str(mapped)
