@@ -1,0 +1,283 @@
+"""Run NeuroRoute and the fixed baselines over the benchmark and write a report.
+
+    uv run python -m benchmark.run_eval --limit 20                     # pilot
+    uv run python -m benchmark.run_eval                                # full run
+    uv run python -m benchmark.run_eval --cached                       # replay from cache only
+    uv run python -m benchmark.run_eval --systems neuroroute,fixed_large --modes cheap,balanced
+
+Responses are cached in benchmark/cache/ so a re-run only pays for new answers.
+Results go to benchmark/results/<timestamp>.json, .md and plot HTML files.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import subprocess
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from benchmark.checkers import Checker, Judge
+from benchmark.datasets.build import DEFAULT_OUT, load_items
+from benchmark.metrics import comparison, compute_metrics
+from benchmark.schema import BenchItem, ItemResult, SystemAnswer
+from benchmark.systems import ALL_SYSTEMS, CACHE_DIR, System, build_systems, config_hash
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS_DIR = ROOT / "benchmark" / "results"
+
+
+class CacheMiss(RuntimeError):
+    """Cached-only mode found no stored answer."""
+
+
+class ResponseCache:
+    """JSONL store of system answers keyed by system, config hash and item id."""
+
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self._rows: dict[str, SystemAnswer] = {}
+        if path and path.exists():
+            for line in path.read_text().splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    self._rows[row["key"]] = SystemAnswer.model_validate(row["answer"])
+
+    @staticmethod
+    def key(system: str, config: str, item_id: str) -> str:
+        return f"{system}|{config}|{item_id}"
+
+    def get(self, key: str) -> SystemAnswer | None:
+        return self._rows.get(key)
+
+    def put(self, key: str, answer: SystemAnswer) -> None:
+        self._rows[key] = answer
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a") as fh:
+                fh.write(json.dumps({"key": key, "answer": answer.model_dump()}) + "\n")
+
+
+async def evaluate(
+    items: list[BenchItem],
+    systems: list[System],
+    checker: Checker,
+    cache: ResponseCache,
+    *,
+    concurrency: int = 8,
+    cached_only: bool = False,
+    progress: bool = False,
+) -> list[ItemResult]:
+    """Answer and check every (system, item) pair under one concurrency limit."""
+    semaphore = asyncio.Semaphore(concurrency)
+    hashes = {s.name: config_hash(s.config()) for s in systems}
+    done = 0
+    total = sum(not i.placeholder for i in items) * len(systems)
+
+    async def one(system: System, item: BenchItem) -> ItemResult:
+        nonlocal done
+        base = {"system": system.name, "item_id": item.id, "category": item.category}
+        if item.placeholder:
+            return ItemResult(**base, status="skipped", check_detail="placeholder")
+        key = ResponseCache.key(system.name, hashes[system.name], item.id)
+        answer = cache.get(key)
+        cached = answer is not None
+        if answer is None:
+            if cached_only:
+                raise CacheMiss(f"no cached answer for {key}")
+            async with semaphore:
+                try:
+                    answer = await system.answer(item)
+                except Exception as exc:  # one failure must not stop the run
+                    answer = SystemAnswer(error=f"{type(exc).__name__}: {exc}"[:300])
+            if answer.error is None:
+                cache.put(key, answer)
+        async with semaphore:
+            check = await checker.check(item, answer.answer)
+        done += 1
+        if progress and (done % 25 == 0 or done == total):
+            print(f"  {done}/{total} answered", file=sys.stderr, flush=True)
+        return ItemResult(
+            **base, **answer.model_dump(), status="error" if answer.error else "ok",
+            correct=check.correct and answer.error is None, check_detail=check.detail,
+            cached=cached,
+        )  # fmt: skip
+
+    tasks = [one(system, item) for system in systems for item in items]
+    return list(await asyncio.gather(*tasks))
+
+
+def select_items(
+    items: list[BenchItem], limit: int | None = None, categories: list[str] | None = None
+) -> list[BenchItem]:
+    """Filter by category, then keep the first `limit` (the dataset file is pre-shuffled)."""
+    if categories:
+        items = [i for i in items if i.category in categories]
+    return items[:limit] if limit else items
+
+
+def _git_commit() -> str | None:
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True,
+                             text=True, cwd=ROOT, check=True)  # fmt: skip
+        return out.stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def build_report(
+    records: list[ItemResult], systems: list[System], meta: dict[str, Any]
+) -> dict[str, Any]:
+    metrics = compute_metrics(records)
+    names = [s.name for s in systems]
+    headline = {
+        f"{sys_name}_vs_{base}": comparison(metrics, sys_name, base)
+        for sys_name in names if sys_name.startswith("neuroroute")
+        for base in ("fixed_large", "fixed_large_full") if base in names
+    }  # fmt: skip
+    return {
+        "meta": {**meta, "systems": {s.name: {"config_hash": config_hash(s.config()),
+                                              "config": s.config()} for s in systems}},
+        "metrics": metrics,
+        "headline": headline,
+        "records": [r.model_dump() for r in records],
+    }  # fmt: skip
+
+
+def _fmt_cost(value: float) -> str:
+    return f"${value:.5f}" if value < 0.01 else f"${value:.4f}"
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    meta, metrics = report["meta"], report["metrics"]
+    lines = [
+        f"# Benchmark results {meta['timestamp']}",
+        "",
+        f"Items: {meta['items']} ({meta['skipped_placeholders']} placeholders skipped) · "
+        f"commit `{meta.get('commit') or 'n/a'}` · judge cost {_fmt_cost(meta['judge_cost_usd'])} "
+        "(not included below)",
+        "",
+        "| System | Accuracy | Avg cost / query | Total cost | p50 latency | p95 latency "
+        "| Escalated | Errors |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, m in metrics.items():
+        o = m["overall"]
+        lines.append(
+            f"| {name} | {100 * o['accuracy']:.1f}% | {_fmt_cost(o['avg_cost_usd'])} | "
+            f"{_fmt_cost(o['total_cost_usd'])} | {o['p50_latency_ms'] / 1000:.2f}s | "
+            f"{o['p95_latency_ms'] / 1000:.2f}s | {o['escalated_pct']:.0f}% | {o['errors']} |"
+        )
+    categories = sorted({c for m in metrics.values() for c in m["by_category"]})
+    lines += ["", "## Accuracy by category", "",
+              "| Category | " + " | ".join(metrics) + " |",
+              "|---|" + "---:|" * len(metrics)]  # fmt: skip
+    for cat in categories:
+        cells = []
+        for m in metrics.values():
+            c = m["by_category"].get(cat)
+            cells.append(f"{100 * c['accuracy']:.0f}% (n={c['n']})" if c and c["n"] else "-")
+        lines.append(f"| {cat} | " + " | ".join(cells) + " |")
+    headline = {k: v for k, v in report["headline"].items() if v}
+    if headline:
+        lines += ["", "## NeuroRoute vs fixed pipelines", ""]
+        for name, h in headline.items():
+            lines.append(
+                f"- **{name.replace('_vs_', ' vs ')}**: {h['cost_saving_pct']:.1f}% lower cost per "
+                f"query, {h['accuracy_delta_pts']:+.1f} accuracy points, p50 latency "
+                f"{h['p50_latency_change_pct']:+.1f}%"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def write_report(report: dict[str, Any], out_dir: Path, stamp: str) -> tuple[Path, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / f"{stamp}.json"
+    md_path = out_dir / f"{stamp}.md"
+    json_path.write_text(json.dumps(report, indent=1, default=str))
+    md_path.write_text(render_markdown(report))
+    return json_path, md_path
+
+
+async def main_async(args: argparse.Namespace) -> Path:
+    from neuroroute.config import get_settings
+
+    settings = get_settings()
+    items = select_items(load_items(args.dataset), args.limit, args.categories)
+    names = list(dict.fromkeys(args.systems))
+    systems, registry = build_systems(names, settings, args.modes)
+    judge = Judge(
+        registry.for_setting("model_verifier"),
+        None if args.no_cache else CACHE_DIR / "judge.jsonl",
+    )
+    cache = ResponseCache(None if args.no_cache else CACHE_DIR / "responses.jsonl")
+    print(f"evaluating {len(items)} items x {len(systems)} systems "
+          f"({', '.join(s.name for s in systems)})", file=sys.stderr)  # fmt: skip
+    started = time.perf_counter()
+    try:
+        records = await evaluate(
+            items, systems, Checker(judge), cache,
+            concurrency=args.concurrency, cached_only=args.cached, progress=True,
+        )  # fmt: skip
+    finally:
+        await registry.aclose()
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    meta = {
+        "timestamp": stamp,
+        "commit": _git_commit(),
+        "dataset": Path(args.dataset).name,
+        "items": len(items),
+        "skipped_placeholders": sum(i.placeholder for i in items),
+        "limit": args.limit,
+        "categories": args.categories,
+        "concurrency": args.concurrency,
+        "wall_time_s": round(time.perf_counter() - started, 1),
+        "judge_model": judge.adapter.model_ref,
+        "judge_calls": judge.calls,
+        "judge_cost_usd": judge.cost_usd,
+    }
+    report = build_report(records, systems, meta)
+    json_path, md_path = write_report(report, args.out_dir, stamp)
+    if not args.no_plots:
+        from benchmark.plots import write_plots
+
+        write_plots(report, args.out_dir, stamp)
+    print(render_markdown(report))
+    print(f"saved {json_path} and {md_path}", file=sys.stderr)
+    return json_path
+
+
+def _csv(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the NeuroRoute benchmark.")
+    parser.add_argument("--dataset", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--systems", type=_csv, default=list(ALL_SYSTEMS))
+    parser.add_argument("--modes", type=_csv, default=["balanced"],
+                        help="NeuroRoute modes to run (cheap,balanced,best)")  # fmt: skip
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--categories", type=_csv, default=None)
+    parser.add_argument("--concurrency", type=int, default=8)
+    parser.add_argument("--cached", action="store_true", help="replay from cache only")
+    parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--no-plots", action="store_true")
+    parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR)
+    args = parser.parse_args(argv)
+    bad_modes = set(args.modes) - {"cheap", "balanced", "best"}
+    if bad_modes:
+        parser.error(f"unknown modes: {sorted(bad_modes)}")
+    return args
+
+
+def main(argv: list[str] | None = None) -> None:
+    asyncio.run(main_async(parse_args(argv)))
+
+
+if __name__ == "__main__":
+    main()
