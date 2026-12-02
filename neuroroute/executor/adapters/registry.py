@@ -6,6 +6,7 @@ from typing import Any
 
 from neuroroute.config import ModelSpec, Settings
 from neuroroute.executor.adapters.base import LLMAdapter
+from neuroroute.executor.adapters.embeddings import Embedder
 
 
 class ProviderNotConfiguredError(RuntimeError):
@@ -18,6 +19,8 @@ class AdapterRegistry:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._adapters: dict[str, LLMAdapter] = {}
+        self._embedder: Embedder | None = None
+        self._embedder_built = False
 
     def available_providers(self) -> list[str]:
         enabled = self.settings.enabled_providers()
@@ -70,7 +73,27 @@ class AdapterRegistry:
             return OllamaAdapter(spec.model_id, base_url=s.ollama_url, **common)
         raise ProviderNotConfiguredError(f"unsupported provider '{spec.provider}'")
 
+    def embedder(self) -> Embedder | None:
+        """Embedder for ``EMBEDDING_MODEL``, or None when it is not set or not OpenAI."""
+        if not self._embedder_built:
+            self._embedder_built = True
+            if self.settings.embedding_model.strip():
+                spec = self.settings.model_spec("embedding_model")
+                if spec.provider == "openai":
+                    from neuroroute.executor.adapters.embeddings import OpenAIEmbedder
+
+                    self._embedder = OpenAIEmbedder(
+                        spec.model_id,
+                        api_key=self.settings.openai_api_key.get_secret_value(),
+                        timeout_s=self.settings.adapter_timeout_s,
+                    )
+        return self._embedder
+
     async def aclose(self) -> None:
         for adapter in self._adapters.values():
             await adapter.aclose()
         self._adapters.clear()
+        if self._embedder is not None:
+            await self._embedder.aclose()
+        self._embedder = None
+        self._embedder_built = False

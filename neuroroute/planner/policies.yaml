@@ -1,0 +1,78 @@
+# Routing policy. Tiers are referenced by number; model ids come from MODEL_TIER* settings.
+# Thresholds and weights are hand-set starting values, to be calibrated on the benchmark.
+
+modes:
+  cheap:    {threshold: 0.55, tier_offset: -1, max_tier: 2}
+  balanced: {threshold: 0.70, tier_offset: 0,  max_tier: 3}
+  best:     {threshold: 0.85, tier_offset: 1,  max_tier: 3}
+
+tiers:
+  1:
+    model_setting: model_tier1
+    samples: 2               # self-consistency needs two samples
+    prior: 0.50              # used instead of agreement when only one sample succeeds
+    expected_output_tokens: 800
+    options: {reasoning_effort: low, max_output_tokens: 4096}
+  2:
+    model_setting: model_tier2
+    samples: 2
+    prior: 0.65
+    expected_output_tokens: 1000
+    options: {reasoning_effort: low, max_output_tokens: 4096}
+  3:
+    model_setting: model_tier3
+    samples: 1               # top of the ladder: one sample, nothing left to escalate to
+    prior: 0.85
+    expected_output_tokens: 1000
+    options: {reasoning_effort: low, max_output_tokens: 8192}
+
+# First match wins. A rule matches when difficulty is in [min, max] and, if task_types
+# is given, the profile's task type is in it.
+rules:
+  - {name: hard-proof-or-code,  difficulty: [4, 5], task_types: [math, code, reasoning], tier: 3}
+  - {name: hard-general,        difficulty: [5, 5], tier: 3}
+  - {name: moderate-structured, difficulty: [3, 4], task_types: [math, code, reasoning], tier: 2}
+  - {name: moderate-general,    difficulty: [4, 4], tier: 2}
+  - {name: easy,                difficulty: [1, 3], tier: 1}
+
+# Ladder limits
+min_attempt_ms: 1500         # do not start an attempt with less time than this left
+context_max_chars: 4000      # previous answer is truncated to this many characters
+
+confidence:
+  agreement_weight: 0.8
+  format_weight: 0.2
+  sim_low: 0.55              # embedding cosine at or below this counts as no agreement
+  sim_high: 0.90             # at or above this counts as full agreement
+  short_answer_words: 12     # containment match applies when one answer is this short
+
+prompts:
+  default: >-
+    You are a precise assistant. Answer directly and accurately. Put the answer first,
+    then any brief explanation that is needed.
+  chat: >-
+    You are a friendly, concise assistant. Reply briefly and naturally.
+  factual: >-
+    Answer the factual question directly. Lead with the answer in a short sentence,
+    then add at most two sentences of context.
+  math: >-
+    Solve the problem carefully. Show brief working, then end with a final line of the
+    form "Final answer: <answer>".
+  code: >-
+    You are an expert programmer. Return working code in a single fenced code block,
+    followed by a short explanation.
+  reasoning: >-
+    Think the problem through and give a well-structured answer. Lead with your
+    conclusion, then the key reasons.
+  creative: >-
+    Write the requested piece with care for style and form.
+  retrieval: >-
+    Answer from your knowledge of the referenced documentation. Say clearly if you are
+    not sure what the documentation states.
+  escalation: >-
+    A previous attempt by a smaller model produced the answer below, with a low
+    confidence score of {confidence:.2f}. Check it critically, fix any mistakes, and give
+    a complete, correct answer of your own. Do not mention the previous attempt.
+
+    Previous answer:
+    {answer}

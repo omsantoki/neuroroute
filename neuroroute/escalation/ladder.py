@@ -1,0 +1,192 @@
+"""Escalation ladder: run tier attempts upward until confident or out of budget."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable, Mapping
+from typing import Any, Protocol
+
+from neuroroute.analyzer.heuristics import analyze
+from neuroroute.config import Settings
+from neuroroute.executor.adapters.tokens import count_tokens
+from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
+from neuroroute.planner.graph_builder import build_attempt_graph, tier_model
+from neuroroute.planner.policy import Policy, RoutePlan, select_route
+from neuroroute.telemetry.cost import PriceTable, default_price_table
+from neuroroute.types import (
+    AttemptSummary,
+    ExecutionGraph,
+    NodeKind,
+    NodeResult,
+    QueryProfile,
+    RouteResult,
+    RoutingMode,
+    StopReason,
+    TelemetryEvent,
+)
+
+logger = logging.getLogger(__name__)
+
+_MESSAGE_OVERHEAD_TOKENS = 12
+
+
+class RouteRecorder(Protocol):
+    async def record_route(
+        self, result: RouteResult, events: list[TelemetryEvent], query: str
+    ) -> None: ...
+
+
+class RouterConfigError(ValueError):
+    """A model the plan needs is not configured."""
+
+
+class EscalationLadder:
+    """Analyze -> plan -> run attempt graphs from the start tier upward."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        policy: Policy,
+        handlers: Mapping[NodeKind, NodeHandler],
+        *,
+        prices: PriceTable | None = None,
+        recorder: RouteRecorder | None = None,
+        clock: Callable[[], float] = time.perf_counter,
+    ) -> None:
+        self.settings = settings
+        self.policy = policy
+        self.handlers = dict(handlers)
+        self.prices = prices or default_price_table()
+        self.recorder = recorder
+        self.clock = clock
+
+    # -- planning helpers -------------------------------------------------
+
+    def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
+        return select_route(profile, mode, self.policy)
+
+    def _tiers(self, plan: RoutePlan) -> list[int]:
+        return [t for t in plan.tiers() if t in self.policy.tiers]
+
+    def _prompt_tokens(self, profile: QueryProfile, query: str, extra: list[dict[str, Any]]) -> int:
+        text = self.policy.prompt(profile.task_type) + query
+        text += "".join(str(m.get("content", "")) for m in extra)
+        return count_tokens(text) + _MESSAGE_OVERHEAD_TOKENS * (2 + len(extra))
+
+    def estimate_cost(self, tier: int, prompt_tokens: int) -> float:
+        """Expected cost of one attempt at `tier` from the price table."""
+        tier_policy = self.policy.tiers[tier]
+        model = tier_model(tier, self.policy, self.settings)
+        per_sample = self.prices.cost(model, prompt_tokens, tier_policy.expected_output_tokens)
+        return tier_policy.samples * per_sample.usd
+
+    def _escalation_messages(self, answer: str, confidence: float) -> list[dict[str, Any]]:
+        template = self.policy.prompts.get("escalation")
+        if not template:
+            return []
+        clipped = answer[: self.policy.context_max_chars]
+        return [
+            {"role": "system", "content": template.format(answer=clipped, confidence=confidence)}
+        ]
+
+    # -- routing ----------------------------------------------------------
+
+    async def route(
+        self,
+        query: str,
+        mode: RoutingMode = "balanced",
+        attachments: list[str] | None = None,
+    ) -> RouteResult:
+        """Route one query. Raises RouterConfigError if a needed tier model is not set."""
+        start = self.clock()
+        profile = analyze(query, attachments)
+        plan = self.plan(profile, mode)
+        tiers = self._tiers(plan)
+        for tier in tiers:  # fail fast before spending anything
+            try:
+                tier_model(tier, self.policy, self.settings)
+            except ValueError as exc:
+                raise RouterConfigError(str(exc)) from exc
+
+        cap = self.settings.max_cost_per_query_usd
+        base_tokens = self._prompt_tokens(profile, query, [])
+        # Tier 1 always runs; higher start tiers step down until their estimate fits.
+        while tiers[0] > 1 and self.estimate_cost(tiers[0], base_tokens) > cap:
+            logger.info("tier %d estimate exceeds cost cap; starting lower", tiers[0])
+            tiers = [max(t for t in self.policy.tiers if t < tiers[0]), *tiers]
+
+        events: list[TelemetryEvent] = []
+        runner = DagRunner(self.handlers, sink=events.append)
+        result = RouteResult(answer="", mode=mode, profile=profile)
+        spent = 0.0
+        extra: list[dict[str, Any]] = []
+        best: AttemptSummary | None = None
+        stop_reason: StopReason | None = None
+
+        for index, tier in enumerate(tiers):
+            remaining_ms = self.settings.max_latency_ms - (self.clock() - start) * 1000
+            if index > 0:
+                if remaining_ms < self.policy.min_attempt_ms:
+                    stop_reason = "budget_latency"
+                    break
+                estimate = self.estimate_cost(tier, self._prompt_tokens(profile, query, extra))
+                if spent + estimate > cap:
+                    stop_reason = "budget_cost"
+                    break
+
+            graph = build_attempt_graph(tier, profile, self.policy, self.settings)
+            ctx = RunContext(
+                query_id=result.query_id, query=query, extra_messages=extra,
+                metadata={"mode": mode, "tier": tier},
+            )  # fmt: skip
+            attempt_start = self.clock()
+            node_results = await runner.run(graph, ctx, deadline_s=max(remaining_ms, 0) / 1000)
+            attempt = self._summarize(tier, graph, node_results)
+            attempt.latency_ms = (self.clock() - attempt_start) * 1000
+            spent += attempt.cost_usd
+            result.attempts.append(attempt)
+            result.nodes.extend(node_results.values())
+            result.path.extend(node_results.keys())
+
+            if attempt.error is None and attempt.answer.strip():
+                best = attempt
+                extra = self._escalation_messages(attempt.answer, attempt.confidence)
+                if attempt.confidence >= plan.threshold:
+                    stop_reason = "confident"
+                    break
+        else:
+            stop_reason = "max_tier"
+
+        if best is None:
+            stop_reason = "error"
+        result.answer = best.answer if best else ""
+        result.confidence = best.confidence if best else 0.0
+        result.escalations = max(0, len(result.attempts) - 1)
+        result.total_cost_usd = spent
+        result.total_latency_ms = (self.clock() - start) * 1000
+        result.stop_reason = stop_reason or "max_tier"
+
+        if self.recorder is not None:
+            try:
+                await self.recorder.record_route(result, events, query)
+            except Exception:  # telemetry must never fail a route
+                logger.exception("failed to record route telemetry")
+        return result
+
+    @staticmethod
+    def _summarize(
+        tier: int, graph: ExecutionGraph, results: dict[str, NodeResult]
+    ) -> AttemptSummary:
+        check = results[graph.output_node or graph.nodes[-1].id]
+        models = [r.model for r in results.values() if r.kind is NodeKind.LLM and r.model]
+        return AttemptSummary(
+            tier=tier,
+            model=models[0] if models else "",
+            graph=graph,
+            node_ids=list(results.keys()),
+            answer=check.output,
+            confidence=check.confidence or 0.0,
+            cost_usd=sum(r.cost_usd for r in results.values()),
+            error=check.error,
+        )

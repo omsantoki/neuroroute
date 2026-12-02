@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+import pytest
+
+from neuroroute.config import Settings
+from neuroroute.escalation.ladder import EscalationLadder, RouterConfigError
+from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
+from neuroroute.planner.policy import load_policy
+from neuroroute.telemetry.cost import ModelPrice, PriceTable
+from neuroroute.telemetry.store import MemoryTelemetryStore
+from neuroroute.types import NodeKind
+from tests.conftest import FAKE_KEY
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+
+T1, T2, T3 = "openai:tier1-model", "openai:tier2-model", "openai:tier3-model"
+PRICES = PriceTable(
+    {
+        "tier1-model": ModelPrice(input=0.05, output=0.40),
+        "tier2-model": ModelPrice(input=0.25, output=2.00),
+        "tier3-model": ModelPrice(input=5.00, output=30.00),
+    }
+)
+EASY = "Who wrote Hamlet?"
+
+
+def make_settings(**overrides) -> Settings:
+    values = dict(
+        _env_file=None, openai_api_key=FAKE_KEY,
+        model_tier1=T1, model_tier2=T2, model_tier3=T3,
+    )  # fmt: skip
+    values.update(overrides)
+    return Settings(**values)
+
+
+def make_ladder(adapters: dict[str, FakeAdapter], *, settings: Settings | None = None, **kw):
+    policy = load_policy()
+    store = MemoryTelemetryStore()
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(FakeAdapters(adapters), PRICES),
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, FakeEmbedder(), PRICES),
+    }
+    ladder = EscalationLadder(
+        settings or make_settings(), policy, handlers, prices=PRICES, recorder=store, **kw
+    )
+    return ladder, store
+
+
+def adapters(t1: list, t2: list | None = None, t3: list | None = None, **kw):
+    return {
+        T1: FakeAdapter("tier1-model", t1, **kw),
+        T2: FakeAdapter("tier2-model", t2 or ["tier two answer"], **kw),
+        T3: FakeAdapter("tier3-model", t3 or ["tier three answer"], **kw),
+    }
+
+
+async def test_stops_when_confident_at_tier1() -> None:
+    fakes = adapters(["William Shakespeare", "Shakespeare"])
+    ladder, store = make_ladder(fakes)
+    result = await ladder.route(EASY)
+    assert result.stop_reason == "confident"
+    assert result.escalations == 0
+    assert result.answer == "William Shakespeare"
+    assert result.path == ["t1_s1", "t1_s2", "t1_check"]
+    assert fakes[T2].calls == [] and fakes[T3].calls == []
+    assert result.total_cost_usd == pytest.approx(sum(n.cost_usd for n in result.nodes))
+    assert result.total_cost_usd > 0
+    assert len(store.events) == 3 and store.queries[0]["query_id"] == result.query_id
+
+
+async def test_low_confidence_escalates_to_tier2() -> None:
+    fakes = adapters(["Final answer: 41", "Final answer: 42"], ["Final answer: 42"])
+    ladder, _ = make_ladder(fakes)
+    result = await ladder.route("What is 6 times 7?")
+    assert result.escalations == 1
+    assert result.stop_reason == "confident"
+    assert result.answer == "Final answer: 42"
+    assert [a.tier for a in result.attempts] == [1, 2]
+    assert result.attempts[0].confidence < 0.7 <= result.attempts[1].confidence
+
+
+async def test_previous_attempt_is_passed_as_context() -> None:
+    fakes = adapters(["Final answer: 41", "Final answer: 40"], ["Final answer: 42"])
+    ladder, _ = make_ladder(fakes)
+    await ladder.route("What is 6 times 7?")
+    tier2_system = " ".join(m["content"] for m in fakes[T2].calls[0] if m["role"] == "system")
+    assert "Final answer: 41" in tier2_system
+    assert fakes[T2].calls[0][-1] == {"role": "user", "content": "What is 6 times 7?"}
+    assert all(m["role"] != "system" or "previous attempt" not in m["content"].lower()
+               for m in fakes[T1].calls[0])  # fmt: skip
+
+
+async def test_top_tier_reached() -> None:
+    fakes = adapters(["Final answer: 1", "Final answer: 2"], ["Final answer: 3", "Final answer: 4"],
+                     ["I'm sorry, but I can't help with that."])  # fmt: skip
+    ladder, _ = make_ladder(fakes)
+    result = await ladder.route("What is 6 times 7?")
+    assert result.stop_reason == "max_tier"
+    assert [a.tier for a in result.attempts] == [1, 2, 3]
+    assert result.answer.startswith("I'm sorry")
+    assert result.escalations == 2
+
+
+async def test_cost_cap_blocks_escalation() -> None:
+    fakes = adapters(["Final answer: 41", "Final answer: 42"])
+    # Tier 2 estimate: 2 samples x ~1000 output tokens x $2/1M = ~$0.004 > cap.
+    ladder, _ = make_ladder(fakes, settings=make_settings(max_cost_per_query_usd=0.001))
+    result = await ladder.route("What is 6 times 7?")
+    assert result.stop_reason == "budget_cost"
+    assert [a.tier for a in result.attempts] == [1]
+    assert result.answer == "Final answer: 41"
+    assert fakes[T2].calls == []
+    assert result.total_cost_usd <= 0.001
+
+
+async def test_start_tier_lowered_to_fit_cap() -> None:
+    fakes = adapters(["x"], ["a"], ["b"])
+    ladder, _ = make_ladder(fakes, settings=make_settings(max_cost_per_query_usd=0.001))
+    hard = "Prove that there are infinitely many primes and derive the bound."
+    result = await ladder.route(hard, mode="balanced")
+    assert result.attempts[0].tier == 1
+    assert fakes[T3].calls == []
+
+
+async def test_latency_cap_blocks_escalation() -> None:
+    fakes = adapters(["Final answer: 41", "Final answer: 42"], delay_s=0.05)
+    settings = make_settings(max_latency_ms=1600)  # leaves < min_attempt_ms after tier 1
+    ladder, _ = make_ladder(fakes, settings=settings)
+    ladder.policy = ladder.policy.model_copy(update={"min_attempt_ms": 1580})
+    result = await ladder.route("What is 6 times 7?")
+    assert result.stop_reason == "budget_latency"
+    assert fakes[T2].calls == []
+
+
+async def test_failed_tier1_escalates() -> None:
+    from neuroroute.executor.adapters.base import AdapterError
+
+    fakes = adapters([AdapterError("bad request")], ["Shakespeare", "William Shakespeare"])
+    ladder, _ = make_ladder(fakes)
+    result = await ladder.route(EASY)
+    assert result.attempts[0].error is not None
+    assert result.answer == "Shakespeare"
+    assert result.stop_reason == "confident"
+
+
+async def test_all_attempts_fail() -> None:
+    from neuroroute.executor.adapters.base import AdapterError
+
+    err = AdapterError("down")
+    ladder, store = make_ladder(adapters([err], [err], [err]))
+    result = await ladder.route(EASY)
+    assert result.stop_reason == "error"
+    assert result.answer == ""
+    assert len(result.attempts) == 3
+    assert store.queries[0]["stop_reason"] == "error"
+
+
+async def test_best_mode_starts_higher() -> None:
+    fakes = adapters(["x"], ["Shakespeare", "Shakespeare"])
+    ladder, _ = make_ladder(fakes)
+    result = await ladder.route(EASY, mode="best")
+    assert result.attempts[0].tier == 2
+    assert fakes[T1].calls == []
+
+
+async def test_missing_tier_model_raises_config_error() -> None:
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1=T1)
+    ladder, _ = make_ladder(adapters(["x"]), settings=settings)
+    with pytest.raises(RouterConfigError, match="MODEL_TIER2"):
+        await ladder.route(EASY)
+
+
+async def test_tier_options_reach_adapter() -> None:
+    fakes = adapters(["Shakespeare", "Shakespeare"])
+    ladder, _ = make_ladder(fakes)
+    await ladder.route(EASY)
+    assert fakes[T1].options[0].reasoning_effort == "low"

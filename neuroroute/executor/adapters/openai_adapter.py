@@ -23,6 +23,25 @@ def is_reasoning_model(model: str) -> bool:
     return model.startswith(_REASONING_PREFIXES)
 
 
+def map_openai_error(exc: Exception) -> AdapterError:
+    """Classify an OpenAI SDK exception as transient (retry) or permanent."""
+    if isinstance(
+        exc,
+        openai.APITimeoutError
+        | openai.APIConnectionError
+        | openai.RateLimitError
+        | openai.InternalServerError,
+    ):
+        return TransientAdapterError(f"openai: {type(exc).__name__}", provider="openai")
+    if isinstance(exc, openai.APIStatusError):
+        if exc.status_code >= 500 or exc.status_code == 429:
+            return TransientAdapterError(f"openai: HTTP {exc.status_code}", provider="openai")
+        return AdapterError(
+            f"openai: {type(exc).__name__} (HTTP {exc.status_code})", provider="openai"
+        )
+    return AdapterError(f"openai: {type(exc).__name__}", provider="openai")
+
+
 class OpenAIAdapter(LLMAdapter):
     provider = "openai"
 
@@ -60,18 +79,8 @@ class OpenAIAdapter(LLMAdapter):
             response = await self._client.chat.completions.create(
                 **self.build_request(messages, options)
             )
-        except (openai.APITimeoutError, openai.APIConnectionError) as exc:
-            raise TransientAdapterError(f"openai: {type(exc).__name__}", provider="openai") from exc
-        except (openai.RateLimitError, openai.InternalServerError) as exc:
-            raise TransientAdapterError(f"openai: {type(exc).__name__}", provider="openai") from exc
-        except openai.APIStatusError as exc:
-            if exc.status_code >= 500 or exc.status_code == 429:
-                raise TransientAdapterError(
-                    f"openai: HTTP {exc.status_code}", provider="openai"
-                ) from exc
-            raise AdapterError(
-                f"openai: {type(exc).__name__} (HTTP {exc.status_code})", provider="openai"
-            ) from exc
+        except openai.OpenAIError as exc:
+            raise map_openai_error(exc) from exc
 
         choice = response.choices[0] if response.choices else None
         text = (choice.message.content if choice and choice.message else None) or ""

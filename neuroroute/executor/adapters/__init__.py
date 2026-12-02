@@ -9,6 +9,7 @@ from neuroroute.executor.adapters.base import (
     RawCompletion,
     TransientAdapterError,
 )
+from neuroroute.executor.adapters.embeddings import Embedder, EmbeddingResult, OpenAIEmbedder
 from neuroroute.executor.adapters.registry import AdapterRegistry, ProviderNotConfiguredError
 
 __all__ = [
@@ -17,7 +18,10 @@ __all__ = [
     "AdapterTimeoutError",
     "CompletionOptions",
     "CompletionResult",
+    "Embedder",
+    "EmbeddingResult",
     "LLMAdapter",
+    "OpenAIEmbedder",
     "ProviderNotConfiguredError",
     "RawCompletion",
     "TransientAdapterError",

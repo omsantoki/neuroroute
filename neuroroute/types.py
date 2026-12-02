@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 Modality = Literal["text", "image", "audio", "pdf"]
 RoutingMode = Literal["cheap", "balanced", "best"]
+StopReason = Literal["confident", "max_tier", "budget_cost", "budget_latency", "error"]
 
 
 class TaskType(StrEnum):
@@ -165,6 +166,20 @@ class TelemetryEvent(BaseModel):
         )
 
 
+class AttemptSummary(BaseModel):
+    """One rung of the escalation ladder: a tier, its graph and how it scored."""
+
+    tier: int = Field(ge=1, le=3)
+    model: str
+    graph: ExecutionGraph
+    node_ids: list[str] = Field(default_factory=list)
+    answer: str = ""
+    confidence: float = Field(default=0.0, ge=0, le=1)
+    cost_usd: float = Field(default=0.0, ge=0)
+    latency_ms: float = Field(default=0.0, ge=0)
+    error: str | None = None
+
+
 class RouteResult(BaseModel):
     """Final answer returned by the gateway, with the path it took."""
 
@@ -178,4 +193,6 @@ class RouteResult(BaseModel):
     escalations: int = Field(default=0, ge=0)
     total_cost_usd: float = Field(default=0.0, ge=0)
     total_latency_ms: float = Field(default=0.0, ge=0)
+    attempts: list[AttemptSummary] = Field(default_factory=list)
+    stop_reason: StopReason = "confident"
     cache_hit: bool = False

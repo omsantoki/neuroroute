@@ -281,3 +281,78 @@ def test_registry_builds_optional_providers_when_configured() -> None:
     assert isinstance(registry.get("groq:llama"), GroqAdapter)
     assert isinstance(registry.get("gemini:flash"), GeminiAdapter)
     assert isinstance(registry.get("ollama:llama3"), OllamaAdapter)
+
+
+# --- embeddings -----------------------------------------------------------
+
+
+class _EmbeddingsAPI:
+    def __init__(self, exc: Exception | None = None) -> None:
+        self.exc = exc
+        self.requests: list[dict] = []
+
+    async def create(self, **kwargs):
+        from types import SimpleNamespace
+
+        self.requests.append(kwargs)
+        if self.exc:
+            raise self.exc
+        data = [
+            SimpleNamespace(index=i, embedding=[float(i), 1.0])
+            for i in reversed(range(len(kwargs["input"])))
+        ]
+        return SimpleNamespace(data=data, usage=SimpleNamespace(prompt_tokens=7))
+
+
+def _embedder(api: _EmbeddingsAPI):
+    from types import SimpleNamespace
+
+    from neuroroute.executor.adapters.embeddings import OpenAIEmbedder
+
+    return OpenAIEmbedder(
+        "text-embedding-3-small", api_key="k", client=SimpleNamespace(embeddings=api)
+    )
+
+
+async def test_openai_embedder_returns_ordered_vectors() -> None:
+    api = _EmbeddingsAPI()
+    result = await _embedder(api).embed(["a", "b"])
+    assert result.vectors == [[0.0, 1.0], [1.0, 1.0]]
+    assert result.tokens == 7
+    assert api.requests[0]["model"] == "text-embedding-3-small"
+
+
+async def test_openai_embedder_maps_errors() -> None:
+    import httpx
+    import openai
+
+    from neuroroute.executor.adapters.base import TransientAdapterError
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/embeddings")
+    exc = openai.RateLimitError(
+        "slow down", response=httpx.Response(429, request=request), body=None
+    )
+    with pytest.raises(TransientAdapterError):
+        await _embedder(_EmbeddingsAPI(exc)).embed(["a"])
+
+
+async def test_embedder_empty_input() -> None:
+    api = _EmbeddingsAPI()
+    assert (await _embedder(api).embed([])).vectors == []
+    assert api.requests == []
+
+
+def test_registry_embedder_none_without_model(settings) -> None:
+    from neuroroute.executor.adapters.registry import AdapterRegistry
+
+    assert AdapterRegistry(settings).embedder() is None
+
+
+def test_registry_embedder_built_when_configured(settings) -> None:
+    from neuroroute.executor.adapters.embeddings import OpenAIEmbedder
+    from neuroroute.executor.adapters.registry import AdapterRegistry
+
+    configured = settings.model_copy(update={"embedding_model": "openai:text-embedding-3-small"})
+    embedder = AdapterRegistry(configured).embedder()
+    assert isinstance(embedder, OpenAIEmbedder)
+    assert embedder.model == "text-embedding-3-small"

@@ -91,6 +91,9 @@ class Settings(BaseSettings):
     max_cost_per_query_usd: float = Field(default=0.05, gt=0)
     max_latency_ms: int = Field(default=30000, gt=0)
 
+    # Routing policy file; empty means the bundled planner/policies.yaml
+    policies_path: str | None = None
+
     # Adapter behaviour
     adapter_timeout_s: float = Field(default=60.0, gt=0)
     adapter_max_attempts: int = Field(default=3, ge=1)
@@ -109,7 +112,7 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("ollama_url", mode="before")
+    @field_validator("ollama_url", "policies_path", mode="before")
     @classmethod
     def _blank_url_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
