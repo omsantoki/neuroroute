@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -7,7 +9,7 @@ from neuroroute.api.main import create_app
 from neuroroute.config import get_settings
 from neuroroute.escalation.ladder import RouterConfigError
 from neuroroute.telemetry.store import MemoryTelemetryStore
-from neuroroute.types import NodeKind, NodeResult, RouteResult
+from neuroroute.types import NodeKind, NodeResult, RouteResult, TelemetryEvent
 from tests.conftest import FAKE_KEY
 
 
@@ -125,3 +127,25 @@ def test_upload_too_large_is_413(monkeypatch: pytest.MonkeyPatch) -> None:
         files=[("files", ("big.png", b"x" * 5000, "image/png"))],
     )
     assert response.status_code == 413
+
+
+def test_telemetry_recent_returns_recorded_queries() -> None:
+    store = MemoryTelemetryStore()
+    app = create_app(router=StubRouter(ok_result()), store=store)
+    result = ok_result()
+    event = TelemetryEvent.from_result(result.query_id, result.nodes[0])
+    asyncio.run(store.record_route(result, [event], "What is 2+2?"))
+    response = TestClient(app).get("/telemetry/recent", params={"limit": 5})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["backend"] == "memory"
+    [row] = body["queries"]
+    assert row["query_id"] == result.query_id and row["total_cost_usd"] == 0.0001
+    assert row["events"][0]["node_id"] == "t1_s1"
+    assert FAKE_KEY not in response.text
+
+
+@pytest.mark.parametrize("limit", [0, 1000])
+def test_telemetry_recent_rejects_bad_limit(limit: int) -> None:
+    response = client(StubRouter(ok_result())).get("/telemetry/recent", params={"limit": limit})
+    assert response.status_code == 422

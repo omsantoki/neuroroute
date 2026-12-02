@@ -10,11 +10,12 @@ from neuroroute.executor.runner import RunContext
 from neuroroute.executor.tools import ToolHandler
 from neuroroute.executor.tools.calculator import calculate, evaluate_number
 from neuroroute.executor.tools.code_runner import run_python
+from neuroroute.executor.tools.pdf_text import PdfTextError, extract_pdf_text
 from neuroroute.executor.tools.web_search import TavilySearch, WebSearchError, format_results
 from neuroroute.planner.policy import load_policy
-from neuroroute.types import ExecutionNode, NodeKind
+from neuroroute.types import Attachment, ExecutionNode, NodeKind
 from tests.conftest import FAKE_KEY
-from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder, make_pdf
 
 
 @pytest.mark.parametrize(
@@ -123,3 +124,25 @@ def test_word_problems_get_no_calculator_value() -> None:
         )
         is None
     )  # noqa: E501
+
+
+async def test_tool_handler_pdf_text() -> None:
+    handler = ToolHandler()
+    assert handler.supports("pdf_text")
+    pdf = Attachment(filename="invoice.pdf", content_type="application/pdf",
+                     data=make_pdf("Invoice total 42 EUR"))  # fmt: skip
+    node = ExecutionNode(id="pdf_0", kind=NodeKind.TOOL, params={"tool": "pdf_text", "index": 0})
+    ctx = RunContext("q", "total?", metadata={"attachments": [pdf]})
+    result = await handler(node, ctx, {})
+    assert result.output == "Invoice total 42 EUR" and result.cost_usd == 0
+    assert result.data == {"tool": "pdf_text", "pages": 1, "label": "PDF text",
+                           "filename": "invoice.pdf"}  # fmt: skip
+
+
+def test_pdf_text_errors_and_truncation() -> None:
+    with pytest.raises(PdfTextError, match="no extractable text"):
+        extract_pdf_text(make_pdf(""))
+    with pytest.raises(PdfTextError, match="unreadable"):
+        extract_pdf_text(b"%PDF-1.4 garbage")
+    text, pages = extract_pdf_text(make_pdf("A" * 50, "B" * 50), max_chars=60)
+    assert pages == 2 and text.endswith("[... truncated]") and len(text) < 80

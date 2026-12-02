@@ -1,14 +1,16 @@
-"""Tools the router can call: calculator, sandboxed code runner and web search."""
+"""Tools the router can call: calculator, sandboxed code runner, web search and PDF text."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 
 from neuroroute.executor.runner import RunContext
 from neuroroute.executor.tools.calculator import calculate
+from neuroroute.executor.tools.pdf_text import extract_pdf_text
 from neuroroute.executor.tools.web_search import format_results
-from neuroroute.types import ExecutionNode, NodeResult
+from neuroroute.types import Attachment, ExecutionNode, NodeResult
 
 
 class ToolHandler:
@@ -18,7 +20,7 @@ class ToolHandler:
         self.web_search = web_search
 
     def supports(self, name: str) -> bool:
-        if name == "calculator":
+        if name in ("calculator", "pdf_text"):
             return True
         if name == "web_search":
             return self.web_search is not None
@@ -52,4 +54,14 @@ class ToolHandler:
                 output=format_results(results),
                 data={"tool": tool, "results": len(results), "context_label": "Web search results"},
             )
+        if tool == "pdf_text":
+            attachment: Attachment = ctx.metadata["attachments"][node.params["index"]]
+            text, pages = await asyncio.to_thread(extract_pdf_text, attachment.data)
+            return NodeResult(
+                node_id=node.id,
+                kind=node.kind,
+                output=text,
+                data={"tool": tool, "pages": pages, "label": "PDF text",
+                      "filename": attachment.filename},
+            )  # fmt: skip
         raise ValueError(f"unknown tool '{tool}'")

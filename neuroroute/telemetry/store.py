@@ -19,6 +19,7 @@ from sqlalchemy import (
     Table,
     Text,
     insert,
+    select,
 )
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -99,6 +100,8 @@ class TelemetryStore(Protocol):
         self, result: RouteResult, events: list[TelemetryEvent], query: str
     ) -> None: ...
 
+    async def recent(self, limit: int = 50) -> list[dict[str, Any]]: ...
+
     async def close(self) -> None: ...
 
 
@@ -125,8 +128,26 @@ class MemoryTelemetryStore:
             self.queries = self.queries[-self.max_queries :]
             self.events = [e for e in self.events if e["query_id"] not in dropped]
 
+    async def recent(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Newest queries first, each with its events under `events`."""
+        rows = [dict(q) for q in reversed(self.queries[-limit:])] if limit > 0 else []
+        return attach_events(rows, self.events)
+
     async def close(self) -> None:
         return None
+
+
+def attach_events(
+    queries: list[dict[str, Any]], events: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Add each query's events (in recorded order) under the `events` key."""
+    by_query: dict[str, list[dict[str, Any]]] = {q["query_id"]: [] for q in queries}
+    for event in events:
+        if event["query_id"] in by_query:
+            by_query[event["query_id"]].append(dict(event))
+    for query in queries:
+        query["events"] = by_query[query["query_id"]]
+    return queries
 
 
 def async_database_url(url: str) -> str:
@@ -168,6 +189,27 @@ class PostgresTelemetryStore:
                 await conn.execute(insert(route_queries), [route_row(result, query)])
         except Exception:
             logger.exception("failed to write telemetry for query %s", result.query_id)
+
+    async def recent(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Newest queries first, each with its events under `events`."""
+        if self._engine is None:
+            raise RuntimeError("telemetry store is not started")
+        if limit <= 0:
+            return []
+        async with self._engine.connect() as conn:
+            query_rows = await conn.execute(
+                select(route_queries).order_by(route_queries.c.created_at.desc()).limit(limit)
+            )
+            queries = [dict(row._mapping) for row in query_rows]
+            if not queries:
+                return []
+            event_rows = await conn.execute(
+                select(telemetry_events)
+                .where(telemetry_events.c.query_id.in_([q["query_id"] for q in queries]))
+                .order_by(telemetry_events.c.created_at)
+            )
+            events = [dict(row._mapping) for row in event_rows]
+        return attach_events(queries, events)
 
     async def close(self) -> None:
         if self._engine is not None:

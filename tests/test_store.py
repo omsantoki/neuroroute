@@ -5,6 +5,7 @@ from neuroroute.telemetry.store import (
     MemoryTelemetryStore,
     PostgresTelemetryStore,
     async_database_url,
+    attach_events,
     create_store,
     metadata,
 )
@@ -67,3 +68,35 @@ def test_async_url_normalization() -> None:
 
 def test_postgres_store_reports_backend() -> None:
     assert PostgresTelemetryStore("postgresql://x@h/db").backend == "postgres"
+
+
+async def test_memory_store_recent_newest_first_with_events() -> None:
+    store = MemoryTelemetryStore()
+    recorded = []
+    for query in ("one", "two", "three"):
+        result, events = sample()
+        await store.record_route(result, events, query)
+        recorded.append(result.query_id)
+    rows = await store.recent(2)
+    assert [r["query"] for r in rows] == ["three", "two"]
+    assert [r["query_id"] for r in rows] == recorded[:0:-1]
+    for row in rows:
+        assert [e["node_id"] for e in row["events"]] == ["t1_s1", "t1_s2", "t1_check"]
+        assert {e["query_id"] for e in row["events"]} == {row["query_id"]}
+
+
+async def test_memory_store_recent_does_not_leak_internal_rows() -> None:
+    store = MemoryTelemetryStore()
+    result, events = sample()
+    await store.record_route(result, events, "q")
+    rows = await store.recent(10)
+    rows[0]["events"].clear()
+    rows[0]["query"] = "changed"
+    assert store.queries[0]["query"] == "q" and "events" not in store.queries[0]
+    assert await store.recent(0) == []
+
+
+def test_attach_events_ignores_unknown_queries() -> None:
+    queries = [{"query_id": "a"}]
+    events = [{"query_id": "a", "node_id": "x"}, {"query_id": "b", "node_id": "y"}]
+    assert attach_events(queries, events)[0]["events"] == [{"query_id": "a", "node_id": "x"}]

@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Protocol
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from neuroroute import __version__
@@ -158,6 +158,15 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
             "providers": settings.enabled_providers(),
             "telemetry": store_.backend if store_ is not None else "not_started",
         }
+
+    @app.get("/telemetry/recent")
+    async def telemetry_recent(
+        request: Request, limit: Annotated[int, Query(ge=1, le=500)] = 50
+    ) -> dict[str, Any]:
+        store_ = request.app.state.store
+        if store_ is None:
+            return {"backend": "not_started", "queries": []}
+        return {"backend": store_.backend, "queries": await store_.recent(limit)}
 
     async def run_route(
         request: Request,

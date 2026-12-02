@@ -1,4 +1,8 @@
-"""Turn attachments into text before routing: images -> description, audio -> transcript."""
+"""Turn attachments into text before routing.
+
+Images -> description (vision model), audio -> transcript (local whisper),
+PDF -> text layer (local, no model call).
+"""
 
 from __future__ import annotations
 
@@ -20,6 +24,8 @@ def attachment_kind(attachment: Attachment) -> str | None:
         return "image"
     if mime.startswith("audio/") or suffix in AUDIO_EXT:
         return "audio"
+    if mime == "application/pdf" or suffix == ".pdf":
+        return "pdf"
     return None
 
 
@@ -39,6 +45,9 @@ def conversion_graph(
         elif kind == "audio":
             nodes.append(ExecutionNode(id=f"audio_{index}", kind=NodeKind.AUDIO,
                                        params={"index": index}))  # fmt: skip
+        elif kind == "pdf":
+            nodes.append(ExecutionNode(id=f"pdf_{index}", kind=NodeKind.TOOL,
+                                       params={"tool": "pdf_text", "index": index}))  # fmt: skip
         else:
             notes.append(f"ignored {attachment.filename}: unsupported file type")
     return (ExecutionGraph(nodes=nodes) if nodes else None), notes
@@ -82,11 +91,15 @@ class AttachmentConverter:
         deadline_s: float | None = None,
     ) -> Conversion:
         graph, notes = conversion_graph(attachments, self.vision_model)
-        if NodeKind.AUDIO not in self.handlers and graph is not None:
-            audio = [n for n in graph.nodes if n.kind is NodeKind.AUDIO]
-            notes += [f"ignored audio attachment {n.params['index']}: no transcriber"
-                      for n in audio]  # fmt: skip
-            kept = [n for n in graph.nodes if n.kind is not NodeKind.AUDIO]
+        for kind, label, missing in (
+            (NodeKind.AUDIO, "audio", "no transcriber"),
+            (NodeKind.TOOL, "pdf", "no PDF reader"),
+        ):
+            if kind in self.handlers or graph is None:
+                continue
+            notes += [f"ignored {label} attachment {n.params['index']}: {missing}"
+                      for n in graph.nodes if n.kind is kind]  # fmt: skip
+            kept = [n for n in graph.nodes if n.kind is not kind]
             graph = ExecutionGraph(nodes=kept) if kept else None
         kinds = sorted({k for a in attachments if (k := attachment_kind(a))})
         if graph is None:
