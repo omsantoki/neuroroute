@@ -47,6 +47,14 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+class Attachment(BaseModel):
+    """A file sent with a query (image or audio); converted to text before routing."""
+
+    filename: str
+    content_type: str = ""
+    data: bytes = Field(repr=False)
+
+
 class QueryProfile(BaseModel):
     """What the analyzer learned about a query."""
 
@@ -195,4 +203,5 @@ class RouteResult(BaseModel):
     total_latency_ms: float = Field(default=0.0, ge=0)
     attempts: list[AttemptSummary] = Field(default_factory=list)
     stop_reason: StopReason = "confident"
+    notes: list[str] = Field(default_factory=list)
     cache_hit: bool = False

@@ -1,0 +1,145 @@
+"""Exact calculator built on SymPy: arithmetic, percentages and one-variable equations."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+import sympy
+from sympy.parsing.sympy_parser import (
+    convert_xor,
+    implicit_multiplication_application,
+    parse_expr,
+    standard_transformations,
+)
+
+_TRANSFORMS = (*standard_transformations, implicit_multiplication_application, convert_xor)
+_NUM = r"\d[\d,]*(?:\.\d+)?"
+_PERCENT_OF = re.compile(rf"({_NUM})\s*(?:%|percent)\s*of\s*\$?\s*({_NUM})", re.IGNORECASE)
+_WORD_OPS = [
+    (re.compile(r"\s+multiplied\s+by\s+", re.I), " * "),
+    (re.compile(r"\s+divided\s+by\s+", re.I), " / "),
+    (re.compile(r"\s+times\s+", re.I), " * "),
+    (re.compile(r"\s+plus\s+", re.I), " + "),
+    (re.compile(r"\s+minus\s+", re.I), " - "),
+]
+# A run of math characters that contains at least one operator between operands.
+_EXPRESSION = re.compile(r"[\d(][\d\s.,+\-*/^()×÷·]*[\d)]")
+_EQUATION = re.compile(r"([0-9a-z\s.+\-*/^()]*[a-z][0-9a-z\s.+\-*/^()]*)=([0-9a-z\s.+\-*/^()]+)")
+_WORDS = re.compile(r"\b[a-z]{2,}\b")
+_OPERAND = r"[0-9a-z.()^]+"
+_TAIL = re.compile(rf"(?:{_OPERAND}\s*[+\-*/^]\s*)*{_OPERAND}\s*$")
+_HEAD = re.compile(rf"^\s*(?:{_OPERAND}\s*[+\-*/^]\s*)*{_OPERAND}")
+_OPERATOR = re.compile(r"\d\s*[+\-*/^×÷·]\s*[\d(]|\)\s*[+\-*/^]")
+
+
+@dataclass
+class CalcResult:
+    expression: str
+    value: str
+    numeric: float | None
+
+    def as_text(self) -> str:
+        return f"{self.expression} = {self.value}"
+
+
+def _parse(expr: str) -> sympy.Expr:
+    cleaned = expr.replace(",", "").replace("×", "*").replace("÷", "/").replace("·", "*")
+    return parse_expr(cleaned, transformations=_TRANSFORMS, evaluate=True)
+
+
+def _fmt(value: sympy.Expr) -> tuple[str, float | None]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value), None
+    if number.is_integer():
+        return str(int(number)), number
+    return f"{number:.10g}", number
+
+
+def percent_of(text: str) -> CalcResult | None:
+    match = _PERCENT_OF.search(text)
+    if not match:
+        return None
+    pct, base = (sympy.Rational(g.replace(",", "")) for g in match.groups())
+    value, numeric = _fmt(pct / 100 * base)
+    return CalcResult(f"{match.group(1)}% of {match.group(2)}", value, numeric)
+
+
+def solve_equation(text: str) -> CalcResult | None:
+    for match in _EQUATION.finditer(text.lower()):
+        # Drop words ("solve", "find") so only the algebra is parsed.
+        left_match = _TAIL.search(_WORDS.sub(" ", match.group(1)))
+        right_match = _HEAD.search(_WORDS.sub(" ", match.group(2)))
+        if not left_match or not right_match:
+            continue
+        # Only the expression touching "=" on each side, not stray letters before it.
+        left, right = left_match.group().strip(), right_match.group().strip()
+        if not re.search(r"\d", left + right):
+            continue
+        try:
+            lhs, rhs = _parse(left), _parse(right)
+        except (sympy.SympifyError, SyntaxError, TypeError, ValueError, TokenError):
+            continue
+        symbols = (lhs - rhs).free_symbols
+        if len(symbols) != 1:
+            continue
+        symbol = symbols.pop()
+        solutions = sympy.solve(sympy.Eq(lhs, rhs), symbol)
+        if not solutions:
+            continue
+        shown = ", ".join(_fmt(s)[0] for s in solutions)
+        numeric = _fmt(solutions[0])[1] if len(solutions) == 1 else None
+        return CalcResult(f"solve {left} = {right} for {symbol}", shown, numeric)
+    return None
+
+
+def evaluate_arithmetic(text: str) -> CalcResult | None:
+    for pattern, replacement in _WORD_OPS:
+        text = pattern.sub(replacement, text)
+    candidates = [m.group().strip() for m in _EXPRESSION.finditer(text)]
+    for candidate in sorted(candidates, key=len, reverse=True):
+        if not _OPERATOR.search(candidate):
+            continue
+        try:
+            value = _parse(candidate)
+        except (sympy.SympifyError, SyntaxError, TypeError, ValueError, TokenError):
+            continue
+        if value.free_symbols:
+            continue
+        shown, numeric = _fmt(sympy.nsimplify(value) if value.is_Float else value)
+        return CalcResult(candidate, shown, numeric)
+    return None
+
+
+def calculate(text: str) -> CalcResult | None:
+    """The first thing that can be computed exactly from the text, or None."""
+    for finder in (percent_of, solve_equation, evaluate_arithmetic):
+        try:
+            result = finder(text)
+        except (ZeroDivisionError, OverflowError, RecursionError):
+            result = None
+        if result is not None:
+            return result
+    return None
+
+
+def evaluate_number(expression: str) -> float | None:
+    """Numeric value of a closed arithmetic expression, or None if it is not one."""
+    try:
+        value = _parse(expression)
+    except (sympy.SympifyError, SyntaxError, TypeError, ValueError, TokenError, ZeroDivisionError):
+        return None
+    if value.free_symbols:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+try:  # TokenError moved between Python versions
+    from tokenize import TokenError
+except ImportError:  # pragma: no cover
+    TokenError = SyntaxError  # type: ignore[misc,assignment]

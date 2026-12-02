@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import random
 import re
@@ -164,11 +165,21 @@ def build_items(
     items += [mbpp_item(r) for r in sample(mbpp, counts["code"], rng)]
     items += handwritten_items()
     rng.shuffle(items)
+    items = [item.model_copy(update={"split": assign_split(item.id)}) for item in items]
     ids = [item.id for item in items]
     duplicates = [i for i, n in Counter(ids).items() if n > 1]
     if duplicates:
         raise ValueError(f"duplicate item ids: {duplicates[:5]}")
     return items
+
+
+TRAIN_FRACTION = 0.6
+
+
+def assign_split(item_id: str, train_fraction: float = TRAIN_FRACTION) -> str:
+    """Stable train/test assignment from a hash of the id (independent of sampling)."""
+    bucket = int(hashlib.sha256(item_id.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+    return "train" if bucket < train_fraction else "test"
 
 
 def write_jsonl(items: Iterable[BenchItem], path: Path) -> None:
@@ -197,6 +208,8 @@ def main(argv: list[str] | None = None) -> None:
     counts = Counter(item.category for item in items)
     print(f"wrote {len(items)} items to {args.out}")
     print("by category:", dict(sorted(counts.items())))
+    print("by split:", dict(Counter(item.split for item in items)))
+    print("placeholders:", sum(item.placeholder for item in items))
     if not args.no_corpus:
         print(f"corpus: {CORPUS_DIR} ({corpus} new pages)")
 

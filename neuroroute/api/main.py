@@ -5,27 +5,34 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, Protocol
+from typing import Annotated, Any, Protocol
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from neuroroute import __version__
 from neuroroute.config import Settings, get_settings
 from neuroroute.escalation.ladder import EscalationLadder, RouterConfigError
 from neuroroute.executor.adapters.registry import AdapterRegistry
+from neuroroute.executor.audio import AudioHandler, WhisperTranscriber
 from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
 from neuroroute.executor.rag import QdrantRetriever, RetrievalHandler
+from neuroroute.executor.tools import ToolHandler
+from neuroroute.executor.tools.web_search import TavilySearch
+from neuroroute.executor.vision import VisionHandler
 from neuroroute.planner.policy import cached_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore, TelemetryStore, create_store
-from neuroroute.types import NodeKind, RouteResult, RoutingMode
+from neuroroute.types import Attachment, NodeKind, RouteResult, RoutingMode
 
 logger = logging.getLogger(__name__)
 
 
 class Router(Protocol):
     async def route(
-        self, query: str, mode: RoutingMode = "balanced", attachments: list[str] | None = None
+        self,
+        query: str,
+        mode: RoutingMode = "balanced",
+        attachments: list[Attachment] | None = None,
     ) -> RouteResult: ...
 
 
@@ -51,7 +58,8 @@ class Resources:
     async def aclose(self) -> None:
         await self.registry.aclose()
         for client in self.clients:
-            await client.close()
+            close = getattr(client, "close", None) or client.aclose
+            await close()
 
 
 def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationLadder, Resources]:
@@ -59,9 +67,15 @@ def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationL
     policy = cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
     embedder = registry.embedder()
+    web_search = None
+    if settings.tavily_api_key is not None:
+        web_search = TavilySearch(settings.tavily_api_key.get_secret_value())
     handlers: dict[NodeKind, Any] = {
         NodeKind.LLM: LLMNodeHandler(registry),
         NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, embedder),
+        NodeKind.TOOL: ToolHandler(web_search),
+        NodeKind.VISION: VisionHandler(registry),
+        NodeKind.AUDIO: AudioHandler(WhisperTranscriber(settings.whisper_model)),
     }
     qdrant = None
     if settings.rag_enabled and embedder is not None:
@@ -71,7 +85,7 @@ def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationL
         retriever = QdrantRetriever(qdrant, embedder, settings.qdrant_collection)
         handlers[NodeKind.RAG] = RetrievalHandler(retriever, top_k=settings.rag_top_k)
     ladder = EscalationLadder(settings, policy, handlers, recorder=store)
-    return ladder, Resources(registry, qdrant)
+    return ladder, Resources(registry, qdrant, web_search)
 
 
 def create_app(*, router: Router | None = None, store: TelemetryStore | None = None) -> FastAPI:
@@ -116,10 +130,14 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
             "telemetry": store_.backend if store_ is not None else "not_started",
         }
 
-    @app.post("/route", response_model=RouteResult)
-    async def route(body: RouteRequest, request: Request) -> RouteResult:
+    async def run_route(
+        request: Request,
+        query: str,
+        mode: RoutingMode,
+        attachments: list[Attachment] | None = None,
+    ) -> RouteResult:
         try:
-            result = await get_router(request).route(body.query, body.mode)
+            result = await get_router(request).route(query, mode, attachments)
         except RouterConfigError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         if result.stop_reason == "error":
@@ -133,6 +151,36 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
                 },
             )
         return result
+
+    @app.post("/route", response_model=RouteResult)
+    async def route(body: RouteRequest, request: Request) -> RouteResult:
+        return await run_route(request, body.query, body.mode)
+
+    @app.post("/route/upload", response_model=RouteResult)
+    async def route_upload(
+        request: Request,
+        query: Annotated[str, Form(min_length=1, max_length=32_000)],
+        files: Annotated[list[UploadFile], File()],
+        mode: Annotated[RoutingMode, Form()] = "balanced",
+    ) -> RouteResult:
+        if not query.strip():
+            raise HTTPException(status_code=422, detail="query must not be blank")
+        limit = int(get_settings().max_upload_mb * 1024 * 1024)
+        attachments = []
+        for upload in files:
+            data = await upload.read(limit + 1)
+            if len(data) > limit:
+                raise HTTPException(
+                    status_code=413, detail=f"{upload.filename} exceeds the upload limit"
+                )
+            attachments.append(
+                Attachment(
+                    filename=upload.filename or "upload",
+                    content_type=upload.content_type or "",
+                    data=data,
+                )
+            )
+        return await run_route(request, query, mode, attachments)
 
     return app
 

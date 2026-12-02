@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import httpx
+import pytest
+
+from neuroroute.config import Settings
+from neuroroute.escalation.ladder import EscalationLadder
+from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
+from neuroroute.executor.runner import RunContext
+from neuroroute.executor.tools import ToolHandler
+from neuroroute.executor.tools.calculator import calculate, evaluate_number
+from neuroroute.executor.tools.code_runner import run_python
+from neuroroute.executor.tools.web_search import TavilySearch, WebSearchError, format_results
+from neuroroute.planner.policy import load_policy
+from neuroroute.types import ExecutionNode, NodeKind
+from tests.conftest import FAKE_KEY
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("calculate 15% of 240", "36"),
+        ("Solve x^2 - 5x + 6 = 0", "2, 3"),
+        ("Find y if 3y - 4 = 11", "5"),
+        ("What is 6 times 7?", "42"),
+        ("What is 7 divided by 2?", "3.5"),
+        ("What is 1,250 + 3.5 * 2?", "1257"),
+    ],
+)
+def test_calculator(text: str, value: str) -> None:
+    result = calculate(text)
+    assert result is not None and result.value == value
+
+
+def test_calculator_ignores_plain_text() -> None:
+    assert calculate("Who wrote Hamlet?") is None
+    assert calculate("A shop sells pens at 3 for $2.") is None
+
+
+def test_evaluate_number() -> None:
+    assert evaluate_number("9 × 2") == 18
+    assert evaluate_number("x + 1") is None
+
+
+async def test_sandbox_runs_and_reports_errors() -> None:
+    assert (await run_python("print(1 + 1)")).ok
+    failed = await run_python("assert 1 == 2, 'nope'")
+    assert not failed.ok and "AssertionError: nope" in failed.error
+
+
+async def test_sandbox_blocks_network() -> None:
+    result = await run_python("import socket\nsocket.create_connection(('1.1.1.1', 80), 2)")
+    assert not result.ok and "network access is disabled" in result.error
+
+
+async def test_sandbox_timeout() -> None:
+    result = await run_python("while True:\n    pass", timeout_s=1)
+    assert result.timed_out and result.detail == "timeout"
+
+
+async def test_sandbox_has_no_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-must-not-leak")
+    assert (await run_python("import os\nassert 'OPENAI_API_KEY' not in os.environ")).ok
+
+
+async def test_web_search_parses_results_and_hides_key() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert b"secret-key" in request.content
+        return httpx.Response(200, json={"results": [{"title": "T", "url": "u", "content": "c"}]})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    results = await TavilySearch("secret-key", client=client).search("latest news")
+    assert results == [{"title": "T", "url": "u", "content": "c"}]
+    assert format_results(results).startswith("[1] T (u)")
+
+    failing = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+    with pytest.raises(WebSearchError) as info:
+        await TavilySearch("secret-key", client=failing).search("q")
+    assert "secret-key" not in str(info.value)
+
+
+async def test_tool_handler_calculator_and_support() -> None:
+    handler = ToolHandler()
+    assert handler.supports("calculator") and not handler.supports("web_search")
+    node = ExecutionNode(id="calculator", kind=NodeKind.TOOL, params={"tool": "calculator"})
+    result = await handler(node, RunContext("q", "calculate 15% of 240"), {})
+    assert result.output == "Calculator: 15% of 240 = 36" and result.data["numeric"] == 36
+
+
+def _ladder(tool_handler: ToolHandler, replies: list[str]) -> tuple[EscalationLadder, FakeAdapter]:
+    policy = load_policy()
+    t1 = FakeAdapter("t1", replies)
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                        model_tier2="openai:t2", model_tier3="openai:t3")  # fmt: skip
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(FakeAdapters({"openai:t1": t1})),
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, FakeEmbedder()),
+        NodeKind.TOOL: tool_handler,
+    }
+    return EscalationLadder(settings, policy, handlers), t1
+
+
+async def test_calculator_result_reaches_samples() -> None:
+    ladder, t1 = _ladder(ToolHandler(), ["Final answer: 36", "Final answer: 36"])
+    result = await ladder.route("calculate 15% of 240")
+    assert result.path[0] == "calculator"
+    assert any("15% of 240 = 36" in m["content"] for m in t1.calls[0] if m["role"] == "system")
+
+
+async def test_no_search_key_means_no_web_node() -> None:
+    ladder, _ = _ladder(ToolHandler(web_search=None), ["The news is X", "The news is X"])
+    result = await ladder.route("What's the latest news on the Mars mission?")
+    assert "web_search" not in result.path

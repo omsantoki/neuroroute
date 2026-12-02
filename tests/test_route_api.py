@@ -19,6 +19,7 @@ class StubRouter:
 
     async def route(self, query, mode="balanced", attachments=None) -> RouteResult:
         self.calls.append((query, mode))
+        self.attachments = attachments or []
         if self.exc:
             raise self.exc
         assert self.result is not None
@@ -100,3 +101,27 @@ def test_real_wiring_without_tier_models_is_503() -> None:
 def test_health_reports_telemetry_backend() -> None:
     response = client(StubRouter(ok_result())).get("/health")
     assert response.json()["telemetry"] == "memory"
+
+
+def test_upload_image_route() -> None:
+    router = StubRouter(ok_result())
+    response = client(router).post(
+        "/route/upload",
+        data={"query": "What is the total?", "mode": "cheap"},
+        files=[("files", ("receipt.png", b"\x89PNG fake", "image/png"))],
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["mode"] == "cheap"
+    assert router.attachments[0].filename == "receipt.png"
+    assert router.attachments[0].content_type == "image/png"
+
+
+def test_upload_too_large_is_413(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAX_UPLOAD_MB", "0.001")
+    get_settings.cache_clear()
+    response = client(StubRouter(ok_result())).post(
+        "/route/upload",
+        data={"query": "hi"},
+        files=[("files", ("big.png", b"x" * 5000, "image/png"))],
+    )
+    assert response.status_code == 413

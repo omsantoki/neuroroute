@@ -14,6 +14,7 @@ from benchmark.retrieval import Retriever
 from benchmark.schema import BenchItem, SystemAnswer
 from neuroroute.analyzer.heuristics import analyze
 from neuroroute.executor.adapters.base import CompletionOptions, LLMAdapter
+from neuroroute.executor.multimodal import AttachmentConverter
 from neuroroute.planner.policy import Policy
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 
@@ -55,6 +56,7 @@ class FixedTierBaseline:
         adapters: AdapterSource,
         policy: Policy,
         prices: PriceTable | None = None,
+        converter: AttachmentConverter | None = None,
     ) -> None:
         self.name = name
         self.tier = tier
@@ -62,6 +64,7 @@ class FixedTierBaseline:
         self.adapters = adapters
         self.policy = policy
         self.prices = prices or default_price_table()
+        self.converter = converter
 
     def config(self) -> dict[str, Any]:
         return {
@@ -72,8 +75,19 @@ class FixedTierBaseline:
     def _options(self) -> CompletionOptions:
         return CompletionOptions(**self.policy.tiers[self.tier].options)
 
-    def _system_prompt(self, item: BenchItem) -> str:
-        return self.policy.prompt(analyze(item.query, item.attachments).task_type)
+    def _system_prompt(self, query: str) -> str:
+        return self.policy.prompt(analyze(query).task_type)
+
+    async def _prepare(self, item: BenchItem, usage: Usage) -> str:
+        """The query text, with image descriptions / transcripts added for media items."""
+        if not item.attachments or self.converter is None:
+            return item.query
+        from benchmark.systems import load_attachments
+
+        conversion = await self.converter.convert(item.query, load_attachments(item))
+        usage.cost_usd += conversion.cost_usd
+        usage.calls += sum(1 for r in conversion.results.values() if r.cost_usd > 0)
+        return conversion.query
 
     async def _call(self, messages: list[dict[str, Any]], usage: Usage) -> tuple[str, str | None]:
         result = await self.adapters.get(self.model).complete(messages, self._options())
@@ -83,9 +97,10 @@ class FixedTierBaseline:
     async def answer(self, item: BenchItem) -> SystemAnswer:
         start = time.perf_counter()
         usage = Usage(self.prices)
+        query = await self._prepare(item, usage)
         messages = [
-            {"role": "system", "content": self._system_prompt(item)},
-            {"role": "user", "content": item.query},
+            {"role": "system", "content": self._system_prompt(query)},
+            {"role": "user", "content": query},
         ]
         text, _ = await self._call(messages, usage)
         return SystemAnswer(
@@ -108,8 +123,9 @@ class FixedLargeFullBaseline(FixedTierBaseline):
         *,
         top_k: int = 4,
         prices: PriceTable | None = None,
+        converter: AttachmentConverter | None = None,
     ) -> None:
-        super().__init__(name, 3, model, adapters, policy, prices)
+        super().__init__(name, 3, model, adapters, policy, prices, converter)
         self.verifier_model = verifier_model
         self.retriever = retriever
         self.top_k = top_k
@@ -142,14 +158,15 @@ class FixedLargeFullBaseline(FixedTierBaseline):
     async def answer(self, item: BenchItem) -> SystemAnswer:
         start = time.perf_counter()
         usage = Usage(self.prices)
-        hits, query_tokens = await self.retriever.search(item.query, self.top_k)
+        query = await self._prepare(item, usage)
+        hits, query_tokens = await self.retriever.search(query, self.top_k)
         usage.cost_usd += self.prices.cost(self.retriever.embedder.model_ref, query_tokens, 0).usd
         context = "\n\n---\n\n".join(f"[{c.source}]\n{c.text}" for c, _ in hits)
         system = (
-            f"{self._system_prompt(item)}\n\nThe following documentation excerpts may help. "
+            f"{self._system_prompt(query)}\n\nThe following documentation excerpts may help. "
             f"Use them only if they are relevant to the question.\n\n{context}"
         )
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": item.query}]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": query}]
         text, _ = await self._call(messages, usage)
         approved, feedback = await self._verify(item, text, usage)
         tiers = [3]

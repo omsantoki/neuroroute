@@ -10,11 +10,13 @@ from typing import Any, Protocol
 from neuroroute.analyzer.heuristics import analyze
 from neuroroute.config import Settings
 from neuroroute.executor.adapters.tokens import count_tokens
+from neuroroute.executor.multimodal import AttachmentConverter, Conversion
 from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
 from neuroroute.planner.graph_builder import CONTEXT_KINDS, build_attempt_graph, tier_model
 from neuroroute.planner.policy import Policy, RoutePlan, select_route
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 from neuroroute.types import (
+    Attachment,
     AttemptSummary,
     ExecutionGraph,
     NodeKind,
@@ -66,6 +68,18 @@ class EscalationLadder:
     def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
         return select_route(profile, mode, self.policy)
 
+    async def _convert(
+        self, query: str, attachments: list[Attachment], query_id: str, events: list[Any]
+    ) -> Conversion:
+        vision_model = None
+        if self.settings.model_vision.strip():
+            vision_model = str(self.settings.model_spec("model_vision"))
+        converter = AttachmentConverter(self.handlers, vision_model)
+        return await converter.convert(
+            query, attachments, query_id=query_id, sink=events.append,
+            deadline_s=self.settings.max_latency_ms / 1000,
+        )  # fmt: skip
+
     def context_for(self, profile: QueryProfile) -> list[str]:
         """Context nodes this query needs and this ladder can run."""
         wanted: list[str] = []
@@ -115,11 +129,28 @@ class EscalationLadder:
         self,
         query: str,
         mode: RoutingMode = "balanced",
-        attachments: list[str] | None = None,
+        attachments: list[Attachment] | None = None,
     ) -> RouteResult:
-        """Route one query. Raises RouterConfigError if a needed tier model is not set."""
+        """Route one query. Raises RouterConfigError if a needed tier model is not set.
+
+        Attachments are converted to text first (image description, audio transcript);
+        the combined text is analyzed and answered.
+        """
         start = self.clock()
-        profile = analyze(query, attachments)
+        events: list[TelemetryEvent] = []
+        result = RouteResult(answer="", mode=mode)
+        conversion = Conversion(query=query)
+        if attachments:
+            conversion = await self._convert(query, attachments, result.query_id, events)
+        routed_query = conversion.query
+        profile = analyze(routed_query)
+        for kind in conversion.kinds:
+            if kind not in profile.modality:
+                profile.modality.append(kind)  # type: ignore[arg-type]
+        result.profile = profile
+        result.notes.extend(conversion.notes)
+        result.nodes.extend(conversion.results.values())
+        result.path.extend(conversion.results.keys())
         plan = self.plan(profile, mode)
         tiers = self._tiers(plan)
         for tier in tiers:  # fail fast before spending anything
@@ -129,16 +160,14 @@ class EscalationLadder:
                 raise RouterConfigError(str(exc)) from exc
 
         cap = self.settings.max_cost_per_query_usd
-        base_tokens = self._prompt_tokens(profile, query, [])
+        base_tokens = self._prompt_tokens(profile, routed_query, [])
         # Tier 1 always runs; higher start tiers step down until their estimate fits.
         while tiers[0] > 1 and self.estimate_cost(tiers[0], base_tokens) > cap:
             logger.info("tier %d estimate exceeds cost cap; starting lower", tiers[0])
             tiers = [max(t for t in self.policy.tiers if t < tiers[0]), *tiers]
 
-        events: list[TelemetryEvent] = []
         runner = DagRunner(self.handlers, sink=events.append)
-        result = RouteResult(answer="", mode=mode, profile=profile)
-        spent = 0.0
+        spent = conversion.cost_usd
         extra: list[dict[str, Any]] = []
         context = self.context_for(profile)
         shared: dict[str, NodeResult] = {}
@@ -151,7 +180,9 @@ class EscalationLadder:
                 if remaining_ms < self.policy.min_attempt_ms:
                     stop_reason = "budget_latency"
                     break
-                estimate = self.estimate_cost(tier, self._prompt_tokens(profile, query, extra))
+                estimate = self.estimate_cost(
+                    tier, self._prompt_tokens(profile, routed_query, extra)
+                )
                 if spent + estimate > cap:
                     stop_reason = "budget_cost"
                     break
@@ -161,7 +192,7 @@ class EscalationLadder:
                 tier, profile, self.policy, self.settings, context if first else None
             )
             ctx = RunContext(
-                query_id=result.query_id, query=query, extra_messages=extra,
+                query_id=result.query_id, query=routed_query, extra_messages=extra,
                 metadata={"mode": mode, "tier": tier}, shared=dict(shared),
             )  # fmt: skip
             attempt_start = self.clock()

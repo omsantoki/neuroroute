@@ -80,7 +80,8 @@ async def evaluate(
 
     async def one(system: System, item: BenchItem) -> ItemResult:
         nonlocal done
-        base = {"system": system.name, "item_id": item.id, "category": item.category}
+        base = {"system": system.name, "item_id": item.id, "category": item.category,
+                "split": item.split}  # fmt: skip
         if item.placeholder:
             return ItemResult(**base, status="skipped", check_detail="placeholder")
         key = ResponseCache.key(system.name, hashes[system.name], item.id)

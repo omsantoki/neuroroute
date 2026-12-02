@@ -41,7 +41,9 @@ def fake_transport(requests: list[httpx.Request]) -> httpx.MockTransport:
 def test_handwritten_ids_are_unique() -> None:
     ids = [item.id for item in handwritten_items()]
     assert len(ids) == len(set(ids))
-    assert sum(item.placeholder for item in handwritten_items()) == 6
+    media = [item for item in handwritten_items() if item.category in ("image", "audio")]
+    assert len(media) == 6 and all(item.attachments for item in media)
+    assert not any(item.placeholder for item in media)  # files are committed
 
 
 def test_build_is_deterministic_cached_and_mixed(tmp_path) -> None:

@@ -39,6 +39,8 @@ rules:
 # the ladder escalates. Each is added only when the profile needs it and its handler exists.
 context:
   rag: {enabled: true}
+  calculator: {enabled: true}     # exact result for arithmetic, percentages, equations
+  web_search: {enabled: true}     # only when TAVILY_API_KEY is set
 
 # Ladder limits
 min_attempt_ms: 1500         # do not start an attempt with less time than this left

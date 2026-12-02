@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     qdrant_collection: str = "neuroroute_docs"
     rag_top_k: int = Field(default=4, ge=1, le=20)
 
+    # Multimodal input
+    whisper_model: str = "base"
+    max_upload_mb: float = Field(default=10.0, gt=0)
+
     # Routing policy file; empty means the bundled planner/policies.yaml
     policies_path: str | None = None
 

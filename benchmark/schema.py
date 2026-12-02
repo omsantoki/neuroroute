@@ -21,6 +21,7 @@ class BenchItem(BaseModel):
     source: str = "handwritten"
     placeholder: bool = False
     attachments: list[str] = Field(default_factory=list)
+    split: Literal["train", "test"] = "train"
 
 
 class SystemAnswer(BaseModel):
@@ -43,6 +44,7 @@ class ItemResult(SystemAnswer):
     system: str
     item_id: str
     category: Category
+    split: Literal["train", "test"] = "train"
     status: Literal["ok", "error", "skipped"] = "ok"
     correct: bool = False
     check_detail: str = ""

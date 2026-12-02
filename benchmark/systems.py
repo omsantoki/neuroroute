@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import mimetypes
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -14,10 +15,13 @@ from neuroroute.api.main import build_router
 from neuroroute.config import Settings
 from neuroroute.escalation.ladder import EscalationLadder
 from neuroroute.executor.adapters.registry import AdapterRegistry
+from neuroroute.executor.audio import AudioHandler, WhisperTranscriber
+from neuroroute.executor.multimodal import AttachmentConverter
+from neuroroute.executor.vision import VisionHandler
 from neuroroute.planner.graph_builder import tier_model
 from neuroroute.planner.policy import Policy, cached_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore
-from neuroroute.types import RoutingMode
+from neuroroute.types import Attachment, NodeKind, RoutingMode
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "benchmark" / "corpus" / "fastapi"
@@ -56,7 +60,7 @@ class NeuroRouteSystem:
         }  # fmt: skip
 
     async def answer(self, item: BenchItem) -> SystemAnswer:
-        result = await self.ladder.route(item.query, self.mode, item.attachments or None)
+        result = await self.ladder.route(item.query, self.mode, load_attachments(item) or None)
         llm_calls = sum(1 for n in result.nodes if n.kind.value == "llm")
         return SystemAnswer(
             answer=result.answer,
@@ -71,6 +75,18 @@ class NeuroRouteSystem:
         )
 
 
+def load_attachments(item: BenchItem) -> list[Attachment]:
+    """Read an item's media files (paths are relative to the repository root)."""
+    return [
+        Attachment(
+            filename=Path(rel).name,
+            content_type=mimetypes.guess_type(rel)[0] or "",
+            data=(ROOT / rel).read_bytes(),
+        )
+        for rel in item.attachments
+    ]
+
+
 def config_hash(config: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
@@ -81,6 +97,14 @@ def build_systems(
     """Instantiate the requested systems. Returns them and the registry to close."""
     policy: Policy = cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
+    vision_model = str(settings.model_spec("model_vision")) if settings.model_vision else None
+    converter = AttachmentConverter(
+        {
+            NodeKind.VISION: VisionHandler(registry),
+            NodeKind.AUDIO: AudioHandler(WhisperTranscriber(settings.whisper_model)),
+        },
+        vision_model,
+    )
     systems: list[System] = []
     for name in names:
         if name == "neuroroute":
@@ -89,7 +113,9 @@ def build_systems(
         elif name in ("fixed_small", "fixed_mid", "fixed_large"):
             tier = {"fixed_small": 1, "fixed_mid": 2, "fixed_large": 3}[name]
             model = tier_model(tier, policy, settings)
-            systems.append(FixedTierBaseline(name, tier, model, registry, policy))
+            systems.append(
+                FixedTierBaseline(name, tier, model, registry, policy, converter=converter)
+            )
         elif name == "fixed_large_full":
             embedder = registry.embedder()
             if embedder is None:
@@ -106,6 +132,7 @@ def build_systems(
                     registry,
                     policy,
                     retriever,
+                    converter=converter,
                 )  # fmt: skip
             )
         else:

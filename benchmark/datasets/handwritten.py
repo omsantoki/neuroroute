@@ -6,6 +6,7 @@ Corpus answers were checked against the FastAPI docs at tag 0.115.0
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from benchmark.schema import BenchItem
@@ -112,14 +113,17 @@ RAG: list[tuple[str, str, dict[str, Any]]] = [
     (_DOC + "if you declare an uploaded file parameter as bytes, how do you receive the file?", "judge", _judge("FastAPI reads the whole file and you receive its contents as bytes (in memory).")),  # noqa: E501
 ]  # fmt: skip
 
-PLACEHOLDERS: list[tuple[str, str, list[str]]] = [
-    ("What is the total amount shown on this receipt?", "image", ["receipt.png"]),
-    ("Describe the trend in this line chart.", "image", ["chart.png"]),
-    ("What text is written on the sign in this photo?", "image", ["sign.jpg"]),
-    ("Transcribe this voice note.", "audio", ["voice_note.mp3"]),
-    ("What city does the speaker mention in this recording?", "audio", ["meeting.wav"]),
-    ("Summarize this podcast clip in one sentence.", "audio", ["podcast.m4a"]),
-]
+# (query, category, attachment under benchmark/media/, checker, expected)
+MEDIA: list[tuple[str, str, str, str, dict[str, Any]]] = [
+    ("What is the total amount shown on this receipt?", "image", "receipt.png", "numeric", _num(9.75)),  # noqa: E501
+    ("Which city do trains from this platform go to?", "image", "sign.png", "exact", _exact("oxford")),  # noqa: E501
+    ("Which quarter has the highest value in this chart?", "image", "chart.png", "exact", _exact("Q2")),  # noqa: E501
+    ("What day is the meeting room booked for?", "audio", "meeting.wav", "exact", _exact("thursday")),  # noqa: E501
+    ("Which city is the caller calling from?", "audio", "caller.wav", "exact", _exact("lisbon")),
+    ("By what percentage did revenue grow, according to the recording?", "audio", "revenue.wav", "numeric", _num(12, any_number=True)),  # noqa: E501
+]  # fmt: skip
+
+MEDIA_DIR = Path(__file__).resolve().parents[1] / "media"
 
 
 def handwritten_items() -> list[BenchItem]:
@@ -133,8 +137,12 @@ def handwritten_items() -> list[BenchItem]:
     for i, (query, checker, expected) in enumerate(RAG, 1):
         items.append(BenchItem(id=f"rag-{i:03d}", query=query, category="rag", checker=checker,
                                expected=expected, source="fastapi-docs@0.115.0"))  # type: ignore[arg-type]  # fmt: skip
-    for i, (query, category, attachments) in enumerate(PLACEHOLDERS, 1):
+    for i, (query, category, filename, checker, expected) in enumerate(MEDIA, 1):
+        # Without the generated file (e.g. audio on a machine without `say`) the item
+        # stays in the set as a placeholder and is skipped by the evaluation.
+        missing = not (MEDIA_DIR / filename).exists()
         items.append(BenchItem(id=f"{category}-{i:03d}", query=query, category=category,  # type: ignore[arg-type]
-                               checker="judge", expected=_judge("placeholder"), placeholder=True,
-                               attachments=attachments))  # fmt: skip
+                               checker=checker, expected=expected, placeholder=missing,  # type: ignore[arg-type]
+                               attachments=[f"benchmark/media/{filename}"],
+                               source="benchmark/datasets/media.py"))  # fmt: skip
     return items

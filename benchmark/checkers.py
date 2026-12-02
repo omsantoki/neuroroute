@@ -6,10 +6,7 @@ import asyncio
 import hashlib
 import json
 import math
-import os
 import re
-import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +14,7 @@ from typing import Any
 from benchmark.schema import BenchItem
 from neuroroute.confidence.basic import normalize_answer
 from neuroroute.executor.adapters.base import AdapterError, CompletionOptions, LLMAdapter
+from neuroroute.executor.tools.code_runner import run_python
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 
 _NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?(?:/\d+)?")
@@ -126,37 +124,14 @@ def extract_code(answer: str) -> str:
     return max(python or [code for _, code in blocks], key=len)
 
 
-async def run_python(source: str, timeout_s: float = CODE_TIMEOUT_S) -> tuple[bool, str]:
-    """Run source in an isolated interpreter with a scrubbed environment and a timeout."""
-    with tempfile.TemporaryDirectory(prefix="nr-check-") as tmp:
-        script = Path(tmp) / "check.py"
-        script.write_text(source)
-        env = {"PATH": os.environ.get("PATH", ""), "PYTHONDONTWRITEBYTECODE": "1"}
-        proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-I", str(script),
-            cwd=tmp, env=env, stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        )  # fmt: skip
-        try:
-            _, stderr = await asyncio.wait_for(proc.communicate(), timeout_s)
-        except TimeoutError:
-            proc.kill()
-            await proc.wait()
-            return False, f"timeout after {timeout_s:g}s"
-        if proc.returncode == 0:
-            return True, "all tests passed"
-        lines = stderr.decode(errors="replace").strip().splitlines()
-        return False, lines[-1][:200] if lines else f"exit code {proc.returncode}"
-
-
 async def check_code(answer: str, expected: dict[str, Any], timeout_s: float = CODE_TIMEOUT_S):
     code = extract_code(answer)
     if not code:
         return CheckResult(False, "no code")
     imports = "\n".join(expected.get("imports", []))
     tests = "\n".join(expected.get("tests", []))
-    passed, detail = await run_python(f"{imports}\n{code}\n\n{tests}\n", timeout_s)
-    return CheckResult(passed, detail)
+    result = await run_python(f"{imports}\n{code}\n\n{tests}\n", timeout_s)
+    return CheckResult(result.ok, "all tests passed" if result.ok else result.detail)
 
 
 # -- judge ---------------------------------------------------------------
