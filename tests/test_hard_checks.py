@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+from neuroroute.confidence.hard_checks import (
+    code_check,
+    grounding_check,
+    math_check,
+    run_hard_checks,
+)
+
+QUERY = "Write add(a, b).\nYour code should pass this test:\nassert add(1, 2) == 3"
+
+
+async def test_code_passes_query_asserts() -> None:
+    check = await code_check("```python\ndef add(a, b):\n    return a + b\n```", QUERY)
+    assert check.status == "pass"
+
+
+async def test_code_fails_query_asserts() -> None:
+    check = await code_check("```python\ndef add(a, b):\n    return a - b\n```", QUERY)
+    assert check.status == "fail" and "AssertionError" in check.detail
+
+
+async def test_code_without_asserts_only_compiles() -> None:
+    assert (await code_check("def f(:\n  pass", "Write f")).status == "fail"
+    assert (await code_check("import os\nos.remove('x')", "Write f")).detail.startswith("compiles")
+
+
+def test_wrong_arithmetic_step_fails() -> None:
+    check = math_check("27 pens is 9 groups. 9 × 2 = 16\nFinal answer: 16")
+    assert check.status == "fail" and "9 × 2 = 16" in check.detail
+
+
+def test_correct_steps_and_rounding_pass() -> None:
+    assert math_check("3 pens cost $2. 27/3 = 9 groups, 9 × $2 = $18.").status == "pass"
+    assert math_check("10/3 = 3.33").status == "pass"
+    assert math_check("The year 2024 was long.").status == "n/a"
+
+
+def test_calculator_mismatch_fails() -> None:
+    assert math_check("Final answer: 36", calculator_value=36.0).status == "pass"
+    assert math_check("Final answer: 35", calculator_value=36.0).status == "fail"
+
+
+def test_grounding() -> None:
+    excerpts = ["To use forms, first install python-multipart.", "CORS settings."]
+    assert grounding_check("Install python-multipart to use forms [1].", excerpts).status == "pass"
+    assert grounding_check("Use the Celery task queue with Redis.", excerpts).status == "fail"
+    assert grounding_check("Yes.", excerpts).status == "n/a"
+    assert grounding_check("Install python-multipart.", []).status == "n/a"
+
+
+async def test_run_hard_checks_selects_by_task_and_drops_na() -> None:
+    checks = await run_hard_checks("math", "What is 9 times 2?", "9 × 2 = 18\nFinal answer: 18")
+    assert [c.name for c in checks] == ["math"]
+    assert await run_hard_checks("chat", "hi", "hello") == []
+
+
+def test_chained_equalities_are_not_misread() -> None:
+    assert math_check("(47 + 52 + 57) / 3 = 156 / 3 = 52").status == "pass"
+    assert math_check("(400 + 420) / 2 = 820 / 2 = 410").status == "pass"
+
+
+def test_grounding_failure_does_not_cap() -> None:
+    from neuroroute.confidence.basic import combine_components
+    from neuroroute.planner.policy import ConfidencePolicy
+
+    check = grounding_check("Use the Celery task queue with Redis.", ["install python-multipart"])
+    assert check.status == "fail" and check.blocking is False
+    components = {"agreement": 1.0, "format": 1.0, "hard_checks": [check.as_dict()]}
+    assert combine_components(components, ConfidencePolicy()) > ConfidencePolicy().hard_fail_cap
+
+
+def test_bullets_and_unicode_minus() -> None:
+    assert math_check("- factor = 1 - 0.21 = 0.79\n- next = 2").status == "pass"
+    assert math_check("Wednesday = 41 − (4 + 24) = 41 − 28 = 13 miles.").status == "pass"
+    assert math_check("41 − 28 = 12").status == "fail"
+
+
+def test_fragments_and_thousands_are_not_misread() -> None:
+    assert math_check("5 years × 3 × 2 = $30").status != "fail"
+    assert math_check("76,000 × (1 − 0.30) = 76,000 × 0.70 = 53,200").status == "pass"

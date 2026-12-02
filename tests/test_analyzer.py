@@ -92,3 +92,8 @@ def test_features_are_recorded() -> None:
     features = analyze("Solve x^2 - 5x + 6 = 0").features
     assert features["has_algebra"] is True
     assert features["word_count"] > 0
+
+
+def test_named_documentation_needs_retrieval() -> None:
+    profile = analyze("According to the FastAPI documentation, which package handles forms?")
+    assert profile.needs_retrieval is True

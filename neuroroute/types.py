@@ -37,6 +37,7 @@ class NodeKind(StrEnum):
     VISION = "vision"
     AUDIO = "audio"
     VERIFIER = "verifier"
+    ROUTER = "router"
 
 
 def _new_id() -> str:
@@ -65,6 +66,8 @@ class QueryProfile(BaseModel):
     needs_tools: list[str] = Field(default_factory=list)
     features: dict[str, Any] = Field(default_factory=dict)
     source: Literal["heuristic", "learned", "llm"] = "heuristic"
+    # Starting tier chosen by the learned router (or the LLM tie-break); None = policy rules.
+    suggested_tier: int | None = Field(default=None, ge=1, le=3)
 
 
 class ExecutionNode(BaseModel):

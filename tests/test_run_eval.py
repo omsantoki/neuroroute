@@ -21,7 +21,9 @@ ITEMS = [
     BenchItem(
         id="a", query="hi", category="chat", checker="exact", expected={"aliases": ["hello"]}
     ),
-    BenchItem(id="b", query="2+2", category="math", checker="numeric", expected={"value": 4}),
+    BenchItem(
+        id="b", query="2+2", category="math", checker="numeric", expected={"value": 4}, split="test"
+    ),
     BenchItem(id="c", query="img", category="image", checker="judge", placeholder=True),
 ]
 
@@ -90,6 +92,8 @@ async def test_report_markdown_and_plots(tmp_path) -> None:
     assert report["headline"]["neuroroute_vs_fixed_large"]["accuracy_delta_pts"] == 50
     markdown = render_markdown(report)
     assert "| neuroroute | 100.0% |" in markdown and "## Accuracy by category" in markdown
+    assert report["metrics_by_split"]["test"]["neuroroute"]["overall"]["n"] == 1
+    assert "## Held-out test split (n=1)" in markdown
     json_path, md_path = write_report(report, tmp_path, "T")
     assert json.loads(json_path.read_text())["meta"]["items"] == 3 and md_path.exists()
     plots = write_plots(report, tmp_path, "T")
@@ -99,6 +103,7 @@ async def test_report_markdown_and_plots(tmp_path) -> None:
 def test_select_items() -> None:
     assert [i.id for i in select_items(ITEMS, limit=2)] == ["a", "b"]
     assert [i.id for i in select_items(ITEMS, categories=["math"])] == ["b"]
+    assert [i.id for i in select_items(ITEMS, split="test")] == ["b"]
 
 
 def test_pareto_front() -> None:

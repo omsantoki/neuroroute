@@ -112,3 +112,14 @@ async def test_no_search_key_means_no_web_node() -> None:
     ladder, _ = _ladder(ToolHandler(web_search=None), ["The news is X", "The news is X"])
     result = await ladder.route("What's the latest news on the Mars mission?")
     assert "web_search" not in result.path
+
+
+def test_word_problems_get_no_calculator_value() -> None:
+    problem = "Two girls each got 1/6 of the 24 liters of water. Then a boy got 6 liters. How many liters were left?"  # noqa: E501
+    assert calculate(problem) is None
+    assert (
+        calculate(
+            "A shop gives 20% of 50 students a prize. How many students get no prize at all today?"
+        )
+        is None
+    )  # noqa: E501

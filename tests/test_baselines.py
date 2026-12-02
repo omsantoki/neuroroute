@@ -80,3 +80,16 @@ def test_chunking_respects_size_and_headings() -> None:
     chunks = chunk_markdown(text, "doc.md", max_chars=500)
     assert all(len(c.text) <= 500 for c in chunks)
     assert chunks[-1].text.startswith("## B")
+
+
+def test_cache_tag_changes_only_with_the_items_prompt() -> None:
+    policy = load_policy(calibration=False)
+    baseline = FixedTierBaseline("fixed_small", 1, "openai:small", FakeAdapters({}), policy, PRICES)
+    math_tag = baseline.cache_tag(ITEM)
+    changed = policy.model_copy(deep=True)
+    changed.prompts["retrieval"] = "something else"
+    other = FixedTierBaseline("fixed_small", 1, "openai:small", FakeAdapters({}), changed, PRICES)
+    assert other.cache_tag(ITEM) == math_tag  # math prompt unchanged -> same cache entry
+    assert other.config() == baseline.config()
+    changed.prompts["math"] = "new math prompt"
+    assert other.cache_tag(ITEM) != math_tag

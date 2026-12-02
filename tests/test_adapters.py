@@ -358,15 +358,34 @@ def test_registry_embedder_built_when_configured(settings) -> None:
     assert embedder.model == "text-embedding-3-small"
 
 
-def test_insufficient_quota_is_not_retried() -> None:
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"code": "insufficient_quota", "type": "insufficient_quota"},
+        {"code": "credit_balance_exhausted", "type": "insufficient_quota"},
+    ],
+)
+def test_insufficient_quota_is_not_retried(error: dict) -> None:
     from neuroroute.executor.adapters.base import TransientAdapterError
     from neuroroute.executor.adapters.openai_adapter import map_openai_error
 
     request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
-    body = {"error": {"code": "insufficient_quota", "message": "no credits"}}
+    body = {"error": {**error, "message": "no credits"}}
     exc = openai.RateLimitError(
         "no credits", response=httpx.Response(429, request=request, json=body), body=body["error"]
     )
     mapped = map_openai_error(exc)
     assert not isinstance(mapped, TransientAdapterError)
     assert "insufficient_quota" in str(mapped)
+
+
+def test_plain_rate_limit_is_still_retried() -> None:
+    from neuroroute.executor.adapters.base import TransientAdapterError
+    from neuroroute.executor.adapters.openai_adapter import map_openai_error
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    body = {"error": {"code": "rate_limit_exceeded", "type": "requests", "message": "slow"}}
+    exc = openai.RateLimitError(
+        "slow", response=httpx.Response(429, request=request, json=body), body=body["error"]
+    )
+    assert isinstance(map_openai_error(exc), TransientAdapterError)

@@ -78,4 +78,16 @@ def build_attempt_graph(
         },
         depends_on=[*pre_ids, *(node.id for node in samples)],
     )
-    return ExecutionGraph(nodes=[*pre, *samples, check], output_node=check.id)
+    nodes = [*pre, *samples, check]
+    if tier_policy.verify and settings.model_verifier.strip():
+        verify = ExecutionNode(
+            id=f"t{tier}_verify",
+            kind=NodeKind.VERIFIER,
+            model=str(settings.model_spec("model_verifier")),
+            tier=tier,
+            params={"method": "llm"},
+            depends_on=[check.id],
+        )
+        nodes.append(verify)
+        return ExecutionGraph(nodes=nodes, output_node=verify.id)
+    return ExecutionGraph(nodes=nodes, output_node=check.id)

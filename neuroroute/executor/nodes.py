@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from neuroroute.confidence.basic import score_samples
+from neuroroute.confidence.basic import combine_components, score_samples
+from neuroroute.confidence.hard_checks import run_hard_checks
 from neuroroute.executor.adapters.base import CompletionOptions, LLMAdapter
 from neuroroute.executor.adapters.embeddings import Embedder
-from neuroroute.executor.runner import RunContext
+from neuroroute.executor.runner import NodeHandler, RunContext
 from neuroroute.planner.policy import ConfidencePolicy
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 from neuroroute.types import ExecutionNode, NodeKind, NodeResult
@@ -108,6 +109,26 @@ class SelfConsistencyHandler:
             finish_reasons=reasons,
         )
         chosen = samples[report.chosen_index] if report.chosen_index is not None else None
+        task_type = node.params.get("task_type", "chat")
+        context = context_results(ctx, deps)
+        calculator = next((r for r in context if r.data.get("tool") == "calculator"), None)
+        rag = next((r for r in context if r.kind is NodeKind.RAG), None)
+        excerpts = [h["text"] for h in rag.data.get("hits", [])] if rag else []
+        checks = []
+        if chosen is not None:
+            checks = await run_hard_checks(
+                task_type, ctx.query, chosen.output,
+                calculator_value=calculator.data.get("numeric") if calculator else None,
+                excerpts=excerpts,
+            )  # fmt: skip
+        components = {
+            "agreement": report.agreement if report.usable_samples >= 2 else None,
+            "prior": float(node.params.get("prior", 0.5)),
+            "format": report.format_score,
+            "retrieval": rag.data.get("top_score") if rag else None,
+            "hard_checks": [c.as_dict() for c in checks],
+        }
+        confidence = combine_components(components, self.policy) if chosen else 0.0
         cost = 0.0
         if report.embedding_model and report.embedding_tokens:
             cost = self.prices.cost(report.embedding_model, report.embedding_tokens, 0).usd
@@ -119,11 +140,31 @@ class SelfConsistencyHandler:
             output=chosen.output if chosen else "",
             tokens_in=report.embedding_tokens,
             cost_usd=cost,
-            confidence=report.score,
+            confidence=confidence,
             data={
                 **report.details(),
+                "components": components,
                 "chosen_node": chosen.node_id if chosen else None,
                 "sample_errors": errors,
+                "context_text": "\n\n".join(r.output for r in context),
             },
             error=None if chosen else "no usable sample: " + "; ".join(errors or ["empty"]),
         )
+
+
+class VerifierNodeHandler:
+    """Dispatches `verifier` nodes by `params["method"]` (self_consistency or llm)."""
+
+    def __init__(self, check: NodeHandler, llm: NodeHandler | None = None) -> None:
+        self.handlers: dict[str, NodeHandler] = {"self_consistency": check}
+        if llm is not None:
+            self.handlers["llm"] = llm
+
+    async def __call__(
+        self, node: ExecutionNode, ctx: RunContext, deps: Mapping[str, NodeResult]
+    ) -> NodeResult:
+        method = node.params.get("method", "self_consistency")
+        handler = self.handlers.get(method)
+        if handler is None:
+            raise ValueError(f"no verifier handler for method '{method}'")
+        return await handler(node, ctx, deps)

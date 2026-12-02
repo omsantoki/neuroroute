@@ -48,8 +48,9 @@ class ResponseCache:
                     self._rows[row["key"]] = SystemAnswer.model_validate(row["answer"])
 
     @staticmethod
-    def key(system: str, config: str, item_id: str) -> str:
-        return f"{system}|{config}|{item_id}"
+    def key(system: str, config: str, item_id: str, tag: str = "") -> str:
+        """`tag` covers per-item inputs that are not part of the system config."""
+        return f"{system}|{config}|{item_id}" + (f"|{tag}" if tag else "")
 
     def get(self, key: str) -> SystemAnswer | None:
         return self._rows.get(key)
@@ -84,7 +85,10 @@ async def evaluate(
                 "split": item.split}  # fmt: skip
         if item.placeholder:
             return ItemResult(**base, status="skipped", check_detail="placeholder")
-        key = ResponseCache.key(system.name, hashes[system.name], item.id)
+        tag_fn = getattr(system, "cache_tag", None)
+        key = ResponseCache.key(
+            system.name, hashes[system.name], item.id, tag_fn(item) if tag_fn else ""
+        )
         answer = cache.get(key)
         cached = answer is not None
         if answer is None:
@@ -113,9 +117,14 @@ async def evaluate(
 
 
 def select_items(
-    items: list[BenchItem], limit: int | None = None, categories: list[str] | None = None
+    items: list[BenchItem],
+    limit: int | None = None,
+    categories: list[str] | None = None,
+    split: str | None = None,
 ) -> list[BenchItem]:
-    """Filter by category, then keep the first `limit` (the dataset file is pre-shuffled)."""
+    """Filter by split and category, then keep the first `limit` (the file is pre-shuffled)."""
+    if split:
+        items = [i for i in items if i.split == split]
     if categories:
         items = [i for i in items if i.category in categories]
     return items[:limit] if limit else items
@@ -134,6 +143,10 @@ def build_report(
     records: list[ItemResult], systems: list[System], meta: dict[str, Any]
 ) -> dict[str, Any]:
     metrics = compute_metrics(records)
+    by_split = {
+        split: compute_metrics([r for r in records if r.split == split])
+        for split in sorted({r.split for r in records})
+    }
     names = [s.name for s in systems]
     headline = {
         f"{sys_name}_vs_{base}": comparison(metrics, sys_name, base)
@@ -144,6 +157,7 @@ def build_report(
         "meta": {**meta, "systems": {s.name: {"config_hash": config_hash(s.config()),
                                               "config": s.config()} for s in systems}},
         "metrics": metrics,
+        "metrics_by_split": by_split,
         "headline": headline,
         "records": [r.model_dump() for r in records],
     }  # fmt: skip
@@ -153,15 +167,8 @@ def _fmt_cost(value: float) -> str:
     return f"${value:.5f}" if value < 0.01 else f"${value:.4f}"
 
 
-def render_markdown(report: dict[str, Any]) -> str:
-    meta, metrics = report["meta"], report["metrics"]
+def _summary_table(metrics: dict[str, Any]) -> list[str]:
     lines = [
-        f"# Benchmark results {meta['timestamp']}",
-        "",
-        f"Items: {meta['items']} ({meta['skipped_placeholders']} placeholders skipped) · "
-        f"commit `{meta.get('commit') or 'n/a'}` · judge cost {_fmt_cost(meta['judge_cost_usd'])} "
-        "(not included below)",
-        "",
         "| System | Accuracy | Avg cost / query | Total cost | p50 latency | p95 latency "
         "| Escalated | Errors |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -173,6 +180,26 @@ def render_markdown(report: dict[str, Any]) -> str:
             f"{_fmt_cost(o['total_cost_usd'])} | {o['p50_latency_ms'] / 1000:.2f}s | "
             f"{o['p95_latency_ms'] / 1000:.2f}s | {o['escalated_pct']:.0f}% | {o['errors']} |"
         )
+    return lines
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    meta, metrics = report["meta"], report["metrics"]
+    lines = [
+        f"# Benchmark results {meta['timestamp']}",
+        "",
+        f"Items: {meta['items']} ({meta['skipped_placeholders']} placeholders skipped) · "
+        f"commit `{meta.get('commit') or 'n/a'}` · judge cost {_fmt_cost(meta['judge_cost_usd'])} "
+        "(not included below)",
+        "",
+        *_summary_table(metrics),
+    ]
+    test = report.get("metrics_by_split", {}).get("test")
+    if test:
+        n = next(iter(test.values()))["overall"]["n"]
+        lines += ["", f"## Held-out test split (n={n})", "",
+                  "The learned router and the confidence calibration never saw these items.",
+                  "", *_summary_table(test)]  # fmt: skip
     categories = sorted({c for m in metrics.values() for c in m["by_category"]})
     lines += ["", "## Accuracy by category", "",
               "| Category | " + " | ".join(metrics) + " |",
@@ -208,7 +235,7 @@ async def main_async(args: argparse.Namespace) -> Path:
     from neuroroute.config import get_settings
 
     settings = get_settings()
-    items = select_items(load_items(args.dataset), args.limit, args.categories)
+    items = select_items(load_items(args.dataset), args.limit, args.categories, args.split)
     names = list(dict.fromkeys(args.systems))
     systems, registry = build_systems(names, settings, args.modes)
     judge = Judge(
@@ -235,6 +262,7 @@ async def main_async(args: argparse.Namespace) -> Path:
         "skipped_placeholders": sum(i.placeholder for i in items),
         "limit": args.limit,
         "categories": args.categories,
+        "split": args.split,
         "concurrency": args.concurrency,
         "wall_time_s": round(time.perf_counter() - started, 1),
         "judge_model": judge.adapter.model_ref,
@@ -264,6 +292,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="NeuroRoute modes to run (cheap,balanced,best)")  # fmt: skip
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--categories", type=_csv, default=None)
+    parser.add_argument("--split", choices=["train", "test"], default=None)
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--cached", action="store_true", help="replay from cache only")
     parser.add_argument("--no-cache", action="store_true")

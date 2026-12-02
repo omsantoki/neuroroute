@@ -42,6 +42,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "retrieval": (
         "according to the doc", "in the doc", "the documentation", "our docs", "the docs",
+        "documentation", "docs",
         "knowledge base", "cite", "citation", "source", "reference manual", "in the handbook",
         "from the corpus", "in the paper",
     ),

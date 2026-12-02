@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from neuroroute.analyzer.heuristics import analyze
+from neuroroute.analyzer.learned import (
+    LearnedRouter,
+    TierSuggester,
+    cheapest_correct_tiers,
+    feature_vector,
+    fit,
+    parse_tier,
+    train,
+)
+from neuroroute.config import Settings
+from neuroroute.escalation.ladder import EscalationLadder
+from neuroroute.executor.adapters.base import AdapterError
+from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
+from neuroroute.planner.graph_builder import build_attempt_graph
+from neuroroute.planner.policy import load_policy
+from neuroroute.types import NodeKind, QueryProfile
+from tests.conftest import FAKE_KEY
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+
+EASY, HARD = [1.0, 0.0], [0.0, 1.0]
+
+
+def _router(tmp_path) -> LearnedRouter:
+    """A tiny router: EASY-like embeddings -> tier 1, HARD-like -> tier 3."""
+    profile = analyze("hello")
+    x = np.stack([feature_vector(EASY, profile)] * 10 + [feature_vector(HARD, profile)] * 10)
+    y = np.array([1] * 10 + [3] * 10)
+    router = LearnedRouter(fit(x, y), {"embedding_model": "openai:text-embedding-3-small"})
+    router.save(tmp_path / "router.pkl")
+    return LearnedRouter.load(tmp_path / "router.pkl")
+
+
+def test_labels_are_cheapest_correct_tier() -> None:
+    rows = []
+    for item, flags in {"a": (1, 1, 1), "b": (0, 1, 1), "c": (0, 0, 1), "d": (0, 0, 0)}.items():
+        for system, ok in zip(("fixed_small", "fixed_mid", "fixed_large"), flags, strict=True):
+            rows.append({"system": system, "item_id": item, "correct": bool(ok)})
+    rows.append({"system": "neuroroute", "item_id": "a", "correct": False})
+    assert cheapest_correct_tiers({"records": rows}) == {"a": 1, "b": 2, "c": 3, "d": 1}
+    assert cheapest_correct_tiers({"records": rows}, unsolved=3)["d"] == 3
+
+
+def test_missing_model_file_loads_none(tmp_path) -> None:
+    assert LearnedRouter.load(tmp_path / "nope.pkl") is None
+
+
+def test_predict(tmp_path) -> None:
+    router = _router(tmp_path)
+    assert router.predict(EASY, analyze("hello"))[0] == 1
+    assert router.predict(HARD, analyze("hello"))[0] == 3
+
+
+def test_parse_tier() -> None:
+    assert parse_tier('{"tier": 3}', (1, 3)) == 3
+    assert parse_tier('{"tier": 2}', (1, 3)) is None
+    assert parse_tier("tier 1 is enough", (1, 3)) == 1
+
+
+async def test_agreement_makes_no_llm_call(tmp_path) -> None:
+    tiebreak = FakeAdapter("t1", ['{"tier": 3}'])
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=EASY), tiebreak)
+    tier, source, nodes = await suggester.suggest("hi", analyze("hi"), heuristic_tier=1)
+    assert (tier, source) == (1, "learned") and tiebreak.calls == []
+    assert [n.node_id for n in nodes] == ["router"]
+
+
+async def test_disagreement_uses_llm(tmp_path) -> None:
+    tiebreak = FakeAdapter("t1", ['{"tier": 3}'])
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=EASY), tiebreak)
+    tier, source, nodes = await suggester.suggest("prove it", analyze("x"), heuristic_tier=3)
+    assert (tier, source) == (3, "llm") and len(tiebreak.calls) == 1
+    assert "between tier 1 and tier 3" in tiebreak.calls[0][0]["content"]
+    assert nodes[-1].node_id == "router_tiebreak"
+
+
+async def test_tiebreak_failure_falls_back_to_heuristic(tmp_path) -> None:
+    tiebreak = FakeAdapter("t1", [AdapterError("down")])
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=EASY), tiebreak)
+    tier, _, nodes = await suggester.suggest("q", analyze("q"), heuristic_tier=3)
+    assert tier == 3 and "tie-break failed" in nodes[-1].data["note"]
+
+
+async def test_train_writes_model_and_reports_accuracy(tmp_path) -> None:
+    items, rows = [], []
+    for i in range(30):
+        hard = i % 2 == 0
+        item_id = f"q{i}"
+        items.append({"id": item_id, "query": f"{'hard' if hard else 'easy'} {i}",
+                      "split": "train" if i < 20 else "test"})  # fmt: skip
+        for system, ok in (
+            ("fixed_small", not hard),
+            ("fixed_mid", not hard),
+            ("fixed_large", True),
+        ):
+            rows.append({"system": system, "item_id": item_id, "correct": ok})
+    embedder = FakeEmbedder({f"{'hard' if i % 2 == 0 else 'easy'} {i}": HARD if i % 2 == 0 else EASY
+                             for i in range(30)})  # fmt: skip
+    meta = await train({"records": rows}, items, embedder, tmp_path / "r.pkl")
+    assert meta["train_size"] == 20 and meta["test_size"] == 10
+    assert meta["test_accuracy"] == 1.0
+    assert LearnedRouter.load(tmp_path / "r.pkl").meta["label_counts_train"] == {1: 10, 3: 10}
+
+
+async def test_ladder_uses_suggested_tier(tmp_path) -> None:
+    policy = load_policy(calibration=False)
+    t3 = FakeAdapter("t3", ["William Shakespeare"])
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                        model_tier2="openai:t2", model_tier3="openai:t3")  # fmt: skip
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(FakeAdapters({"openai:t3": t3})),
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, FakeEmbedder()),
+    }
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=HARD), None)
+    ladder = EscalationLadder(settings, policy, handlers, suggester=suggester)
+    result = await ladder.route("Who wrote Hamlet?")
+    assert result.path[0] == "router" and result.attempts[0].tier == 3
+    assert result.profile.suggested_tier == 3 and result.profile.source == "learned"
+
+
+def test_verify_node_is_output_when_enabled() -> None:
+    policy = load_policy(calibration=False)
+    policy.tiers[1].verify = True
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                        model_verifier="openai:v")  # fmt: skip
+    graph = build_attempt_graph(1, QueryProfile(difficulty=1), policy, settings)
+    assert graph.output_node == "t1_verify"
+    assert graph.node("t1_verify").depends_on == ["t1_check"]
+    assert graph.node("t1_verify").model == "openai:v"
+    policy.tiers[1].verify = False
+    assert (
+        build_attempt_graph(1, QueryProfile(difficulty=1), policy, settings).output_node
+        == "t1_check"
+    )
+
+
+@pytest.mark.parametrize("bad", ["", "{}", '{"tier": "x"}'])
+def test_parse_tier_garbage(bad: str) -> None:
+    assert parse_tier(bad, (1, 2)) is None

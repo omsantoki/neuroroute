@@ -11,11 +11,17 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from neuroroute import __version__
+from neuroroute.analyzer.learned import LearnedRouter, TierSuggester
+from neuroroute.confidence.verifier import LLMVerifierHandler
 from neuroroute.config import Settings, get_settings
 from neuroroute.escalation.ladder import EscalationLadder, RouterConfigError
 from neuroroute.executor.adapters.registry import AdapterRegistry
 from neuroroute.executor.audio import AudioHandler, WhisperTranscriber
-from neuroroute.executor.nodes import LLMNodeHandler, SelfConsistencyHandler
+from neuroroute.executor.nodes import (
+    LLMNodeHandler,
+    SelfConsistencyHandler,
+    VerifierNodeHandler,
+)
 from neuroroute.executor.rag import QdrantRetriever, RetrievalHandler
 from neuroroute.executor.tools import ToolHandler
 from neuroroute.executor.tools.web_search import TavilySearch
@@ -62,6 +68,23 @@ class Resources:
             await close()
 
 
+def build_suggester(
+    settings: Settings, registry: AdapterRegistry, embedder: Any
+) -> TierSuggester | None:
+    """Learned tier router, if a trained model exists and matches the embedding model."""
+    router = LearnedRouter.load(settings.router_model_path)
+    if router is None or embedder is None:
+        return None
+    if router.embedding_model != embedder.model_ref:
+        logger.warning(
+            "router model was trained with %s, not %s; using policy rules",
+            router.embedding_model, embedder.model_ref,
+        )  # fmt: skip
+        return None
+    tiebreak = registry.for_setting("model_tier1") if settings.model_tier1.strip() else None
+    return TierSuggester(router, embedder, tiebreak)
+
+
 def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationLadder, Resources]:
     """Wire the ladder with real adapters. Returns the ladder and the resources to close."""
     policy = cached_policy(settings.policies_path)
@@ -72,7 +95,10 @@ def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationL
         web_search = TavilySearch(settings.tavily_api_key.get_secret_value())
     handlers: dict[NodeKind, Any] = {
         NodeKind.LLM: LLMNodeHandler(registry),
-        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, embedder),
+        NodeKind.VERIFIER: VerifierNodeHandler(
+            SelfConsistencyHandler(policy.confidence, embedder),
+            LLMVerifierHandler(registry, policy.confidence),
+        ),
         NodeKind.TOOL: ToolHandler(web_search),
         NodeKind.VISION: VisionHandler(registry),
         NodeKind.AUDIO: AudioHandler(WhisperTranscriber(settings.whisper_model)),
@@ -84,7 +110,10 @@ def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationL
         qdrant = AsyncQdrantClient(url=settings.qdrant_url, timeout=3)
         retriever = QdrantRetriever(qdrant, embedder, settings.qdrant_collection)
         handlers[NodeKind.RAG] = RetrievalHandler(retriever, top_k=settings.rag_top_k)
-    ladder = EscalationLadder(settings, policy, handlers, recorder=store)
+    ladder = EscalationLadder(
+        settings, policy, handlers, recorder=store,
+        suggester=build_suggester(settings, registry, embedder),
+    )  # fmt: skip
     return ladder, Resources(registry, qdrant, web_search)
 
 

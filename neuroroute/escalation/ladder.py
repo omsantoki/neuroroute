@@ -8,12 +8,14 @@ from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
 from neuroroute.analyzer.heuristics import analyze
+from neuroroute.analyzer.learned import TierSuggester
 from neuroroute.config import Settings
+from neuroroute.executor.adapters.base import AdapterError
 from neuroroute.executor.adapters.tokens import count_tokens
 from neuroroute.executor.multimodal import AttachmentConverter, Conversion
 from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
 from neuroroute.planner.graph_builder import CONTEXT_KINDS, build_attempt_graph, tier_model
-from neuroroute.planner.policy import Policy, RoutePlan, select_route
+from neuroroute.planner.policy import Policy, RoutePlan, rule_tier, select_route
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 from neuroroute.types import (
     Attachment,
@@ -54,6 +56,7 @@ class EscalationLadder:
         *,
         prices: PriceTable | None = None,
         recorder: RouteRecorder | None = None,
+        suggester: TierSuggester | None = None,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         self.settings = settings
@@ -61,12 +64,28 @@ class EscalationLadder:
         self.handlers = dict(handlers)
         self.prices = prices or default_price_table()
         self.recorder = recorder
+        self.suggester = suggester
         self.clock = clock
 
     # -- planning helpers -------------------------------------------------
 
     def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
         return select_route(profile, mode, self.policy)
+
+    async def _suggest_tier(self, query: str, profile: QueryProfile, result: RouteResult) -> float:
+        """Let the learned router (and the LLM tie-break) pick the base tier. Returns cost."""
+        assert self.suggester is not None
+        heuristic = rule_tier(profile, self.policy)
+        try:
+            tier, source, nodes = await self.suggester.suggest(query, profile, heuristic)
+        except AdapterError as exc:
+            result.notes.append(f"learned router unavailable ({exc}); using policy rules")
+            return 0.0
+        profile.suggested_tier = tier
+        profile.source = source  # type: ignore[assignment]
+        result.nodes.extend(nodes)
+        result.path.extend(n.node_id for n in nodes)
+        return sum(n.cost_usd for n in nodes)
 
     async def _convert(
         self, query: str, attachments: list[Attachment], query_id: str, events: list[Any]
@@ -151,6 +170,9 @@ class EscalationLadder:
         result.notes.extend(conversion.notes)
         result.nodes.extend(conversion.results.values())
         result.path.extend(conversion.results.keys())
+        pre_cost = conversion.cost_usd
+        if self.suggester is not None:
+            pre_cost += await self._suggest_tier(routed_query, profile, result)
         plan = self.plan(profile, mode)
         tiers = self._tiers(plan)
         for tier in tiers:  # fail fast before spending anything
@@ -167,7 +189,7 @@ class EscalationLadder:
             tiers = [max(t for t in self.policy.tiers if t < tiers[0]), *tiers]
 
         runner = DagRunner(self.handlers, sink=events.append)
-        spent = conversion.cost_usd
+        spent = pre_cost
         extra: list[dict[str, Any]] = []
         context = self.context_for(profile)
         shared: dict[str, NodeResult] = {}

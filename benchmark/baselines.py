@@ -6,6 +6,7 @@ same heuristic analyzer), so differences come from routing, not from prompt word
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from typing import Any, Protocol
@@ -69,8 +70,14 @@ class FixedTierBaseline:
     def config(self) -> dict[str, Any]:
         return {
             "type": "fixed", "tier": self.tier, "model": self.model,
-            "options": self.policy.tiers[self.tier].options, "prompts": self.policy.prompts,
+            "options": self.policy.tiers[self.tier].options,
         }  # fmt: skip
+
+    def cache_tag(self, item: BenchItem) -> str:
+        """Hash of the system prompt this item gets, so the response cache is invalidated
+        only for items whose prompt changed (the prompts dict is not in `config`)."""
+        prompt = self._system_prompt(item.query)
+        return hashlib.sha256(prompt.encode()).hexdigest()[:12]
 
     def _options(self) -> CompletionOptions:
         return CompletionOptions(**self.policy.tiers[self.tier].options)
@@ -135,7 +142,7 @@ class FixedLargeFullBaseline(FixedTierBaseline):
             "type": "fixed_full", "tier": 3, "model": self.model,
             "verifier": self.verifier_model, "top_k": self.top_k,
             "embedder": self.retriever.embedder.model_ref,
-            "options": self.policy.tiers[3].options, "prompts": self.policy.prompts,
+            "options": self.policy.tiers[3].options,
         }  # fmt: skip
 
     async def _verify(self, item: BenchItem, answer: str, usage: Usage) -> tuple[bool, str]:

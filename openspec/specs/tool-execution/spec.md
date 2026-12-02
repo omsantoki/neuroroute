@@ -1,0 +1,35 @@
+# tool-execution Specification
+
+## Purpose
+Gives the router exact tools for computation and execution, so cheap models can be checked against ground truth instead of trusted blindly.
+
+## Requirements
+
+### Requirement: Calculator
+The calculator SHALL evaluate arithmetic expressions, percentages ("x% of y") and single-variable equations found in a query with exact symbolic math, and its result MUST be given to the model samples as context.
+
+#### Scenario: Percentage
+- **WHEN** the query is "calculate 15% of 240"
+- **THEN** the calculator result is 36
+
+#### Scenario: Equation
+- **WHEN** the query asks to solve x^2 - 5x + 6 = 0
+- **THEN** the calculator returns the solutions 2 and 3
+
+### Requirement: Sandboxed code runner
+The code runner SHALL execute Python in a separate process with a time limit, CPU and memory limits, an environment without secrets, and network access blocked, and report whether it succeeded with the last error line.
+
+#### Scenario: Network attempt
+- **WHEN** the executed code tries to open a network connection
+- **THEN** the connection fails inside the sandbox
+
+#### Scenario: Endless loop
+- **WHEN** the code does not finish within the time limit
+- **THEN** the process is stopped and a timeout is reported
+
+### Requirement: Web search
+When a query needs current information and a search key is configured, a web search node SHALL fetch result snippets and give them to the samples as context. Without a key the node MUST NOT be added.
+
+#### Scenario: No search key
+- **WHEN** the search key is empty and the query asks for the latest news
+- **THEN** the attempt graph contains no web search node

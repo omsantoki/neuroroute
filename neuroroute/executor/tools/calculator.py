@@ -113,15 +113,29 @@ def evaluate_arithmetic(text: str) -> CalcResult | None:
     return None
 
 
+MAX_OTHER_WORDS = 8
+
+
+def _is_direct(text: str, expression: str) -> bool:
+    """True when the text is essentially a request to compute `expression`.
+
+    Word problems also contain fragments like "3/5" or "20% of 50", but their result is
+    not the answer; only short requests ("What is 6 times 7?") are computed.
+    """
+    words = re.findall(r"[A-Za-z]+", text)
+    expression_words = re.findall(r"[A-Za-z]+", expression)
+    return len(words) - len(expression_words) <= MAX_OTHER_WORDS
+
+
 def calculate(text: str) -> CalcResult | None:
-    """The first thing that can be computed exactly from the text, or None."""
+    """Exact result for a direct calculation request, or None (also for word problems)."""
     for finder in (percent_of, solve_equation, evaluate_arithmetic):
         try:
             result = finder(text)
         except (ZeroDivisionError, OverflowError, RecursionError):
             result = None
         if result is not None:
-            return result
+            return result if _is_direct(text, result.expression) else None
     return None
 
 

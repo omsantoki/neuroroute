@@ -142,16 +142,44 @@ def format_check(
     return max(0.0, score), issues
 
 
+def combine_components(components: dict[str, Any], policy: ConfidencePolicy) -> float:
+    """Weighted average over the components that are present.
+
+    Keys: `agreement` (None -> `prior` stands in), `format`, and optionally `verifier`,
+    `retrieval` (raw top score, rescaled) and `hard_checks` (list of {"status": ...}).
+    An empty/refused answer (format 0) scores 0; a failed hard check caps the result.
+    """
+    format_score = float(components.get("format", 0.0))
+    if format_score <= 0:
+        return 0.0
+    agreement = components.get("agreement")
+    if agreement is None:
+        agreement = components.get("prior", 0.5)
+    parts = [(policy.agreement_weight, float(agreement)), (policy.format_weight, format_score)]
+    if components.get("verifier") is not None:
+        parts.append((policy.verifier_weight, float(components["verifier"])))
+    if components.get("retrieval") is not None:
+        score = rescale(float(components["retrieval"]), policy.retrieval_low, policy.retrieval_high)
+        parts.append((policy.retrieval_weight, score))
+    checks = [c for c in components.get("hard_checks", []) if c["status"] != "n/a"]
+    statuses = [c["status"] for c in checks]
+    if statuses:
+        parts.append((policy.hard_check_weight, 1.0 if "fail" not in statuses else 0.0))
+    blocking_failed = any(c["status"] == "fail" and c.get("blocking", True) for c in checks)
+    total = sum(w for w, _ in parts)
+    value = sum(w * v for w, v in parts) / total if total else 0.0
+    if blocking_failed:
+        value = min(value, policy.hard_fail_cap)
+    return max(0.0, min(1.0, value))
+
+
 def combine(
     agreement: float | None, prior: float, format_score: float, policy: ConfidencePolicy
 ) -> float:
-    """Weighted agreement + format; the tier prior stands in for missing agreement."""
-    if format_score <= 0:
-        return 0.0
-    agree = prior if agreement is None else agreement
-    total = policy.agreement_weight + policy.format_weight
-    value = (policy.agreement_weight * agree + policy.format_weight * format_score) / total
-    return max(0.0, min(1.0, value))
+    """Agreement (or the tier prior) and format only."""
+    return combine_components(
+        {"agreement": agreement, "prior": prior, "format": format_score}, policy
+    )
 
 
 class ConfidenceReport(BaseModel):

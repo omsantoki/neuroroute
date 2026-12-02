@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     max_upload_mb: float = Field(default=10.0, gt=0)
 
+    # Learned tier router (trained with `python -m neuroroute.analyzer.learned train`)
+    router_model_path: str = "models/router.pkl"
+
     # Routing policy file; empty means the bundled planner/policies.yaml
     policies_path: str | None = None
 
