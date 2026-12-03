@@ -1,7 +1,8 @@
 """Hard checks: verifiable facts about an answer that override soft agreement signals.
 
 - code: the answer's code passes the asserts given in the query (sandboxed), or at least
-  compiles when the query has no asserts (generated code is never run without tests)
+  compiles when the query has no asserts (generated code is never run without tests).
+  Only Python is checked; code in another language is not applicable
 - math: arithmetic equalities in the answer re-evaluate correctly with SymPy, and the
   final number matches the calculator result when there is one
 - grounding: the answer's key terms appear in the retrieved excerpts it relies on
@@ -28,6 +29,26 @@ _EQUALITY = re.compile(
     r"(?<![\w.])([\d(][\d\s.,()$+\-*/×÷·^]*[+\-*/×÷·^][\d\s.,()$+\-*/×÷·^]*[\d)])"
     # The right side must be a plain number, not the start of "156 / 3 = 52".
     r"\s*=\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)(?![\d]|[.,]\d|[ \t]*[+\-*/×÷·^(])"
+)
+PYTHON_TAGS = frozenset({"python", "py", "python3", "py3"})
+OTHER_TAGS = frozenset({
+    "c", "h", "cpp", "c++", "cc", "cxx", "hpp", "java", "javascript", "js", "jsx", "mjs",
+    "typescript", "ts", "tsx", "go", "golang", "rust", "rs", "csharp", "cs", "c#", "kotlin",
+    "kt", "swift", "ruby", "rb", "php", "scala", "sql", "bash", "sh", "shell", "zsh",
+    "powershell", "ps1", "r", "dart", "lua", "perl", "haskell", "hs", "elixir", "objc",
+    "objective-c", "matlab", "julia", "html", "css", "json", "yaml", "yml", "xml",
+})  # fmt: skip
+_QUERY_LANGUAGE = re.compile(
+    r"\b(?:in|using|with|into|give(?: it)? in|write(?: it)? in|code in)\s+"
+    r"(c\+\+|cpp|c#|csharp|java(?:script)?|typescript|golang|go|rust|kotlin|swift|ruby|php|"
+    r"scala|sql|bash|dart|c)(?![\w+#])",
+    re.IGNORECASE,
+)
+_NOT_PYTHON = re.compile(
+    r"#include\b|\bstd::|^\s*(?:public|private|protected):|\bSystem\.out\.|\bconsole\.log\(|"
+    r"\bfn\s+main\s*\(|\bclass\s+\w+(?:\s+extends\s+\w+)?\s*\{|^\s*\}\s*;?\s*$|"
+    r"\bfunc\s+\w+\s*\(|\bpublic\s+static\s+void\b",
+    re.MULTILINE,
 )
 _BOUNDARY = re.compile(r"[.,](\s)")
 _CITATION = re.compile(r"\[(\d+)\]")
@@ -128,18 +149,41 @@ class HardCheck:
         return asdict(self)
 
 
-def extract_code(answer: str) -> str:
-    blocks = _FENCE.findall(answer)
+def extract_code_block(answer: str) -> tuple[str, str]:
+    """(fence tag, code) of the block to check: the longest Python or untagged block,
+    else the longest block; the whole answer when there are no fences."""
+    blocks = [(lang.lower(), code) for lang, code in _FENCE.findall(answer)]
     if not blocks:
-        return answer.strip()
-    python = [code for lang, code in blocks if lang.lower() in ("", "python", "py", "python3")]
-    return max(python or [code for _, code in blocks], key=len)
+        return "", answer.strip()
+    python = [b for b in blocks if b[0] in ("", *PYTHON_TAGS)]
+    return max(python or blocks, key=lambda b: len(b[1]))
+
+
+def extract_code(answer: str) -> str:
+    return extract_code_block(answer)[1]
+
+
+def code_language(tag: str, code: str, query: str = "") -> str:
+    """ "python", or the other language the code is written in."""
+    if tag in PYTHON_TAGS:
+        return "python"
+    if tag in OTHER_TAGS:
+        return tag
+    named = _QUERY_LANGUAGE.search(query)
+    if named and not re.search(r"\bpython\b", query, re.IGNORECASE):
+        return named.group(1).lower()
+    if _NOT_PYTHON.search(code):
+        return "non-Python"
+    return "python"
 
 
 async def code_check(answer: str, query: str, timeout_s: float = 10.0) -> HardCheck:
-    code = extract_code(answer)
+    tag, code = extract_code_block(answer)
     if not code.strip():
         return HardCheck("code", "fail", "no code in answer")
+    language = code_language(tag, code, query)
+    if language != "python":
+        return HardCheck("code", "n/a", f"{language} code is not checked (Python only)")
     asserts = _ASSERT.findall(query)
     if not asserts:
         try:

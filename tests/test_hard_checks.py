@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from neuroroute.confidence.hard_checks import (
     code_check,
     grounding_check,
@@ -94,3 +96,30 @@ def test_bullets_and_unicode_minus() -> None:
 def test_fragments_and_thousands_are_not_misread() -> None:
     assert math_check("5 years × 3 × 2 = $30").status != "fail"
     assert math_check("76,000 × (1 − 0.30) = 76,000 × 0.70 = 53,200").status == "pass"
+
+
+CPP = "```cpp\nclass Solution {\npublic:\n    string f(string s) { return s; }\n};\n```"
+
+
+@pytest.mark.parametrize(
+    ("query", "answer", "language"),
+    [
+        ("Longest palindrome. give in c++", CPP, "cpp"),
+        ("Longest palindrome. give in c++", CPP.replace("```cpp", "```"), "c++"),
+        ("Solve it", CPP.replace("```cpp", "```"), "non-Python"),
+        ("Write it in Java", "```java\nclass A { }\n```", "java"),
+        ("FizzBuzz in javascript", "```\nconsole.log(1)\n```", "javascript"),
+    ],
+)
+async def test_non_python_code_is_not_checked(query: str, answer: str, language: str) -> None:
+    check = await code_check(answer, query)
+    assert check.status == "n/a" and check.detail.startswith(language)
+    assert await run_hard_checks("code", query, answer) == []  # n/a checks are dropped
+
+
+async def test_python_is_still_checked_even_if_another_language_is_mentioned() -> None:
+    query = "Port this C++ to Python: write add"
+    broken = "```python\ndef add(a, b:\n    return a + b\n```"
+    assert (await code_check(broken, query)).status == "fail"
+    untagged = "```\ndef add(a, b):\n    return a + b\n```"
+    assert (await code_check(untagged, "Write add in python, not in c++")).status == "pass"
