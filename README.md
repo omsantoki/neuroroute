@@ -9,45 +9,55 @@ on cost without losing much accuracy.
 
 ## Results
 
-From `benchmark/results/20261203T144244Z.json`: 112 held-out items (chat,
-factual, math, code, reasoning, documentation questions and one image), each
-answered fresh by every system. NeuroRoute's learned router and confidence
-calibration never saw these items. Tier models: `gpt-5-nano` (tier 1), `gpt-5-mini`
-(tier 2), `gpt-5.5` (tier 3). The benchmark never uses the response cache, so these
-numbers measure routing alone.
+From `benchmark/results/20261203T160211Z.json`: 112 held-out items (chat,
+factual, math, code, reasoning, documentation questions and one image). NeuroRoute's
+learned router and confidence calibration never saw these items. Tier models:
+`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3).
+- **Fresh vs replayed answers:** NeuroRoute answered every item fresh. The fixed
+  pipelines are unchanged, so they replay their answers from the 2026-12-02 run
+  (`run_eval --refresh`).
+- **No response cache:** the benchmark never uses it, so these numbers measure
+  routing alone.
 
-| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated | No answer |
-|---|---:|---:|---:|---:|---:|---:|
-| NeuroRoute `cheap` | 89.3% | $0.00073 | 6.45 s | 16.15 s | 2% | 0 |
-| NeuroRoute `balanced` | 89.3% | $0.00160 | 6.26 s | 26.20 s | 17% | 1 |
-| NeuroRoute `best` | 90.2% | $0.00301 | 7.21 s | 24.90 s | 27% | 4 |
-| Fixed small (tier 1 only) | 86.6% | $0.00014 | 1.93 s | 4.95 s | 0% | 0 |
-| Fixed mid (tier 2 only) | 91.1% | $0.00055 | 2.57 s | 7.17 s | 0% | 0 |
-| Fixed large (tier 3 only) | 92.9% | $0.00459 | 2.91 s | 8.54 s | 0% | 0 |
-| Fixed large + RAG + verifier | 92.9% | $0.00734 | 4.65 s | 15.39 s | 0% | 0 |
+| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
+|---|---:|---:|---:|---:|---:|
+| NeuroRoute `cheap` | 88.4% | $0.00047 | 3.96 s | 14.07 s | 4% |
+| NeuroRoute `balanced` | 89.3% | $0.00141 | 6.65 s | 27.83 s | 16% |
+| NeuroRoute `best` | 94.6% | $0.00398 | 8.14 s | 23.72 s | 38% |
+| Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.62 s | 11.51 s | 0% |
+| Fixed mid (tier 2 only) | 91.1% | $0.00052 | 3.14 s | 9.50 s | 0% |
+| Fixed large (tier 3 only) | 92.9% | $0.00477 | 2.53 s | 9.41 s | 0% |
+| Fixed large + RAG + verifier | 94.6% | $0.00742 | 5.07 s | 16.17 s | 0% |
 
 Against always using the large model:
 
-- **`balanced`** costs 65.2% less per query for 3.6 fewer accuracy points.
-- **`cheap`** reaches the same 89.3% at 84.1% lower cost.
-- **`best`** costs 34.6% less for 2.7 fewer points.
-- **Against the full large pipeline** (RAG + verifier), `balanced` costs 78.2% less.
+- **`best`** is 1.8 points more accurate at 16.5% lower cost.
+- **Against the full large pipeline** (RAG + verifier), `best` matches its accuracy
+  (94.6%) at 46.3% lower cost.
+- **`balanced`** costs 70.5% less for 3.6 fewer points.
+- **`cheap`** costs 90.2% less for 4.5 fewer points.
 
 What these numbers also show:
 
-- **Items with no answer.** In five NeuroRoute items (one `balanced`, four `best`),
-  the first attempt started at tier 2 and was still running when the 30 s per-query
-  latency cap (`MAX_LATENCY_MS`) cancelled it. Those items had no answer and count as
-  wrong. The fixed pipelines have no latency cap.
-- **The mid-size model alone beats NeuroRoute on this mix:** 91.1% at $0.00055 per
-  query is cheaper than `balanced` and more accurate.
+- **No empty answers:** every NeuroRoute item got an answer. Four routes reached the
+  30 s latency cap (`MAX_LATENCY_MS`); they now return the best answer the attempt
+  already had instead of nothing. In the previous run five items came back empty.
+- **The verifier runs only when its score can change the stop/escalate decision.** In
+  `cheap` mode the threshold is low enough that it rarely can, so the median latency
+  fell from 6.45 s to 3.96 s and the cost per query from $0.00073 to $0.00047 at
+  the same accuracy.
+- **The mid-size model alone is still cheaper than `balanced` on this mix**
+  ($0.00052 vs $0.00141) and 1.8 points more accurate.
+- **The learned router adds little so far.** It was trained on 134 items, 124 of
+  them labelled "tier 1 is enough", and its held-out accuracy equals always picking
+  tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
+  better data.
 - **Run-to-run noise is a few points.** With 112 items one answer is 0.9 points.
-  Against the 2026-12-02 run on the same items, the large pipeline with retrieval
-  moved 1.7 points and NeuroRoute `best` 3.6 points (93.8% then, 90.2% now), while
-  `balanced` scored 89.3% both times. Differences of 2 to 3 points between modes are
-  within that noise.
-- **Latency is the cost of checking:** NeuroRoute's median is about twice the
-  single large call, because it samples twice and verifies before answering.
+  NeuroRoute `balanced` scored 89.3% in each of its last three runs, while `best`
+  ranged from 90.2% to 94.6%, partly from the fixes above and partly from sampling.
+  Treat differences of 2 to 3 points between modes with care.
+- **Latency is the cost of checking:** `balanced` and `best` sample twice and verify
+  before answering, so their median is 2.5 to 3 times the single large call.
 
 The full report, per-category accuracy and the plots are next to the JSON file in
 `benchmark/results/`; the dashboard's Benchmark tab shows them interactively.
@@ -152,14 +162,18 @@ Optional steps:
 
 ```bash
 uv sync
-# Documentation corpus for retrieval (FastAPI docs) and the benchmark dataset
+# Benchmark dataset (the documentation corpus is loaded automatically by rag-init)
 uv run python -m benchmark.datasets.build
-uv run python -m neuroroute.executor.rag ingest benchmark/corpus/fastapi
 # Learned router (needs a benchmark results file); routing uses policy rules without it
 uv run python -m neuroroute.analyzer.learned train --results benchmark/results/<run>.json
 # MCP server on http://localhost:8765/mcp
 docker compose --profile mcp up -d mcp
 ```
+
+`docker compose up` also runs a one-shot `rag-init` service that downloads and ingests
+the documentation corpus when the Qdrant collection is empty (about $0.002 of
+embeddings; failures are logged and never stop the API). The API container reads a
+trained router from `./models/`.
 
 Run the API without Docker (Redis, Postgres and Qdrant are optional; without them
 the cache is skipped, telemetry stays in memory and retrieval is skipped):
@@ -306,6 +320,9 @@ when `.env` uses the compose hostname (`http://qdrant:6333`). Otherwise NeuroRou
 retrieval nodes cannot reach Qdrant; the only sign is a qdrant-client warning.
 
 Responses are cached in `benchmark/cache/`, so a re-run only pays for new answers.
+The cache key holds a system's configuration, not its code: after changing NeuroRoute,
+re-answer it with `--refresh neuroroute_cheap,neuroroute,neuroroute_best` while the
+fixed baselines replay for free (about $0.65 instead of about $2).
 Results are written to `benchmark/results/<timestamp>.json`, with a markdown report
 and plots next to it.
 

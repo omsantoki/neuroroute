@@ -285,6 +285,12 @@ async def train(
             continue
         labels[item["id"]] = int(label)
         extra_used += 1
+    if not any(i.get("split", "train") == "train" for i in items):
+        raise ValueError(
+            "no labelled train-split items: the results file covers only the test split. "
+            "Train from a run that includes the train split (run_eval without --split) "
+            "or add feedback labels."
+        )
     vectors: list[list[float]] = []
     for start in range(0, len(items), 64):
         batch = items[start : start + 64]

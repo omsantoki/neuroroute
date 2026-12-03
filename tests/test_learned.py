@@ -173,3 +173,13 @@ def test_verify_node_is_output_when_enabled() -> None:
 @pytest.mark.parametrize("bad", ["", "{}", '{"tier": "x"}'])
 def test_parse_tier_garbage(bad: str) -> None:
     assert parse_tier(bad, (1, 2)) is None
+
+
+async def test_train_without_train_split_labels_fails_clearly(tmp_path) -> None:
+    items = [{"id": f"q{i}", "query": f"q {i}", "split": "test"} for i in range(4)]
+    rows = [{"system": s, "item_id": f"q{i}", "correct": True}
+            for i in range(4) for s in ("fixed_small", "fixed_mid", "fixed_large")]  # fmt: skip
+    embedder = FakeEmbedder()
+    with pytest.raises(ValueError, match="only the test split"):
+        await train({"records": rows}, items, embedder, tmp_path / "r.pkl")
+    assert embedder.calls == 0

@@ -109,3 +109,17 @@ def test_select_items() -> None:
 def test_pareto_front() -> None:
     points = [("cheap", 0.001, 60.0), ("mid", 0.01, 80.0), ("bad", 0.02, 70.0), ("big", 0.05, 85.0)]
     assert [p[0] for p in pareto_front(points)] == ["cheap", "mid", "big"]
+
+
+async def test_refresh_reanswers_only_named_systems(tmp_path) -> None:
+    path = tmp_path / "cache.jsonl"
+    answers = {"a": "hello", "b": "Final answer: 4"}
+    await evaluate(ITEMS, [FakeSystem("old", answers), FakeSystem("base", answers)], Checker(),
+                   ResponseCache(path))  # fmt: skip
+    changed, baseline = FakeSystem("old", answers), FakeSystem("base", {})
+    records = await evaluate(ITEMS, [changed, baseline], Checker(), ResponseCache(path),
+                             refresh={"old"})  # fmt: skip
+    assert changed.calls == 2 and baseline.calls == 0
+    assert not any(r.cached for r in records if r.system == "old" and r.status == "ok")
+    assert all(r.cached for r in records if r.system == "base" and r.status == "ok")
+    assert len(path.read_text().splitlines()) == 6  # the refreshed answers were cached again

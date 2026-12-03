@@ -4,8 +4,11 @@
     uv run python -m benchmark.run_eval                                # full run
     uv run python -m benchmark.run_eval --cached                       # replay from cache only
     uv run python -m benchmark.run_eval --systems neuroroute,fixed_large --modes cheap,balanced
+    uv run python -m benchmark.run_eval --refresh neuroroute_cheap,neuroroute,neuroroute_best
 
-Responses are cached in benchmark/cache/ so a re-run only pays for new answers.
+Responses are cached in benchmark/cache/ so a re-run only pays for new answers. The cache
+key holds a system's config, not its code: after a code change, `--refresh` the changed
+systems so they answer again while unchanged baselines replay for free.
 Results go to benchmark/results/<timestamp>.json, .md and plot HTML files.
 """
 
@@ -72,8 +75,13 @@ async def evaluate(
     concurrency: int = 8,
     cached_only: bool = False,
     progress: bool = False,
+    refresh: set[str] | None = None,
 ) -> list[ItemResult]:
-    """Answer and check every (system, item) pair under one concurrency limit."""
+    """Answer and check every (system, item) pair under one concurrency limit.
+
+    Systems named in `refresh` ignore cached answers (new answers are still cached).
+    """
+    refresh = refresh or set()
     semaphore = asyncio.Semaphore(concurrency)
     hashes = {s.name: config_hash(s.config()) for s in systems}
     done = 0
@@ -89,7 +97,7 @@ async def evaluate(
         key = ResponseCache.key(
             system.name, hashes[system.name], item.id, tag_fn(item) if tag_fn else ""
         )
-        answer = cache.get(key)
+        answer = None if system.name in refresh else cache.get(key)
         cached = answer is not None
         if answer is None:
             if cached_only:
@@ -250,6 +258,7 @@ async def main_async(args: argparse.Namespace) -> Path:
         records = await evaluate(
             items, systems, Checker(judge), cache,
             concurrency=args.concurrency, cached_only=args.cached, progress=True,
+            refresh=set(args.refresh),
         )  # fmt: skip
     finally:
         await registry.aclose()
@@ -268,6 +277,10 @@ async def main_async(args: argparse.Namespace) -> Path:
         "judge_model": judge.adapter.model_ref,
         "judge_calls": judge.calls,
         "judge_cost_usd": judge.cost_usd,
+        "refreshed": list(args.refresh),
+        "replayed_answers": {
+            s.name: sum(r.cached for r in records if r.system == s.name) for s in systems
+        },
     }
     report = build_report(records, systems, meta)
     json_path, md_path = write_report(report, args.out_dir, stamp)
@@ -296,6 +309,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--cached", action="store_true", help="replay from cache only")
     parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument(
+        "--refresh", type=_csv, default=[], help="systems that answer again, not from cache"
+    )
     parser.add_argument("--no-plots", action="store_true")
     parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR)
     args = parser.parse_args(argv)
