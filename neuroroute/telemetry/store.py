@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+import uuid
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -21,6 +23,7 @@ from sqlalchemy import (
     insert,
     select,
 )
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from neuroroute.config import Settings
@@ -66,6 +69,50 @@ route_queries = Table(
     Column("created_at", DateTime(timezone=True), nullable=False, index=True),
 )
 
+route_feedback = Table(
+    "route_feedback",
+    metadata,
+    Column("feedback_id", String(64), primary_key=True),
+    Column("query_id", String(64), nullable=False, index=True),
+    Column("correct", Boolean, nullable=False),
+    Column("comment", Text),
+    Column("created_at", DateTime(timezone=True), nullable=False, index=True),
+)
+
+_TIER_NODE = re.compile(r"^t([123])_")
+
+
+def answering_tier(path: list[str]) -> int | None:
+    """Tier of the last attempt in a route's path; None when no model attempt ran."""
+    tiers = [int(m.group(1)) for node in path if (m := _TIER_NODE.match(node))]
+    return tiers[-1] if tiers else None
+
+
+def feedback_row(query_id: str, correct: bool, comment: str | None) -> dict[str, Any]:
+    return {
+        "feedback_id": uuid.uuid4().hex,
+        "query_id": query_id,
+        "correct": correct,
+        "comment": comment,
+        "created_at": datetime.now(UTC),
+    }
+
+
+def labelled(feedback: dict[str, Any], query: dict[str, Any]) -> dict[str, Any]:
+    """A feedback row joined with the routed query it labels."""
+    path = list(query.get("path") or [])
+    return {
+        "query_id": feedback["query_id"],
+        "correct": feedback["correct"],
+        "comment": feedback["comment"],
+        "created_at": feedback["created_at"],
+        "query": query["query"],
+        "mode": query["mode"],
+        "path": path,
+        "cache_hit": bool(query.get("cache_hit")),
+        "tier": answering_tier(path),
+    }
+
 
 def event_row(event: TelemetryEvent) -> dict[str, Any]:
     row = event.model_dump()
@@ -102,6 +149,12 @@ class TelemetryStore(Protocol):
 
     async def recent(self, limit: int = 50) -> list[dict[str, Any]]: ...
 
+    async def record_feedback(
+        self, query_id: str, correct: bool, comment: str | None = None
+    ) -> dict[str, Any] | None: ...
+
+    async def feedback(self, limit: int = 100) -> list[dict[str, Any]]: ...
+
     async def close(self) -> None: ...
 
 
@@ -114,6 +167,7 @@ class MemoryTelemetryStore:
         self.max_queries = max_queries
         self.events: list[dict[str, Any]] = []
         self.queries: list[dict[str, Any]] = []
+        self.labels: list[dict[str, Any]] = []
 
     async def start(self) -> None:
         return None
@@ -132,6 +186,26 @@ class MemoryTelemetryStore:
         """Newest queries first, each with its events under `events`."""
         rows = [dict(q) for q in reversed(self.queries[-limit:])] if limit > 0 else []
         return attach_events(rows, self.events)
+
+    async def record_feedback(
+        self, query_id: str, correct: bool, comment: str | None = None
+    ) -> dict[str, Any] | None:
+        """Store a label; returns the labelled query, or None if it was never recorded."""
+        query = next((q for q in self.queries if q["query_id"] == query_id), None)
+        if query is not None:
+            self.labels.append(feedback_row(query_id, correct, comment))
+        return query
+
+    async def feedback(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Newest labels first, only the latest one per query."""
+        queries = {q["query_id"]: q for q in self.queries}
+        rows, seen = [], set()
+        for label in reversed(self.labels):
+            if label["query_id"] in seen or label["query_id"] not in queries:
+                continue
+            seen.add(label["query_id"])
+            rows.append(labelled(label, queries[label["query_id"]]))
+        return rows[: max(limit, 0)]
 
     async def close(self) -> None:
         return None
@@ -210,6 +284,45 @@ class PostgresTelemetryStore:
             )
             events = [dict(row._mapping) for row in event_rows]
         return attach_events(queries, events)
+
+    async def record_feedback(
+        self, query_id: str, correct: bool, comment: str | None = None
+    ) -> dict[str, Any] | None:
+        """Store a label; returns the labelled query, or None if it was never recorded."""
+        if self._engine is None:
+            raise RuntimeError("telemetry store is not started")
+        async with self._engine.begin() as conn:
+            found = await conn.execute(
+                select(route_queries).where(route_queries.c.query_id == query_id)
+            )
+            row = found.first()
+            if row is None:
+                return None
+            await conn.execute(insert(route_feedback), [feedback_row(query_id, correct, comment)])
+        return dict(row._mapping)
+
+    async def feedback(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Newest labels first, only the latest one per query."""
+        if self._engine is None:
+            raise RuntimeError("telemetry store is not started")
+        if limit <= 0:
+            return []
+        latest = (
+            select(route_feedback)
+            .ext(distinct_on(route_feedback.c.query_id))
+            .order_by(route_feedback.c.query_id, route_feedback.c.created_at.desc())
+            .subquery()
+        )
+        stmt = (
+            select(latest, route_queries.c.query, route_queries.c.mode,
+                   route_queries.c.path, route_queries.c.cache_hit)
+            .join(route_queries, route_queries.c.query_id == latest.c.query_id)
+            .order_by(latest.c.created_at.desc())
+            .limit(limit)
+        )  # fmt: skip
+        async with self._engine.connect() as conn:
+            rows = [dict(r._mapping) for r in await conn.execute(stmt)]
+        return [labelled(r, r) for r in rows]
 
     async def close(self) -> None:
         if self._engine is not None:

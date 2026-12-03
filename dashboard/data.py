@@ -20,6 +20,7 @@ from neuroroute.telemetry.cost import ModelPrice, PriceTable, default_price_tabl
 
 DEFAULT_API_URL = "http://localhost:8000"
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "benchmark" / "results"
+DEMO_RUN = Path(__file__).resolve().parent.parent / "scripts" / "demo_run.json"
 RESULT_FILE = re.compile(r"^\d{8}T\d{6}Z\.json$")
 SAMPLE_NODE = re.compile(r"^t(\d+)_s1$")
 TIER_NODE = re.compile(r"^t(\d+)_")
@@ -78,11 +79,18 @@ class ApiClient:
         return self._request("GET", "/health")
 
     def route(
-        self, query: str, mode: str, files: list[tuple[str, bytes, str]] | None = None
+        self,
+        query: str,
+        mode: str,
+        files: list[tuple[str, bytes, str]] | None = None,
+        *,
+        use_cache: bool = True,
     ) -> dict[str, Any]:
-        """Route a query; `files` (name, bytes, content type) go to the upload endpoint."""
+        """Route a query; `files` (name, bytes, content type) go to the upload endpoint,
+        which never uses the cache."""
         if not files:
-            return self._request("POST", "/route", json={"query": query, "mode": mode})
+            body = {"query": query, "mode": mode, "use_cache": use_cache}
+            return self._request("POST", "/route", json=body)
         return self._request(
             "POST", "/route/upload",
             data={"query": query, "mode": mode},
@@ -93,8 +101,21 @@ class ApiClient:
     def recent(self, limit: int = 50) -> dict[str, Any]:
         return self._request("GET", "/telemetry/recent", params={"limit": limit})
 
+    def feedback(self, query_id: str, correct: bool) -> dict[str, Any]:
+        return self._request("POST", "/feedback", json={"query_id": query_id, "correct": correct})
+
     def close(self) -> None:
         self._client.close()
+
+
+def demo_queries(path: Path | None = None) -> list[str]:
+    """Queries recorded by `scripts/demo_seed.py record` (empty if not recorded)."""
+    path = path or DEMO_RUN
+    try:
+        run = json.loads(path.read_text())
+        return [str(r["query"]) for r in run.get("runs", [])]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 # -- benchmark results ------------------------------------------------------

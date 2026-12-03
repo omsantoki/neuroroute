@@ -34,6 +34,18 @@ services:
       api:
         condition: service_healthy
 
+  mcp:
+    build: .
+    profiles: ["mcp"]
+    command: ["python", "-m", "neuroroute.mcp_server", "--host", "0.0.0.0", "--port", "8765"]
+    environment:
+      NEUROROUTE_API_URL: http://api:8000
+    ports:
+      - "${MCP_PORT:-8765}:8765"
+    depends_on:
+      api:
+        condition: service_healthy
+
   qdrant:
     image: qdrant/qdrant:v1.12.4
     ports:

@@ -18,9 +18,12 @@ class StubRouter:
         self.result = result
         self.exc = exc
         self.calls: list[tuple[str, str]] = []
+        self.use_cache: list[bool] = []
+        self.cache = None
 
-    async def route(self, query, mode="balanced", attachments=None) -> RouteResult:
+    async def route(self, query, mode="balanced", attachments=None, *, use_cache=True):
         self.calls.append((query, mode))
+        self.use_cache.append(use_cache)
         self.attachments = attachments or []
         if self.exc:
             raise self.exc
@@ -64,6 +67,13 @@ def test_route_passes_mode() -> None:
     assert (
         client(router).post("/route", json={"query": "hi", "mode": "best"}).json()["mode"] == "best"
     )
+
+
+def test_route_passes_use_cache() -> None:
+    router = StubRouter(ok_result())
+    client(router).post("/route", json={"query": "hi"})
+    client(router).post("/route", json={"query": "hi", "use_cache": False})
+    assert router.use_cache == [True, False]
 
 
 @pytest.mark.parametrize(

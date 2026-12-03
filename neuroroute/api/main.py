@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from neuroroute import __version__
 from neuroroute.analyzer.learned import LearnedRouter, TierSuggester
+from neuroroute.api.openai_compat import build_openai_router
+from neuroroute.cache.semantic import CacheBackend, RedisCacheBackend, SemanticCache
 from neuroroute.confidence.verifier import LLMVerifierHandler
 from neuroroute.config import Settings, get_settings
 from neuroroute.escalation.ladder import EscalationLadder, RouterConfigError
@@ -39,12 +41,15 @@ class Router(Protocol):
         query: str,
         mode: RoutingMode = "balanced",
         attachments: list[Attachment] | None = None,
+        *,
+        use_cache: bool = True,
     ) -> RouteResult: ...
 
 
 class RouteRequest(BaseModel):
     query: str = Field(min_length=1, max_length=32_000)
     mode: RoutingMode = "balanced"
+    use_cache: bool = True
 
     @field_validator("query")
     @classmethod
@@ -52,6 +57,12 @@ class RouteRequest(BaseModel):
         if not value.strip():
             raise ValueError("query must not be blank")
         return value
+
+
+class FeedbackRequest(BaseModel):
+    query_id: str = Field(min_length=1, max_length=64)
+    correct: bool
+    comment: str | None = Field(default=None, max_length=1000)
 
 
 class Resources:
@@ -85,8 +96,14 @@ def build_suggester(
     return TierSuggester(router, embedder, tiebreak)
 
 
-def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationLadder, Resources]:
-    """Wire the ladder with real adapters. Returns the ladder and the resources to close."""
+def build_router(
+    settings: Settings, store: TelemetryStore, *, cache_backend: CacheBackend | None = None
+) -> tuple[EscalationLadder, Resources]:
+    """Wire the ladder with real adapters. Returns the ladder and the resources to close.
+
+    The response cache is used only when `cache_backend` is given (the API does; the
+    benchmark does not, so its numbers measure routing alone).
+    """
     policy = cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
     embedder = registry.embedder()
@@ -110,11 +127,17 @@ def build_router(settings: Settings, store: TelemetryStore) -> tuple[EscalationL
         qdrant = AsyncQdrantClient(url=settings.qdrant_url, timeout=3)
         retriever = QdrantRetriever(qdrant, embedder, settings.qdrant_collection)
         handlers[NodeKind.RAG] = RetrievalHandler(retriever, top_k=settings.rag_top_k)
+    cache = None
+    if cache_backend is not None:
+        cache = SemanticCache(
+            cache_backend, embedder, threshold=settings.cache_similarity_threshold,
+            ttl_s=settings.cache_ttl_s, max_entries=settings.cache_max_entries,
+        )  # fmt: skip
     ladder = EscalationLadder(
         settings, policy, handlers, recorder=store,
-        suggester=build_suggester(settings, registry, embedder),
+        suggester=build_suggester(settings, registry, embedder), cache=cache,
     )  # fmt: skip
-    return ladder, Resources(registry, qdrant, web_search)
+    return ladder, Resources(registry, qdrant, web_search, cache)
 
 
 def create_app(*, router: Router | None = None, store: TelemetryStore | None = None) -> FastAPI:
@@ -144,7 +167,11 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
         if state.router is None:
             if state.store is None:
                 state.store = MemoryTelemetryStore()
-            state.router, state.registry = build_router(get_settings(), state.store)
+            settings = get_settings()
+            backend = RedisCacheBackend(settings.redis_url) if settings.cache_enabled else None
+            state.router, state.registry = build_router(
+                settings, state.store, cache_backend=backend
+            )
         return state.router
 
     @app.get("/health")
@@ -173,9 +200,10 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
         query: str,
         mode: RoutingMode,
         attachments: list[Attachment] | None = None,
+        use_cache: bool = True,
     ) -> RouteResult:
         try:
-            result = await get_router(request).route(query, mode, attachments)
+            result = await get_router(request).route(query, mode, attachments, use_cache=use_cache)
         except RouterConfigError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         if result.stop_reason == "error":
@@ -192,7 +220,7 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
 
     @app.post("/route", response_model=RouteResult)
     async def route(body: RouteRequest, request: Request) -> RouteResult:
-        return await run_route(request, body.query, body.mode)
+        return await run_route(request, body.query, body.mode, use_cache=body.use_cache)
 
     @app.post("/route/upload", response_model=RouteResult)
     async def route_upload(
@@ -220,6 +248,32 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
             )
         return await run_route(request, query, mode, attachments)
 
+    @app.post("/feedback")
+    async def feedback(body: FeedbackRequest, request: Request) -> dict[str, Any]:
+        store_ = request.app.state.store
+        if store_ is None:
+            raise HTTPException(status_code=503, detail="telemetry store is not started")
+        query = await store_.record_feedback(body.query_id, body.correct, body.comment)
+        if query is None:
+            raise HTTPException(status_code=404, detail=f"unknown query_id {body.query_id}")
+        evicted = False
+        if not body.correct:  # never serve a reported wrong answer again
+            try:
+                cache = getattr(get_router(request), "cache", None)
+            except Exception:  # settings incomplete: nothing cached either
+                cache = None
+            if cache is not None:
+                evicted = await cache.invalidate(query["query"], query["mode"])
+        return {"status": "recorded", "query_id": body.query_id, "cache_evicted": evicted}
+
+    @app.get("/feedback")
+    async def feedback_list(
+        request: Request, limit: Annotated[int, Query(ge=1, le=1000)] = 100
+    ) -> dict[str, Any]:
+        store_ = request.app.state.store
+        return {"labels": await store_.feedback(limit) if store_ is not None else []}
+
+    app.include_router(build_openai_router(run_route))
     return app
 
 

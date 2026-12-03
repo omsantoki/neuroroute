@@ -78,10 +78,23 @@ def sidebar() -> dict[str, Any] | None:
 
 
 def live_tab() -> None:
+    examples = data.demo_queries()
+    example = ""
+    if examples:
+        example = st.selectbox(
+            "Demo queries (preloaded in the cache by `scripts/demo_seed.py load`)",
+            ["", *examples], format_func=lambda q: q or "Type your own query",
+        )  # fmt: skip
     with st.form("route"):
-        query = st.text_area("Query", height=110, placeholder="Ask anything...")
-        left, right = st.columns([1, 2])
+        query = st.text_area(
+            "Query", value=example, height=110, placeholder="Ask anything...",
+            key=f"query_{examples.index(example) if example else 'own'}",
+        )  # fmt: skip
+        left, middle, right = st.columns([2, 1, 3])
         mode = left.radio("Mode", MODES, index=1, horizontal=True)
+        use_cache = middle.checkbox(
+            "Use cache", value=True, help="Uploads are never cached."
+        )  # fmt: skip
         uploads = right.file_uploader(
             "Attachments (image, audio or PDF)", type=UPLOAD_TYPES, accept_multiple_files=True
         )
@@ -93,7 +106,9 @@ def live_tab() -> None:
             files = [(f.name, f.getvalue(), f.type or "") for f in uploads or []]
             with st.spinner("Routing..."):
                 try:
-                    st.session_state["last_route"] = client().route(query, mode, files)
+                    st.session_state["last_route"] = client().route(
+                        query, mode, files, use_cache=use_cache
+                    )
                     st.session_state.pop("route_error", None)
                 except data.ApiError as exc:
                     st.session_state["route_error"] = str(exc)
@@ -109,13 +124,20 @@ def show_route(result: dict[str, Any]) -> None:
     cols[1].metric("Cost", fmt_cost(result["total_cost_usd"]))
     cols[2].metric("Latency", f"{result['total_latency_ms'] / 1000:.2f} s")
     cols[3].metric("Escalations", result["escalations"])
-    cols[4].metric("Stopped because", STOP_REASONS.get(result["stop_reason"], "?"))
+    stopped = "cache hit" if result.get("cache_hit") else STOP_REASONS.get(result["stop_reason"])
+    cols[4].metric("Stopped because", stopped or "?")
 
     st.markdown("#### Answer")
+    if result.get("cache_hit"):
+        st.info(
+            f"Served from the cache: this is the answer of query "
+            f"`{(result.get('cached_from') or '?')[:8]}`. No model was called."
+        )
     with st.container(border=True):
         st.markdown(result["answer"] or "_no answer_")
     for note in result.get("notes", []):
         st.caption(f"Note: {note}")
+    feedback_buttons(result["query_id"])
 
     st.markdown("#### Execution graph")
     st.plotly_chart(dag_figure(build_route_dag(result)), theme=None, width="stretch")
@@ -143,6 +165,32 @@ def show_route(result: dict[str, Any]) -> None:
             },
         )  # fmt: skip
         st.json(result.get("profile") or {}, expanded=False)
+
+
+def feedback_buttons(query_id: str) -> None:
+    sent = st.session_state.setdefault("feedback", {})
+    if query_id in sent:
+        st.caption(sent[query_id])
+        return
+    st.caption("Was this answer correct? Labels are used to retrain the router.")
+    left, right, _ = st.columns([1, 1, 6])
+    choice = None
+    if left.button("Correct", key=f"ok_{query_id}", width="stretch"):
+        choice = True
+    if right.button("Wrong", key=f"bad_{query_id}", width="stretch"):
+        choice = False
+    if choice is None:
+        return
+    try:
+        reply = client().feedback(query_id, choice)
+    except data.ApiError as exc:
+        st.error(str(exc))
+        return
+    message = f"Recorded as {'correct' if choice else 'wrong'}."
+    if reply.get("cache_evicted"):
+        message += " The cached answer was removed, so the next request is routed again."
+    sent[query_id] = message
+    st.rerun()
 
 
 # -- benchmark ----------------------------------------------------------------
@@ -253,7 +301,8 @@ def telemetry_tab(info: dict[str, Any] | None) -> None:
         st.caption(
             f"Estimate: each query's first answer sample re-priced at `{tier3}` rates "
             f"({saved.priced_queries} of {saved.queries} queries had a model call). "
-            "Attachment conversion costs are left out of both sides. "
+            "Attachment conversion costs are left out of both sides, and cache hits "
+            "(no model call) are not counted, so the real saving is higher. "
             "Measured comparisons are on the Benchmark tab."
         )
 

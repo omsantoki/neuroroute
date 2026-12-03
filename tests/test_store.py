@@ -4,6 +4,7 @@ from neuroroute.config import Settings
 from neuroroute.telemetry.store import (
     MemoryTelemetryStore,
     PostgresTelemetryStore,
+    answering_tier,
     async_database_url,
     attach_events,
     create_store,
@@ -57,7 +58,7 @@ async def test_unreachable_database_falls_back_to_memory() -> None:
 
 
 def test_tables_defined() -> None:
-    assert {"telemetry_events", "route_queries"} <= set(metadata.tables)
+    assert {"telemetry_events", "route_queries", "route_feedback"} <= set(metadata.tables)
 
 
 def test_async_url_normalization() -> None:
@@ -100,3 +101,28 @@ def test_attach_events_ignores_unknown_queries() -> None:
     queries = [{"query_id": "a"}]
     events = [{"query_id": "a", "node_id": "x"}, {"query_id": "b", "node_id": "y"}]
     assert attach_events(queries, events)[0]["events"] == [{"query_id": "a", "node_id": "x"}]
+
+
+def test_answering_tier_from_path() -> None:
+    assert answering_tier(["router", "t1_s1", "t1_check", "t2_s1", "t2_check"]) == 2
+    assert answering_tier(["cache"]) is None
+
+
+async def test_feedback_keeps_latest_label_per_query() -> None:
+    store = MemoryTelemetryStore()
+    result, events = sample()
+    await store.record_route(result, events, "capital of France?")
+    other, other_events = sample()
+    await store.record_route(other, other_events, "capital of Spain?")
+    assert await store.record_feedback(result.query_id, True) is not None
+    assert await store.record_feedback(other.query_id, True, "good") is not None
+    query = await store.record_feedback(result.query_id, False, "it is Paris, but late")
+    assert query is not None and query["query"] == "capital of France?"
+    assert await store.record_feedback("unknown", True) is None
+
+    rows = await store.feedback()
+    assert [r["query_id"] for r in rows] == [result.query_id, other.query_id]
+    latest = rows[0]
+    assert latest["correct"] is False and latest["comment"] == "it is Paris, but late"
+    assert latest["tier"] == 1 and latest["mode"] == "balanced" and not latest["cache_hit"]
+    assert len(await store.feedback(limit=1)) == 1

@@ -167,7 +167,7 @@ def test_api_client_routes_and_reports_errors() -> None:
 
     client = data.ApiClient("http://api.test/", transport=httpx.MockTransport(handler))
     assert client.route("2+2?", "cheap") == {"answer": "4"}
-    assert json.loads(seen[0].content) == {"query": "2+2?", "mode": "cheap"}
+    assert json.loads(seen[0].content) == {"query": "2+2?", "mode": "cheap", "use_cache": True}
     with pytest.raises(data.ApiError, match="502: no usable answer; t1_s1: timeout"):
         client.route("q", "best", [("a.pdf", b"%PDF", "application/pdf")])
     assert b'filename="a.pdf"' in seen[1].content
@@ -186,3 +186,27 @@ def test_api_client_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data.api_url() == "http://example:9000"
     monkeypatch.setenv("NEUROROUTE_API_URL", "")
     assert data.api_url() == data.DEFAULT_API_URL
+
+
+def test_api_client_feedback_and_cache_flag() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"status": "recorded", "cache_evicted": True})
+
+    client = data.ApiClient("http://api.test", transport=httpx.MockTransport(handler))
+    client.route("hi", "best", use_cache=False)
+    assert json.loads(seen[0].content)["use_cache"] is False
+    assert client.feedback("q1", False)["cache_evicted"] is True
+    assert seen[1].url.path == "/feedback"
+    assert json.loads(seen[1].content) == {"query_id": "q1", "correct": False}
+
+
+def test_demo_queries(tmp_path) -> None:
+    run = tmp_path / "demo_run.json"
+    run.write_text(json.dumps({"runs": [{"query": "a"}, {"query": "b"}]}))
+    assert data.demo_queries(run) == ["a", "b"]
+    assert data.demo_queries(tmp_path / "missing.json") == []
+    (tmp_path / "bad.json").write_text("not json")
+    assert data.demo_queries(tmp_path / "bad.json") == []
