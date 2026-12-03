@@ -15,7 +15,7 @@ from neuroroute.executor.adapters.base import AdapterError
 from neuroroute.executor.adapters.embeddings import EmbeddingResult
 from neuroroute.executor.adapters.tokens import count_tokens
 from neuroroute.executor.multimodal import AttachmentConverter, Conversion
-from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
+from neuroroute.executor.runner import DEADLINE_ERROR, DagRunner, NodeHandler, RunContext
 from neuroroute.planner.graph_builder import CONTEXT_KINDS, build_attempt_graph, tier_model
 from neuroroute.planner.policy import Policy, RoutePlan, rule_tier, select_route
 from neuroroute.telemetry.cost import PriceTable, default_price_table
@@ -275,11 +275,14 @@ class EscalationLadder:
             )
             ctx = RunContext(
                 query_id=result.query_id, query=routed_query, extra_messages=extra,
-                metadata={"mode": mode, "tier": tier}, shared=dict(shared),
+                metadata={"mode": mode, "tier": tier, "threshold": plan.threshold},
+                shared=dict(shared),
             )  # fmt: skip
             attempt_start = self.clock()
             node_results = await runner.run(graph, ctx, deadline_s=max(remaining_ms, 0) / 1000)
-            attempt = self._summarize(tier, graph, node_results)
+            attempt, fallback_note = self._summarize(tier, graph, node_results)
+            if fallback_note:
+                result.notes.append(fallback_note)
             attempt.latency_ms = (self.clock() - attempt_start) * 1000
             if first:
                 shared = {name: node_results[name] for name in context if name in node_results}
@@ -291,6 +294,9 @@ class EscalationLadder:
             if attempt.error is None and attempt.answer.strip():
                 best = attempt
                 extra = self._escalation_messages(attempt.answer, attempt.confidence)
+                if fallback_note:  # cut off by the latency cap: never reported as confident
+                    stop_reason = "budget_latency"
+                    break
                 if attempt.confidence >= plan.threshold:
                     stop_reason = "confident"
                     break
@@ -309,18 +315,48 @@ class EscalationLadder:
         return await self._finish(result, events, query, start)
 
     @staticmethod
+    def _deadline_fallback(
+        tier: int, graph: ExecutionGraph, results: dict[str, NodeResult], output_id: str
+    ) -> tuple[NodeResult, float] | None:
+        """The best answer an attempt already has when its output node was cut off:
+        the self-consistency check (scored), else the first finished sample (unscored)."""
+        check_id = f"t{tier}_check"
+        check = results.get(check_id) if check_id != output_id else None
+        if check is not None and check.ok and check.output.strip():
+            return check, check.confidence or 0.0
+        for node in graph.nodes:
+            sample = results.get(node.id)
+            if node.kind is NodeKind.LLM and sample and sample.ok and sample.output.strip():
+                return sample, 0.0
+        return None
+
+    @classmethod
     def _summarize(
-        tier: int, graph: ExecutionGraph, results: dict[str, NodeResult]
-    ) -> AttemptSummary:
-        check = results[graph.output_node or graph.nodes[-1].id]
+        cls, tier: int, graph: ExecutionGraph, results: dict[str, NodeResult]
+    ) -> tuple[AttemptSummary, str | None]:
+        """The attempt's answer and, if it came from a fallback, a note saying so."""
+        output_id = graph.output_node or graph.nodes[-1].id
+        check = results[output_id]
+        answer, confidence, error, note = check.output, check.confidence or 0.0, check.error, None
+        if check.error == DEADLINE_ERROR:
+            fallback = cls._deadline_fallback(tier, graph, results, output_id)
+            if fallback is not None:
+                node, confidence = fallback
+                answer, error = node.output, None
+                scored = "" if node.kind is NodeKind.VERIFIER else ", unscored"
+                note = (
+                    f"latency cap reached during {output_id}; answer taken from "
+                    f"{node.node_id}{scored}"
+                )
         models = [r.model for r in results.values() if r.kind is NodeKind.LLM and r.model]
-        return AttemptSummary(
+        summary = AttemptSummary(
             tier=tier,
             model=models[0] if models else "",
             graph=graph,
             node_ids=list(results.keys()),
-            answer=check.output,
-            confidence=check.confidence or 0.0,
+            answer=answer,
+            confidence=confidence,
             cost_usd=sum(r.cost_usd for r in results.values()),
-            error=check.error,
+            error=error,
         )
+        return summary, note

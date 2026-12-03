@@ -174,3 +174,79 @@ async def test_tier_options_reach_adapter() -> None:
     ladder, _ = make_ladder(fakes)
     await ladder.route(EASY)
     assert fakes[T1].options[0].reasoning_effort == "low"
+
+
+def verified_ladder(samples: list, *, verifier_delay_s: float = 0.0, **settings_kw):
+    """Ladder whose tier 1 attempt ends with an LLM verifier node."""
+    from neuroroute.confidence.verifier import LLMVerifierHandler
+    from neuroroute.executor.nodes import VerifierNodeHandler
+
+    policy = load_policy()
+    verifier = FakeAdapter("verifier-model", ['{"score": 0.9, "reason": "ok"}'],
+                           delay_s=verifier_delay_s)  # fmt: skip
+    fakes = adapters(samples)
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(FakeAdapters(fakes), PRICES),
+        NodeKind.VERIFIER: VerifierNodeHandler(
+            SelfConsistencyHandler(policy.confidence, FakeEmbedder(), PRICES),
+            LLMVerifierHandler(FakeAdapters({"openai:verifier-model": verifier}),
+                               policy.confidence, PRICES),
+        ),
+    }  # fmt: skip
+    settings = make_settings(model_verifier="openai:verifier-model", **settings_kw)
+    ladder = EscalationLadder(settings, policy, handlers, prices=PRICES)
+    return ladder, fakes, verifier
+
+
+async def test_verifier_skipped_in_cheap_mode_when_samples_agree() -> None:
+    ladder, _, verifier = verified_ladder(["William Shakespeare", "William Shakespeare"])
+    result = await ladder.route(EASY, "cheap")
+    assert verifier.calls == [] and result.stop_reason == "confident"
+    verify = next(n for n in result.nodes if n.node_id == "t1_verify")
+    assert "verifier_skipped" in verify.data and verify.cost_usd == 0
+
+
+async def test_verifier_runs_in_balanced_mode() -> None:
+    ladder, _, verifier = verified_ladder(["William Shakespeare", "William Shakespeare"])
+    result = await ladder.route(EASY, "balanced")
+    assert len(verifier.calls) == 1
+    verify = next(n for n in result.nodes if n.node_id == "t1_verify")
+    assert "verifier_skipped" not in verify.data
+
+
+async def test_latency_cap_keeps_the_checked_answer() -> None:
+    ladder, _, _ = verified_ladder(["William Shakespeare", "William Shakespeare"],
+                                   verifier_delay_s=2.0, max_latency_ms=400)  # fmt: skip
+    result = await ladder.route(EASY, "balanced")
+    assert result.answer == "William Shakespeare"
+    assert result.stop_reason == "budget_latency" and result.escalations == 0
+    assert result.confidence > 0
+    assert any("latency cap reached during t1_verify" in n and "t1_check" in n
+               for n in result.notes)  # fmt: skip
+    verify = next(n for n in result.nodes if n.node_id == "t1_verify")
+    assert verify.error == "deadline exceeded"
+
+
+async def test_latency_cap_with_no_finished_sample_has_no_answer() -> None:
+    fakes = adapters(["slow"], delay_s=2.0)
+    ladder, _ = make_ladder(fakes, settings=make_settings(max_latency_ms=300))
+    result = await ladder.route(EASY)
+    assert result.answer == "" and result.stop_reason == "error"
+
+
+async def test_latency_cap_falls_back_to_a_finished_sample() -> None:
+    import asyncio
+
+    class SecondCallSlow(FakeAdapter):
+        async def _complete(self, messages, options):
+            if self.calls:  # the second sample hangs past the deadline
+                await asyncio.sleep(2.0)
+            return await super()._complete(messages, options)
+
+    fakes = adapters(["William Shakespeare"])
+    fakes[T1] = SecondCallSlow("tier1-model", ["William Shakespeare"])
+    ladder, _ = make_ladder(fakes, settings=make_settings(max_latency_ms=400))
+    result = await ladder.route(EASY)
+    assert result.answer == "William Shakespeare" and result.confidence == 0.0
+    assert result.stop_reason == "budget_latency"
+    assert any("answer taken from t1_s1, unscored" in n for n in result.notes)

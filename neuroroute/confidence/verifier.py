@@ -79,6 +79,26 @@ class LLMVerifierHandler:
         self.policy = policy
         self.prices = prices or default_price_table()
 
+    def _not_decisive(self, components: dict[str, Any], threshold: float | None) -> str | None:
+        """Why the verifier can be skipped, or None if its score could change the decision.
+
+        Confidence rises monotonically with the verifier score, so the scores 0 and 1 bound
+        it. If both bounds are on the same side of the threshold, the ladder stops (or
+        escalates) whatever the verifier says, and the confidence without it lies between
+        the bounds, so it lands on the same side.
+        """
+        if threshold is None:
+            return None
+        low = combine_components({**components, "verifier": 0.0}, self.policy)
+        high = combine_components({**components, "verifier": 1.0}, self.policy)
+        if (low >= threshold) != (high >= threshold):
+            return None
+        outcome = "stops" if low >= threshold else "escalates"
+        return (
+            f"not decisive: confidence would be {low:.2f}-{high:.2f} against the threshold "
+            f"{threshold:.2f}, so the attempt {outcome} either way"
+        )
+
     async def __call__(
         self, node: ExecutionNode, ctx: RunContext, deps: Mapping[str, NodeResult]
     ) -> NodeResult:
@@ -87,6 +107,10 @@ class LLMVerifierHandler:
         if not check.ok or not check.output.strip():
             return NodeResult(**base, error=check.error or "no answer to verify")
         components = dict(check.data.get("components", {}))
+        skip = self._not_decisive(components, ctx.metadata.get("threshold"))
+        if skip is not None:
+            return NodeResult(**base, output=check.output, confidence=check.confidence,
+                              data={**check.data, "verifier_skipped": skip})  # fmt: skip
         context = "\n\n".join(r.output for r in ctx.shared.values() if r.ok and r.output)
         context = check.data.get("context_text", context)
         try:

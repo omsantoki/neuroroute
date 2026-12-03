@@ -87,3 +87,53 @@ async def test_dispatcher_rejects_unknown_method() -> None:
     node = ExecutionNode(id="v", kind=NodeKind.VERIFIER, params={"method": "llm"})
     with pytest.raises(ValueError, match="no verifier handler"):
         await handler(node, RunContext("q", "Q"), {})
+
+
+def handler_with(
+    reply: str = '{"score": 0.0, "reason": "x"}',
+) -> tuple[LLMVerifierHandler, FakeAdapter]:
+    adapter = FakeAdapter("verifier", [reply])
+    return LLMVerifierHandler(FakeAdapters({"openai:verifier": adapter}), POLICY), adapter
+
+
+def ctx_with(threshold: float | None) -> RunContext:
+    metadata = {} if threshold is None else {"threshold": threshold}
+    return RunContext("q", "Capital of France?", metadata=metadata)
+
+
+async def test_verifier_skipped_when_attempt_stops_anyway() -> None:
+    handler, adapter = handler_with()
+    result = await handler(NODE, ctx_with(0.2165), {"t1_check": CHECK})
+    assert adapter.calls == [] and result.cost_usd == 0
+    assert result.output == "Paris" and result.confidence == CHECK.confidence
+    assert "stops either way" in result.data["verifier_skipped"]
+
+
+async def test_verifier_skipped_when_attempt_escalates_anyway() -> None:
+    handler, adapter = handler_with()
+    disagree = CHECK.model_copy(update={
+        "confidence": 0.07, "data": {"components": {**BASE, "agreement": 0.0}}})  # fmt: skip
+    result = await handler(NODE, ctx_with(0.8889), {"t1_check": disagree})
+    assert adapter.calls == [] and "escalates either way" in result.data["verifier_skipped"]
+
+
+async def test_verifier_runs_when_decisive_or_threshold_unknown() -> None:
+    for threshold in (0.8889, None):
+        handler, adapter = handler_with()
+        result = await handler(NODE, ctx_with(threshold), {"t1_check": CHECK})
+        assert len(adapter.calls) == 1 and "verifier_skipped" not in result.data
+
+
+def test_skipping_never_changes_the_decision() -> None:
+    handler, _ = handler_with()
+    hard = [[], [{"status": "pass"}], [{"status": "fail", "blocking": True}]]
+    for agreement in (0.0, 0.3, 0.6, 1.0, None):
+        for checks in hard:
+            components = {**BASE, "agreement": agreement, "hard_checks": checks}
+            without = combine_components(components, POLICY)
+            for threshold in (0.1, 0.2165, 0.5, 0.7, 0.8889, 0.99):
+                if handler._not_decisive(components, threshold) is None:
+                    continue
+                for score in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    with_score = combine_components({**components, "verifier": score}, POLICY)
+                    assert (with_score >= threshold) == (without >= threshold)
