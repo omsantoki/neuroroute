@@ -32,6 +32,22 @@ def test_normalize() -> None:
         ("The result is \\boxed{3/4}", 0.75),
         ("7", 7.0),
         ("Paris has 2 million people", None),
+        ("Final answer: 2^10", 1024.0),
+        ("2^10", 1024.0),
+        ("Final answer: 2**10", 1024.0),
+        ("Final answer: 2¹⁰", 1024.0),
+        ("The answer is \\boxed{2^{10}}", 1024.0),
+        ("\\boxed{\\frac{3}{4}}", 0.75),
+        ("Final answer: 1.5 × 10^3 meters", 1500.0),
+        ("Final answer: 3 \\times 4", 12.0),
+        ("Final answer: 2^10 = 1024", 1024.0),
+        ("Final answer: x = 5", 5.0),
+        ("Final answer: 7 (since 3 + 4 = 7, not 2 × 4 = 8)", 7.0),
+        ("Final answer: 3-4 hours", 3.0),
+        ("**42**.", 42.0),
+        ("42%", 42.0),
+        ("Final answer: 9^9^9", None),
+        ("Final answer: 1/0", None),
     ],
 )
 def test_final_number(text: str, value: float | None) -> None:
@@ -47,6 +63,11 @@ def test_same_answer_different_wording() -> None:
 def test_different_final_numbers_disagree_even_if_similar() -> None:
     score, rule = pair_agreement("x Final answer: 42", "x Final answer: 41", 0.99, POLICY)
     assert score == 0.0 and rule == "numeric"
+
+
+def test_power_and_its_value_agree() -> None:
+    score, rule = pair_agreement("Final answer: 2^10", "Final answer: 1024", 0.1, POLICY)
+    assert score == 1.0 and rule == "numeric"
 
 
 def test_long_answers_use_similarity() -> None:

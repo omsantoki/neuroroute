@@ -41,6 +41,12 @@ def test_calculator_mismatch_fails() -> None:
     assert math_check("Final answer: 35", calculator_value=36.0).status == "fail"
 
 
+def test_final_answer_written_as_power_matches_calculator() -> None:
+    answer = "2^10 is 1024 and 10^3 is 1000, so 2^10 is larger.\nFinal answer: 2^10"
+    assert math_check(answer, calculator_value=1024.0).status == "pass"
+    assert math_check("Final answer: 2^9", calculator_value=1024.0).status == "fail"
+
+
 def test_grounding() -> None:
     excerpts = ["To use forms, first install python-multipart.", "CORS settings."]
     assert grounding_check("Install python-multipart to use forms [1].", excerpts).status == "pass"

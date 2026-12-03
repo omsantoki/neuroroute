@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import logging
 import math
+import operator
 import re
 from collections import Counter
 from itertools import combinations
@@ -22,7 +24,19 @@ _PUNCT = re.compile(r"[^\w\s.\-]")
 _SPACE = re.compile(r"\s+")
 _NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?(?:/\d+)?")
 _FINAL = re.compile(r"final answer\s*[:=]?\s*(.+)", re.IGNORECASE)
-_BOXED = re.compile(r"\\boxed\{([^}]*)\}")
+_BOXED = re.compile(r"\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}")
+# A final answer written as a power, product or quotient: "2^10", "2**10", "1.5 × 10^3".
+# "+" and "-" are left out: "3-4 hours" is a range, not a subtraction.
+_OPERAND = r"\(*\s*-?\s*\d[\d,]*(?:\.\d+)?\s*\)*"
+_PRODUCT = re.compile(rf"-?{_OPERAND}(?:\s*(?:\^|\*\*|[×·÷*/])\s*{_OPERAND})*")
+_EQUALS = re.compile(r"\s*=\s*")
+_CHAIN = re.compile(rf"{_PRODUCT.pattern}(?:\s*=\s*{_PRODUCT.pattern})*")
+_OPERATOR = re.compile(r"\d\s*\)*\s*(?:\^|\*\*|[×·÷*/])")
+_SUPERSCRIPT = re.compile(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+_SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+_FRAC = re.compile(r"\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}")
+_EMPHASIS = "*_`$ \t\n"
+_BINARY = {ast.Pow: operator.pow, ast.Mult: operator.mul, ast.Div: operator.truediv}
 _CODE_FENCE = re.compile(r"```")
 _CODE_HINT = re.compile(r"\b(def|class|return|function|import|const|let|SELECT)\b|[{};]|=>")
 _WORD = re.compile(r"\w+")
@@ -50,8 +64,61 @@ def _parse_number(raw: str) -> float | None:
         return None
 
 
+def _plain_math(text: str) -> str:
+    """LaTeX and Unicode math to plain operators: 2^{10}, 2¹⁰, 3 \\times 4, \\frac{3}{4}."""
+    text = _FRAC.sub(r"(\1)/(\2)", text)
+    text = text.replace("\\times", "×").replace("\\cdot", "·").replace("−", "-")
+    text = text.replace("{", "(").replace("}", ")")
+    return _SUPERSCRIPT.sub(lambda m: "^" + m.group().translate(_SUPERSCRIPT_DIGITS), text)
+
+
+def _evaluate(expression: str) -> float | None:
+    """Value of a power/product/quotient expression in float arithmetic (cannot hang)."""
+    source = expression.replace(",", "").replace("^", "**").replace("×", "*")
+    source = source.replace("·", "*").replace("÷", "/").strip()
+    if source.count("(") != source.count(")"):
+        source = source.strip("() ")
+
+    def walk(node: ast.AST) -> float:
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            return float(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -walk(node.operand)
+        if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
+            return float(_BINARY[type(node.op)](walk(node.left), walk(node.right)))
+        raise ValueError("unsupported")
+
+    try:
+        value = walk(ast.parse(source, mode="eval").body)
+    except (SyntaxError, ValueError, TypeError, OverflowError, ZeroDivisionError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _value_of(candidate: str) -> float | None:
+    """Value of the leading number or expression; in "2^10 = 1024" the last side wins."""
+    text = _plain_math(candidate)
+    match = _PRODUCT.search(text)
+    while match:
+        equals = _EQUALS.match(text, match.end())
+        follow = _PRODUCT.match(text, equals.end()) if equals else None
+        if not follow:
+            break
+        match = follow
+    if match is None:
+        return None
+    value = _evaluate(match.group())
+    if value is not None or _OPERATOR.search(match.group()):
+        return value  # an expression that does not evaluate (e.g. overflows) has no value
+    number = _NUMBER.search(match.group())
+    return _parse_number(number.group()) if number else None
+
+
 def final_number(text: str) -> float | None:
-    """Final numeric answer: `Final answer: X`, `\\boxed{X}`, or an answer that is just a number."""
+    """Final numeric answer: `Final answer: X`, `\\boxed{X}`, or an answer that is just a number.
+
+    X may be written as an expression (`2^10`, `1.5 × 10^3`); its value is returned.
+    """
     candidates: list[str] = []
     finals = _FINAL.findall(text)
     if finals:
@@ -59,15 +126,16 @@ def final_number(text: str) -> float | None:
     boxed = _BOXED.findall(text)
     if boxed:
         candidates.append(boxed[-1])
+    bare = _plain_math(text.strip().strip(_EMPHASIS).rstrip(".").strip(_EMPHASIS))
+    if _CHAIN.fullmatch(bare):
+        candidates.append(bare)
     stripped = normalize_answer(text).replace(" ", "")
     if _NUMBER.fullmatch(stripped):
         candidates.append(stripped)
     for candidate in candidates:
-        match = _NUMBER.search(candidate)
-        if match:
-            value = _parse_number(match.group())
-            if value is not None:
-                return value
+        value = _value_of(candidate)
+        if value is not None:
+            return value
     return None
 
 
