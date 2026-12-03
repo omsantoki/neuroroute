@@ -170,6 +170,10 @@ uv run python -m neuroroute.analyzer.learned train --results benchmark/results/<
 docker compose --profile mcp up -d mcp
 ```
 
+Cached answers live in a Redis volume, so they survive `docker compose down` and
+`up`; only `docker compose down -v` clears them. The repository ships the trained
+router (`models/router.pkl`), so a fresh clone routes the same way as the benchmark.
+
 `docker compose up` also runs a one-shot `rag-init` service that downloads and ingests
 the documentation corpus when the Qdrant collection is empty (about $0.002 of
 embeddings; failures are logged and never stop the API). The API container reads a

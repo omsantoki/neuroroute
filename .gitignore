@@ -24,6 +24,7 @@ data/raw/
 benchmark/cache/
 benchmark/corpus/
 models/*.pkl
+!models/router.pkl
 
 # os
 .DS_Store
