@@ -26,6 +26,10 @@ benchmark/corpus/
 models/*.pkl
 !models/router.pkl
 
+# web frontend
+web/node_modules/
+web/dist/
+
 # os
 .DS_Store
 Thumbs.db

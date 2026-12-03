@@ -60,18 +60,19 @@ What these numbers also show:
   before answering, so their median is 2.5 to 3 times the single large call.
 
 The full report, per-category accuracy and the plots are next to the JSON file in
-`benchmark/results/`; the dashboard's Benchmark tab shows them interactively.
+`benchmark/results/`; the web frontend's Characteristics section shows them interactively.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph Clients
+        W[Web frontend<br/>React, nginx]
         D[Dashboard<br/>Streamlit]
         O[OpenAI SDK<br/>/v1/chat/completions]
         M[MCP host<br/>route_query tool]
     end
-    D & O & M --> API[FastAPI gateway]
+    W & D & O & M --> API[FastAPI gateway]
     API --> AN[Analyzer<br/>heuristics -> QueryProfile]
     AN --> C{Semantic cache<br/>Redis + embeddings}
     C -- hit --> R[Answer]
@@ -102,6 +103,7 @@ flowchart LR
 | `neuroroute/api` | FastAPI app: routing, OpenAI-compatible endpoints, telemetry, feedback |
 | `neuroroute/mcp_server.py` | Optional MCP server exposing `route_query` |
 | `benchmark/` | Datasets, fixed-pipeline baselines, evaluation runner, reports |
+| `web/` | Browser frontend: overview, test bench, benchmark characteristics, telemetry log, API appendix |
 | `dashboard/` | Streamlit app for live routing, benchmark comparison and telemetry |
 | `scripts/` | Router retraining from feedback; demo cache seed |
 
@@ -152,10 +154,11 @@ cp .env.example .env     # set OPENAI_API_KEY and the MODEL_* lines, e.g.
                          # MODEL_VISION=openai:gpt-5-mini EMBEDDING_MODEL=openai:text-embedding-3-small
 docker compose up -d --build
 curl http://localhost:8000/health
-open http://localhost:8501          # dashboard
+open http://localhost:8080          # web frontend
+open http://localhost:8501          # Streamlit dashboard
 ```
 
-If a port is taken locally, set `API_PORT`, `DASHBOARD_PORT`, `REDIS_PORT`,
+If a port is taken locally, set `API_PORT`, `WEB_PORT`, `DASHBOARD_PORT`, `REDIS_PORT`,
 `POSTGRES_PORT` or `QDRANT_PORT` (for example `REDIS_PORT=6380 docker compose up -d`).
 
 Optional steps:
@@ -187,26 +190,60 @@ uv run uvicorn neuroroute.api.main:app --reload
 uv run streamlit run dashboard/app.py
 ```
 
+## Web frontend
+
+`web/` is a React + TypeScript app built with Vite, laid out as the gateway's
+reference manual. It has five sections:
+
+| Section | What it shows |
+|---|---|
+| Overview | What the gateway does, a recorded demo query climbing the escalation ladder, every system's benchmark numbers with their caveats, the routing procedure |
+| Test bench | Route a query (mode, cache, attachments, recorded demo queries); readings, answer, execution diagram, node and attempt tables, Correct/Wrong feedback |
+| Characteristics | Results file and mode pickers, comparison with `fixed_large`, cost vs accuracy with the Pareto front, latency, escalation rate, accuracy per category |
+| Log | Recent routed queries with node events, the always-large savings estimate, feedback labels |
+| Appendix | OpenAI client and `curl` usage, configured models, default limits, endpoints |
+
+Every number is read from the gateway or from `benchmark/results/`, `scripts/demo_run.json`
+and `neuroroute/telemetry/prices.yaml`; nothing is hard-coded.
+
+The browser only talks to its own origin. `/api/*` is proxied to the gateway and the
+proxy adds `Authorization: Bearer $GATEWAY_API_KEY` when the key is set, so the key never
+reaches the browser. `/data/*` serves the result files, demo run and price table read-only.
+In docker compose that proxy is nginx (`web` service, port `WEB_PORT`, default 8080).
+
+Local development, with the API running on port 8000:
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173; NEUROROUTE_API_URL overrides the API address
+npm test           # vitest: route diagram, savings estimate, Pareto front, leaf contrast
+npm run build      # type-check and production build into web/dist
+```
+
 ## Demo
 
-1. Start the stack: `docker compose up -d --build`, then open http://localhost:8501.
+1. Start the stack: `docker compose up -d --build`, then open http://localhost:8080
+   (the Streamlit dashboard at http://localhost:8501 shows the same data).
 2. Preload the recorded demo run into the cache, so the demo queries answer
    even if the model APIs are rate-limited or offline:
    `docker compose exec api python scripts/demo_seed.py load`.
-3. **Live tab**:
-   - Pick a demo query from the list and route it in `balanced` mode. It is
-     served from the cache: cost $0 and a single `cache` node.
-   - Untick **Use cache** and route it again to watch the real path. The tier 1
-     samples, verifier and confidence appear in the graph and the node table.
+3. **Overview**: the thesis, and Figure 1-1: pick a recorded query and see which
+   tier answered it and where it escalated. Table 1-1 has every system's numbers.
+4. **Test bench**:
+   - Pick a recorded query and route it in `balanced` mode. It is served from the
+     cache: cost $0 and a single `cache` node.
+   - Untick **Use the cache** and route it again to watch the real path. The tier 1
+     samples, verifier and confidence appear in the execution diagram and the node table.
    - Try "Prove that there are infinitely many prime numbers." in `best` mode to
      see a higher start tier.
-   - Upload an image or a PDF with a question.
-4. Click **Wrong** under an answer. The label is stored and the cached answer is
+   - Attach an image or a PDF with a question.
+5. Click **Wrong** under an answer. The label is stored and the cached answer is
    removed, so the next request is routed again.
-5. **Benchmark tab**: the headline cards against `fixed_large`, cost vs accuracy
-   with the Pareto front, latency, escalation rate and accuracy per category.
-6. **Telemetry tab**: the queries just sent, their node events and the estimated
-   saving against always using the tier 3 model.
+6. **Characteristics**: the comparison against `fixed_large`, cost vs accuracy with
+   the Pareto front, latency, escalation rate and accuracy per category.
+   **Log**: the queries just sent, their node events and the estimated saving
+   against always using the tier 3 model.
 7. Use NeuroRoute from any OpenAI client:
 
    ```python
@@ -306,7 +343,7 @@ no built-in defaults and use the form `provider:model-id`. Providers are
 | `CACHE_TTL_S` | `604800` | How long cached answers are kept (7 days) |
 | `CACHE_MAX_ENTRIES` | `2000` | Most entries kept per mode |
 | `NEUROROUTE_API_URL` | `http://localhost:8000` | API address for the dashboard, MCP server and scripts |
-| `API_PORT`, `DASHBOARD_PORT`, `MCP_PORT`, `QDRANT_PORT`, `REDIS_PORT`, `POSTGRES_PORT` | `8000`, `8501`, `8765`, `6333`, `6379`, `5432` | Host ports in docker compose |
+| `API_PORT`, `WEB_PORT`, `DASHBOARD_PORT`, `MCP_PORT`, `QDRANT_PORT`, `REDIS_PORT`, `POSTGRES_PORT` | `8000`, `8080`, `8501`, `8765`, `6333`, `6379`, `5432` | Host ports in docker compose |
 
 Empty values are treated as unset. API keys are stored as secrets and never
 appear in logs, `repr()` output or API responses.

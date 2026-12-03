@@ -12,3 +12,4 @@ __pycache__
 .ruff_cache
 data/raw
 benchmark/cache
+web

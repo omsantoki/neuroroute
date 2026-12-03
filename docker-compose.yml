@@ -39,6 +39,22 @@ services:
       api:
         condition: service_healthy
 
+  web:
+    # Browser frontend (web/): nginx serves the build and proxies /api to the gateway.
+    build: ./web
+    environment:
+      NEUROROUTE_API_URL: http://api:8000
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - ./benchmark/results:/data/results:ro
+      - ./scripts/demo_run.json:/data/demo_run.json:ro
+      - ./neuroroute/telemetry/prices.yaml:/data/prices.yaml:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
   rag-init:
     # One-shot: loads the documentation corpus into an empty Qdrant collection.
     # Always exits 0, so a failed download never stops the API.
