@@ -54,7 +54,11 @@ def record(
     import httpx
 
     runs = []
-    with httpx.Client(base_url=api_url.rstrip("/"), timeout=180, transport=transport) as client:
+    from neuroroute.api.auth import client_headers
+
+    with httpx.Client(
+        base_url=api_url.rstrip("/"), timeout=180, transport=transport, headers=client_headers()
+    ) as client:
         for query in queries:
             response = client.post("/route", json={"query": query, "mode": mode,
                                                    "use_cache": False})  # fmt: skip

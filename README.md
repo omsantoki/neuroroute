@@ -241,6 +241,14 @@ and `n > 1` return 400. Streaming sends the finished answer as server-sent event
 because confidence is only known once the answer is complete. Each response carries
 a `neuroroute` field with the query id, cost, confidence, escalations and path.
 
+**Access key.** By default the gateway is open, which is fine on your own machine.
+Before exposing port 8000, set `GATEWAY_API_KEY` in `.env` and restart. Every endpoint
+except `/health` and the API docs then needs `Authorization: Bearer <key>` (or
+`X-API-Key: <key>`), and missing or wrong keys get 401. OpenAI clients pass the key as
+`api_key`. The dashboard, the MCP server and the scripts send it automatically from
+the same variable. This is one shared key with no per-user quotas, so for anything
+public also put the gateway behind a reverse proxy with TLS.
+
 **MCP.** `python -m neuroroute.mcp_server` (or the `mcp` compose profile) serves
 `route_query(query, mode)` over streamable HTTP at `/mcp`. It calls the API, so it
 needs no model keys.
@@ -278,6 +286,7 @@ no built-in defaults and use the form `provider:model-id`. Providers are
 | `EMBEDDING_MODEL` | none | Embeddings for RAG, the cache and the learned router |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_URL` | unset | Enable `groq:`, `gemini:`, `ollama:` models |
 | `TAVILY_API_KEY` | unset | Enables the web search tool |
+| `GATEWAY_API_KEY` | unset | Key callers must send; unset leaves the gateway open |
 | `QDRANT_URL` | `http://localhost:6333` | Vector store for retrieval |
 | `REDIS_URL` | `redis://localhost:6379/0` | Semantic cache |
 | `DATABASE_URL` | local Postgres | Telemetry and feedback store |

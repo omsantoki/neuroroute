@@ -16,6 +16,7 @@ import httpx
 import pandas as pd
 
 from benchmark.metrics import comparison
+from neuroroute.api.auth import client_headers
 from neuroroute.telemetry.cost import ModelPrice, PriceTable, default_price_table
 
 DEFAULT_API_URL = "http://localhost:8000"
@@ -62,7 +63,10 @@ class ApiClient:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.base_url = (base_url or api_url()).rstrip("/")
-        self._client = httpx.Client(base_url=self.base_url, timeout=timeout_s, transport=transport)
+        self._client = httpx.Client(
+            base_url=self.base_url, timeout=timeout_s, transport=transport,
+            headers=client_headers(),
+        )  # fmt: skip
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         try:

@@ -17,6 +17,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
+from neuroroute.api.auth import client_headers
+
 DEFAULT_API_URL = "http://localhost:8000"
 INSTRUCTIONS = (
     "NeuroRoute answers a query with the cheapest model path that is confident enough, "
@@ -66,7 +68,7 @@ def build_server(
     ) -> dict[str, Any]:
         try:
             async with httpx.AsyncClient(
-                base_url=base, timeout=timeout_s, transport=transport
+                base_url=base, timeout=timeout_s, transport=transport, headers=client_headers()
             ) as client:
                 response = await client.post("/route", json={"query": query, "mode": mode})
         except httpx.HTTPError as exc:

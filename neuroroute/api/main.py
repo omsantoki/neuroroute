@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from neuroroute import __version__
 from neuroroute.analyzer.learned import LearnedRouter, TierSuggester
+from neuroroute.api.auth import key_middleware
 from neuroroute.api.openai_compat import build_openai_router
 from neuroroute.cache.semantic import CacheBackend, RedisCacheBackend, SemanticCache
 from neuroroute.confidence.verifier import LLMVerifierHandler
@@ -158,6 +159,15 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
                 await app.state.store.close()
 
     app = FastAPI(title="NeuroRoute", version=__version__, lifespan=lifespan)
+
+    def expected_key() -> str | None:
+        try:
+            key = get_settings().gateway_api_key
+        except Exception:  # settings invalid: endpoints report that themselves
+            return None
+        return key.get_secret_value() if key is not None else None
+
+    app.middleware("http")(key_middleware(expected_key))
     app.state.router = router
     app.state.store = store
     app.state.registry = None

@@ -19,7 +19,7 @@
 - [x] 3.1 Run `uv run pytest -q`, `uv run ruff check . --fix`, `uv run ruff format .`; all pass
 - [x] 3.2 Run the API locally: cache hit on a repeat, OpenAI client call, MCP tool call, feedback round trip (local Redis + Postgres; found and fixed: the multi-turn header "Current request" flagged every OpenAI conversation for web search, so none were cached)
 - [x] 3.3 Record the demo run and load it into the cache (7 queries, $0.011; all confident and loaded; a loaded query hits at $0)
-- [x] 3.4 Final benchmark run (`20261203T142848Z`, fresh answers with `--no-cache`, 112 held-out items, $2.08 + $0.01 judge)
+- [x] 3.4 Final benchmark run (`20261203T144244Z`, fresh answers with `--no-cache`, 112 held-out items, $2.01 + $0.01 judge; it replaced `20261203T142848Z`, which ran without `QDRANT_URL=http://localhost:6333`, so NeuroRoute's retrieval could not reach Qdrant)
 - [x] 3.5 README: architecture diagram, setup, results table from the final run, demo steps, env vars
 - [x] 3.6 `docker compose up` from a clean clone works (fresh clone, separate project and ports: health on Postgres, demo seed loaded in the container and served from cache, OpenAI endpoint, dashboard and the `mcp` profile over HTTP)
 - [x] 3.7 Run `graphify update .` and confirm the new modules with `graphify explain`

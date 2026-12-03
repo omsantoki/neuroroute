@@ -68,8 +68,13 @@ def latest_results(results_dir: Path = RESULTS_DIR) -> Path:
 def fetch_feedback(api_url: str, limit: int = 1000) -> list[dict[str, Any]]:
     import httpx
 
+    from neuroroute.api.auth import client_headers
+
     try:
-        response = httpx.get(f"{api_url.rstrip('/')}/feedback", params={"limit": limit}, timeout=30)
+        response = httpx.get(
+            f"{api_url.rstrip('/')}/feedback", params={"limit": limit}, timeout=30,
+            headers=client_headers(),
+        )  # fmt: skip
         response.raise_for_status()
     except httpx.HTTPError as exc:
         raise SystemExit(

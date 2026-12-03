@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     ollama_url: str | None = None
     tavily_api_key: SecretStr | None = None
 
+    # Shared key callers must send (Authorization: Bearer ...); unset = open gateway
+    gateway_api_key: SecretStr | None = None
+
     # Models (provider:model-id). No defaults: ids come from the environment only.
     model_tier1: str = ""
     model_tier2: str = ""
@@ -123,7 +126,9 @@ class Settings(BaseSettings):
             raise ValueError("OPENAI_API_KEY must be set")
         return value
 
-    @field_validator("groq_api_key", "gemini_api_key", "tavily_api_key", mode="before")
+    @field_validator(
+        "groq_api_key", "gemini_api_key", "tavily_api_key", "gateway_api_key", mode="before"
+    )
     @classmethod
     def _blank_secret_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
