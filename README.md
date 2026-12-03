@@ -9,36 +9,44 @@ on cost without losing much accuracy.
 
 ## Results
 
-From `benchmark/results/20261203T142848Z.json`: 112 held-out items (chat,
+From `benchmark/results/20261203T144244Z.json`: 112 held-out items (chat,
 factual, math, code, reasoning, documentation questions and one image), each
 answered fresh by every system. NeuroRoute's learned router and confidence
 calibration never saw these items. Tier models: `gpt-5-nano` (tier 1), `gpt-5-mini`
 (tier 2), `gpt-5.5` (tier 3). The benchmark never uses the response cache, so these
 numbers measure routing alone.
 
-| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
-|---|---:|---:|---:|---:|---:|
-| NeuroRoute `cheap` | 88.4% | $0.00077 | 6.39 s | 18.58 s | 5% |
-| NeuroRoute `balanced` | 92.9% | $0.00148 | 6.74 s | 27.70 s | 17% |
-| NeuroRoute `best` | 90.2% | $0.00329 | 8.04 s | 19.17 s | 28% |
-| Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.00 s | 5.30 s | 0% |
-| Fixed mid (tier 2 only) | 92.0% | $0.00054 | 3.02 s | 8.15 s | 0% |
-| Fixed large (tier 3 only) | 92.9% | $0.00440 | 2.68 s | 7.07 s | 0% |
-| Fixed large + RAG + verifier | 92.9% | $0.00790 | 4.52 s | 14.50 s | 0% |
+| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated | No answer |
+|---|---:|---:|---:|---:|---:|---:|
+| NeuroRoute `cheap` | 89.3% | $0.00073 | 6.45 s | 16.15 s | 2% | 0 |
+| NeuroRoute `balanced` | 89.3% | $0.00160 | 6.26 s | 26.20 s | 17% | 1 |
+| NeuroRoute `best` | 90.2% | $0.00301 | 7.21 s | 24.90 s | 27% | 4 |
+| Fixed small (tier 1 only) | 86.6% | $0.00014 | 1.93 s | 4.95 s | 0% | 0 |
+| Fixed mid (tier 2 only) | 91.1% | $0.00055 | 2.57 s | 7.17 s | 0% | 0 |
+| Fixed large (tier 3 only) | 92.9% | $0.00459 | 2.91 s | 8.54 s | 0% | 0 |
+| Fixed large + RAG + verifier | 92.9% | $0.00734 | 4.65 s | 15.39 s | 0% | 0 |
 
-Against always using the large model, `balanced` reaches the same accuracy (92.9%)
-at 66.3% lower cost per query. Against the full large pipeline (RAG + verifier) it
-costs 81.2% less, also at equal accuracy. `cheap` costs 82.5% less for 4.5 fewer
-points.
+Against always using the large model:
 
-What these numbers do not show:
+- **`balanced`** costs 65.2% less per query for 3.6 fewer accuracy points.
+- **`cheap`** reaches the same 89.3% at 84.1% lower cost.
+- **`best`** costs 34.6% less for 2.7 fewer points.
+- **Against the full large pipeline** (RAG + verifier), `balanced` costs 78.2% less.
 
-- **The mid-size model alone** is cheaper than `balanced` on this mix
-  ($0.00054 vs $0.00148) for 0.9 fewer points.
-- **`best` scored below `balanced`.** With 112 items one answer is 0.9 points, so the
-  gap between `best` and `balanced` (3 answers) is within run-to-run noise. The
-  previous run (`20261202T165617Z`) had `best` at 93.8% and `balanced` at 89.3%.
-- **Latency is the cost of checking:** NeuroRoute's median is about 2.5 times the
+What these numbers also show:
+
+- **Items with no answer.** In five NeuroRoute items (one `balanced`, four `best`),
+  the first attempt started at tier 2 and was still running when the 30 s per-query
+  latency cap (`MAX_LATENCY_MS`) cancelled it. Those items had no answer and count as
+  wrong. The fixed pipelines have no latency cap.
+- **The mid-size model alone beats NeuroRoute on this mix:** 91.1% at $0.00055 per
+  query is cheaper than `balanced` and more accurate.
+- **Run-to-run noise is a few points.** With 112 items one answer is 0.9 points.
+  Against the 2026-12-02 run on the same items, the large pipeline with retrieval
+  moved 1.7 points and NeuroRoute `best` 3.6 points (93.8% then, 90.2% now), while
+  `balanced` scored 89.3% both times. Differences of 2 to 3 points between modes are
+  within that noise.
+- **Latency is the cost of checking:** NeuroRoute's median is about twice the
   single large call, because it samples twice and verifies before answering.
 
 The full report, per-category accuracy and the plots are next to the JSON file in
@@ -289,8 +297,13 @@ missing price.
 
 ```bash
 uv run python -m benchmark.datasets.build          # dataset + docs corpus
-uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best
+QDRANT_URL=http://localhost:6333 \
+  uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best
 ```
+
+The benchmark runs on the host, so point `QDRANT_URL` at the published Qdrant port
+when `.env` uses the compose hostname (`http://qdrant:6333`). Otherwise NeuroRoute's
+retrieval nodes cannot reach Qdrant; the only sign is a qdrant-client warning.
 
 Responses are cached in `benchmark/cache/`, so a re-run only pays for new answers.
 Results are written to `benchmark/results/<timestamp>.json`, with a markdown report
