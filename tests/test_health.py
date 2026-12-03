@@ -21,4 +21,8 @@ def test_health(monkeypatch: pytest.MonkeyPatch) -> None:
     body = response.json()
     assert body["status"] == "ok"
     assert body["models"]["tier1"] == "openai:tier1-model"
+    thresholds = body["thresholds"]
+    assert set(thresholds) >= {"cheap", "balanced", "best"}
+    assert all(0 <= v <= 1 for v in thresholds.values())
+    assert thresholds["cheap"] <= thresholds["balanced"] <= thresholds["best"]
     assert FAKE_KEY not in response.text

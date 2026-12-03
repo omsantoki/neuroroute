@@ -188,13 +188,19 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
     async def health(request: Request) -> dict[str, object]:
         settings = get_settings()
         store_ = request.app.state.store
-        return {
+        body: dict[str, object] = {
             "status": "ok",
             "version": __version__,
             "models": settings.tier_models(),
             "providers": settings.enabled_providers(),
             "telemetry": store_.backend if store_ is not None else "not_started",
         }
+        try:  # the bar each mode's answers must clear; shown by the web frontend
+            modes = cached_policy(settings.policies_path).modes
+            body["thresholds"] = {name: m.threshold for name, m in modes.items()}
+        except Exception:  # an unloadable policy must not fail the health check
+            logger.warning("routing policy could not be loaded for /health", exc_info=True)
+        return body
 
     @app.get("/telemetry/recent")
     async def telemetry_recent(
