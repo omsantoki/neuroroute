@@ -48,3 +48,10 @@ The API SHALL expose `GET /telemetry/recent?limit=N` (1 to 500, default 50) retu
 #### Scenario: Limit out of range
 - **WHEN** `limit=0` or `limit=1000` is requested
 - **THEN** the API responds with status 422
+
+### Requirement: Route requests can skip the cache
+`POST /route` SHALL accept `use_cache` (default true); when false the cache is neither read nor written for that request. Route results MUST include `cache_hit` and, for a hit, `cached_from` with the original query id.
+
+#### Scenario: Cache bypass
+- **WHEN** a cached query is sent with `use_cache` false
+- **THEN** it is routed through the models and `cache_hit` is false

@@ -3,87 +3,242 @@
 A self-optimizing AI inference gateway. For every query, NeuroRoute estimates
 how hard it is, builds a per-query execution graph (which model, retrieval,
 tools, vision/audio, verifier), runs it, checks confidence, and either returns
-the answer or escalates to a stronger path. The goal is to beat a fixed
-"always use the big model" pipeline on cost and latency without losing accuracy.
+the answer or escalates to a stronger path. Repeated questions are answered from
+a semantic cache. The goal is to beat a fixed "always use the big model" pipeline
+on cost without losing much accuracy.
 
-> Status: foundation in place (config, core types, model adapters, cost
-> tracking, health endpoint, docker compose). Routing, benchmark and dashboard
-> are built on top of this.
+## Results
+
+From `benchmark/results/20261203T142848Z.json`: 112 held-out items (chat,
+factual, math, code, reasoning, documentation questions and one image), each
+answered fresh by every system. NeuroRoute's learned router and confidence
+calibration never saw these items. Tier models: `gpt-5-nano` (tier 1), `gpt-5-mini`
+(tier 2), `gpt-5.5` (tier 3). The benchmark never uses the response cache, so these
+numbers measure routing alone.
+
+| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
+|---|---:|---:|---:|---:|---:|
+| NeuroRoute `cheap` | 88.4% | $0.00077 | 6.39 s | 18.58 s | 5% |
+| NeuroRoute `balanced` | 92.9% | $0.00148 | 6.74 s | 27.70 s | 17% |
+| NeuroRoute `best` | 90.2% | $0.00329 | 8.04 s | 19.17 s | 28% |
+| Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.00 s | 5.30 s | 0% |
+| Fixed mid (tier 2 only) | 92.0% | $0.00054 | 3.02 s | 8.15 s | 0% |
+| Fixed large (tier 3 only) | 92.9% | $0.00440 | 2.68 s | 7.07 s | 0% |
+| Fixed large + RAG + verifier | 92.9% | $0.00790 | 4.52 s | 14.50 s | 0% |
+
+Against always using the large model, `balanced` reaches the same accuracy (92.9%)
+at 66.3% lower cost per query. Against the full large pipeline (RAG + verifier) it
+costs 81.2% less, also at equal accuracy. `cheap` costs 82.5% less for 4.5 fewer
+points.
+
+What these numbers do not show:
+
+- **The mid-size model alone** is cheaper than `balanced` on this mix
+  ($0.00054 vs $0.00148) for 0.9 fewer points.
+- **`best` scored below `balanced`.** With 112 items one answer is 0.9 points, so the
+  gap between `best` and `balanced` (3 answers) is within run-to-run noise. The
+  previous run (`20261202T165617Z`) had `best` at 93.8% and `balanced` at 89.3%.
+- **Latency is the cost of checking:** NeuroRoute's median is about 2.5 times the
+  single large call, because it samples twice and verifies before answering.
+
+The full report, per-category accuracy and the plots are next to the JSON file in
+`benchmark/results/`; the dashboard's Benchmark tab shows them interactively.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Q[Query] --> C{Semantic cache}
-    C -- hit --> R[Response]
-    C -- miss --> A[Analyzer<br/>heuristics + classifier]
-    A -->|QueryProfile| P[Planner<br/>policy table]
-    P -->|ExecutionGraph| E[Executor<br/>DAG runner]
-    E --> M[Model adapters<br/>tier1 / tier2 / tier3]
-    E --> T[RAG / tools / vision / audio]
-    E --> V[Confidence<br/>consistency, verifier, hard checks]
+    subgraph Clients
+        D[Dashboard<br/>Streamlit]
+        O[OpenAI SDK<br/>/v1/chat/completions]
+        M[MCP host<br/>route_query tool]
+    end
+    D & O & M --> API[FastAPI gateway]
+    API --> AN[Analyzer<br/>heuristics -> QueryProfile]
+    AN --> C{Semantic cache<br/>Redis + embeddings}
+    C -- hit --> R[Answer]
+    C -- miss --> LR[Learned router<br/>embedding classifier]
+    LR --> P[Planner<br/>policy table -> ExecutionGraph]
+    P --> E[Executor<br/>DAG runner]
+    E --> MA[Model adapters<br/>tier 1 / 2 / 3]
+    E --> T[RAG / calculator / web search<br/>vision / audio / PDF]
+    E --> V[Confidence<br/>self-consistency, verifier, hard checks]
     V -- confident --> R
-    V -- low --> X[Escalation ladder<br/>budget + latency caps]
+    V -- low --> X[Escalation ladder<br/>cost + latency caps]
     X --> P
+    R -. store if confident .-> C
     E -. per-node events .-> TL[(Telemetry<br/>Postgres)]
+    API -. POST /feedback .-> TL
+    TL -. scripts/retrain_router.py .-> LR
 ```
 
 | Package | Responsibility |
 |---|---|
-| `neuroroute/analyzer` | Turns a query into a `QueryProfile` (difficulty 1-5, modality, task type, retrieval/tool needs) |
+| `neuroroute/analyzer` | Turns a query into a `QueryProfile` (difficulty 1-5, modality, task type, retrieval/tool needs); learned tier classifier |
 | `neuroroute/planner` | Maps the profile to an `ExecutionGraph` (a JSON DAG) using a policy table |
 | `neuroroute/executor` | Runs the DAG; `executor/adapters/` wraps every model provider behind one async interface |
 | `neuroroute/confidence` | Scores answers 0..1 (self-consistency, verifier model, hard checks) |
 | `neuroroute/escalation` | Tier ladder, per-query cost/latency budgets, `cheap` / `balanced` / `best` modes |
-| `neuroroute/telemetry` | Price table (`prices.yaml`), cost calculation, per-node event logging |
 | `neuroroute/cache` | Semantic response cache checked before routing |
-| `neuroroute/api` | FastAPI app (`/health`, routing and OpenAI-compatible endpoints) |
+| `neuroroute/telemetry` | Price table (`prices.yaml`), per-node events, feedback labels |
+| `neuroroute/api` | FastAPI app: routing, OpenAI-compatible endpoints, telemetry, feedback |
+| `neuroroute/mcp_server.py` | Optional MCP server exposing `route_query` |
 | `benchmark/` | Datasets, fixed-pipeline baselines, evaluation runner, reports |
-| `dashboard/` | Streamlit app for live routing and benchmark comparisons |
+| `dashboard/` | Streamlit app for live routing, benchmark comparison and telemetry |
+| `scripts/` | Router retraining from feedback; demo cache seed |
 
-### Model adapters
+### How a query is routed
 
-All model calls go through `neuroroute/executor/adapters/`. Every adapter is
-async and shares the same behaviour from `LLMAdapter`:
+1. Attachments (images, audio, PDFs) are turned into text first.
+2. The analyzer profiles the query locally (no model call).
+3. The semantic cache is checked, then the learned router suggests a start tier.
+4. The planner builds the attempt graph: retrieval and calculator nodes when the
+   profile needs them, two samples from the tier's model and a verifier.
+5. Confidence combines sample agreement, answer format, the verifier's grade and
+   hard checks (code run against the query's asserts, arithmetic re-evaluated).
+6. Below the mode's threshold the ladder escalates one tier, passing the previous
+   answer along, until it is confident, reaches the top tier or hits a budget cap.
 
-- a per-call timeout (`ADAPTER_TIMEOUT_S`)
-- retry with exponential backoff and jitter for transient failures (timeouts,
-  429, 5xx, connection errors); invalid requests are not retried
-- token usage from the provider, or a local tiktoken estimate when the provider
-  does not return it
+Every node's model, tokens, cost, latency and confidence is recorded in Postgres.
 
-Providers: OpenAI (always on), plus Gemini, Groq and Ollama, which are enabled
-only when their key or URL is set.
+### Semantic cache
 
-### Cost tracking
+The cache sits in front of routing; only the API uses it, never the benchmark.
 
-Prices live in `neuroroute/telemetry/prices.yaml` (USD per 1M tokens) and are
-never hard-coded. A model missing from the table is priced at 0 and flagged
-`priced: false`, so execution never fails on a missing price.
+- **Exact repeats** (same mode, same text ignoring case and spacing) hit with no
+  model or embedding call and cost $0.
+- **Paraphrases** hit when their embedding similarity is at least
+  `CACHE_SIMILARITY_THRESHOLD` (0.95) and both queries contain the same numbers in the
+  same order, so "17% of 240" never answers "18% of 240".
+- **What is stored:** only confident answers. Queries that need web search
+  (time-sensitive) or carry attachments are never cached. Entries are kept per mode,
+  expire after `CACHE_TTL_S`, and the oldest are dropped past `CACHE_MAX_ENTRIES`.
+- **Telemetry:** a hit is recorded as a single `cache` node with `cache_hit: true`
+  and the original query id in `cached_from`.
+- **Turning it off:** send `use_cache: false` on `/route`, or
+  `Cache-Control: no-cache` on the OpenAI endpoint.
+- **Wrong answers:** marking an answer wrong through `/feedback` removes it from
+  the cache.
+- **Failures:** if Redis or the embedding call fails, the query is routed normally.
 
 ## Setup
 
-Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/), Docker.
+Requirements: Docker, plus Python 3.11+ and [uv](https://docs.astral.sh/uv/) for
+local development and the benchmark.
 
 ```bash
-cp .env.example .env          # then fill in OPENAI_API_KEY and the MODEL_* lines
-uv sync                       # install dependencies
-uv run pytest -q              # run the tests (no network calls)
-```
-
-Run everything with Docker:
-
-```bash
+git clone <repo> neuroroute && cd neuroroute
+cp .env.example .env     # set OPENAI_API_KEY and the MODEL_* lines, e.g.
+                         # MODEL_TIER1=openai:gpt-5-nano  MODEL_TIER2=openai:gpt-5-mini
+                         # MODEL_TIER3=openai:gpt-5.5     MODEL_VERIFIER=openai:gpt-5-mini
+                         # MODEL_VISION=openai:gpt-5-mini EMBEDDING_MODEL=openai:text-embedding-3-small
 docker compose up -d --build
 curl http://localhost:8000/health
-open http://localhost:8501     # dashboard
+open http://localhost:8501          # dashboard
 ```
 
-Or run only the API locally:
+If a port is taken locally, set `API_PORT`, `DASHBOARD_PORT`, `REDIS_PORT`,
+`POSTGRES_PORT` or `QDRANT_PORT` (for example `REDIS_PORT=6380 docker compose up -d`).
+
+Optional steps:
+
+```bash
+uv sync
+# Documentation corpus for retrieval (FastAPI docs) and the benchmark dataset
+uv run python -m benchmark.datasets.build
+uv run python -m neuroroute.executor.rag ingest benchmark/corpus/fastapi
+# Learned router (needs a benchmark results file); routing uses policy rules without it
+uv run python -m neuroroute.analyzer.learned train --results benchmark/results/<run>.json
+# MCP server on http://localhost:8765/mcp
+docker compose --profile mcp up -d mcp
+```
+
+Run the API without Docker (Redis, Postgres and Qdrant are optional; without them
+the cache is skipped, telemetry stays in memory and retrieval is skipped):
 
 ```bash
 uv run uvicorn neuroroute.api.main:app --reload
+uv run streamlit run dashboard/app.py
 ```
+
+## Demo
+
+1. Start the stack: `docker compose up -d --build`, then open http://localhost:8501.
+2. Preload the recorded demo run into the cache, so the demo queries answer
+   even if the model APIs are rate-limited or offline:
+   `docker compose exec api python scripts/demo_seed.py load`.
+3. **Live tab**:
+   - Pick a demo query from the list and route it in `balanced` mode. It is
+     served from the cache: cost $0 and a single `cache` node.
+   - Untick **Use cache** and route it again to watch the real path. The tier 1
+     samples, verifier and confidence appear in the graph and the node table.
+   - Try "Prove that there are infinitely many prime numbers." in `best` mode to
+     see a higher start tier.
+   - Upload an image or a PDF with a question.
+4. Click **Wrong** under an answer. The label is stored and the cached answer is
+   removed, so the next request is routed again.
+5. **Benchmark tab**: the headline cards against `fixed_large`, cost vs accuracy
+   with the Pareto front, latency, escalation rate and accuracy per category.
+6. **Telemetry tab**: the queries just sent, their node events and the estimated
+   saving against always using the tier 3 model.
+7. Use NeuroRoute from any OpenAI client:
+
+   ```python
+   from openai import OpenAI
+
+   client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
+   reply = client.chat.completions.create(
+       model="neuroroute-cheap",
+       messages=[{"role": "user", "content": "What is the capital of Australia?"}],
+   )
+   print(reply.choices[0].message.content, reply.model_extra["neuroroute"]["cost_usd"])
+   ```
+
+To record a fresh demo run against the running stack (about $0.02):
+`uv run python scripts/demo_seed.py record`, then `load` again.
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Liveness, version, configured model per tier, enabled providers |
+| `POST` | `/route` | `{query, mode, use_cache}` -> answer, path, per-node cost/latency/confidence, escalations, `cache_hit` |
+| `POST` | `/route/upload` | Multipart form: `query`, `mode`, `files` (image, audio or PDF); never cached |
+| `POST` | `/v1/chat/completions` | OpenAI-compatible chat completions (non-streaming and streaming) |
+| `GET` | `/v1/models` | `neuroroute`, `neuroroute-cheap`, `neuroroute-balanced`, `neuroroute-best` |
+| `POST` | `/feedback` | `{query_id, correct, comment?}`; a wrong answer is evicted from the cache |
+| `GET` | `/feedback?limit=100` | Latest label per query, with its text, mode, path and answering tier |
+| `GET` | `/telemetry/recent?limit=50` | Most recent routed queries with their node events |
+
+**OpenAI compatibility.** `model` picks the mode. `neuroroute` and any other name
+mean `balanced`, so clients with a hard-coded model name keep working. With
+several messages, the last user message is routed with the earlier turns attached
+as context. Images are accepted as `data:` URLs. Sampling options (`temperature`,
+`max_tokens`, ...) are ignored because the router chooses the models. Tool calling
+and `n > 1` return 400. Streaming sends the finished answer as server-sent events,
+because confidence is only known once the answer is complete. Each response carries
+a `neuroroute` field with the query id, cost, confidence, escalations and path.
+
+**MCP.** `python -m neuroroute.mcp_server` (or the `mcp` compose profile) serves
+`route_query(query, mode)` over streamable HTTP at `/mcp`. It calls the API, so it
+needs no model keys.
+
+**Feedback and retraining.** Labels from `/feedback` (or the dashboard's
+Correct/Wrong buttons) feed `scripts/retrain_router.py`:
+
+```bash
+uv run python scripts/retrain_router.py            # newest results file + feedback from the API
+```
+
+Feedback becomes training labels as follows:
+- Correct at tier k: label k.
+- Wrong at tier k: label k+1. Wrong at tier 3: label 1, the benchmark's
+  convention for queries no tier solves.
+- Feedback only joins the training split. The new model replaces
+  `ROUTER_MODEL_PATH` only if its held-out accuracy is at least the current
+  model's, unless you pass `--force`.
+
+Restart the API afterwards so it loads the new model.
 
 ## Configuration
 
@@ -92,69 +247,59 @@ Only `OPENAI_API_KEY` is required for the gateway to start. Model settings have
 no built-in defaults and use the form `provider:model-id`. Providers are
 `openai`, `gemini`, `groq` and `ollama`; a value with no prefix means `openai`.
 
-| Variable | Required | Purpose |
+| Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` | yes | OpenAI access for all default tiers |
-| `MODEL_TIER1` | for routing | Cheapest model, tried first |
-| `MODEL_TIER2` | for routing | Mid-size model |
-| `MODEL_TIER3` | for routing | Flagship model for the hardest queries |
-| `MODEL_VERIFIER` | for routing | Small model that grades answers |
-| `MODEL_VISION` | for images | Vision-capable model |
-| `EMBEDDING_MODEL` | for RAG/cache | Embedding model |
-| `GROQ_API_KEY` | no | Enables `groq:` models |
-| `GEMINI_API_KEY` | no | Enables `gemini:` models |
-| `OLLAMA_URL` | no | Enables `ollama:` models (e.g. `http://host.docker.internal:11434`) |
-| `TAVILY_API_KEY` | no | Enables the web search tool |
-| `QDRANT_URL` | no | Vector store (default `http://localhost:6333`) |
-| `REDIS_URL` | no | Cache and rate limiting (default `redis://localhost:6379/0`) |
-| `DATABASE_URL` | no | Telemetry store (default local Postgres) |
-| `MAX_COST_PER_QUERY_USD` | no | Hard spend cap per query (default `0.05`) |
-| `MAX_LATENCY_MS` | no | Hard latency cap per query (default `30000`) |
-| `ADAPTER_TIMEOUT_S` | no | Per-call timeout (default `60`) |
-| `ADAPTER_MAX_ATTEMPTS` | no | Attempts per call including the first (default `3`) |
-| `NEUROROUTE_API_URL` | no | API address used by the dashboard (default `http://localhost:8000`) |
-| `DASHBOARD_PORT` | no | Host port for the dashboard in docker compose (default `8501`) |
+| `OPENAI_API_KEY` | required | OpenAI access for all default tiers |
+| `MODEL_TIER1` / `MODEL_TIER2` / `MODEL_TIER3` | none | Cheapest, mid-size and flagship model |
+| `MODEL_VERIFIER` | none | Small model that grades answers |
+| `MODEL_VISION` | none | Vision-capable model for images |
+| `EMBEDDING_MODEL` | none | Embeddings for RAG, the cache and the learned router |
+| `GROQ_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_URL` | unset | Enable `groq:`, `gemini:`, `ollama:` models |
+| `TAVILY_API_KEY` | unset | Enables the web search tool |
+| `QDRANT_URL` | `http://localhost:6333` | Vector store for retrieval |
+| `REDIS_URL` | `redis://localhost:6379/0` | Semantic cache |
+| `DATABASE_URL` | local Postgres | Telemetry and feedback store |
+| `MAX_COST_PER_QUERY_USD` | `0.05` | Hard spend cap per query |
+| `MAX_LATENCY_MS` | `30000` | Hard latency cap per query |
+| `ADAPTER_TIMEOUT_S` / `ADAPTER_MAX_ATTEMPTS` | `60` / `3` | Per-call timeout and attempts |
+| `RAG_ENABLED` / `QDRANT_COLLECTION` / `RAG_TOP_K` | `true` / `neuroroute_docs` / `4` | Retrieval |
+| `WHISPER_MODEL` / `MAX_UPLOAD_MB` | `base` / `10` | Audio transcription and upload limit |
+| `ROUTER_MODEL_PATH` | `models/router.pkl` | Learned router model |
+| `POLICIES_PATH` | bundled | Custom routing policy YAML |
+| `CACHE_ENABLED` | `true` | Response cache on or off |
+| `CACHE_SIMILARITY_THRESHOLD` | `0.95` | Similarity needed for a paraphrase hit |
+| `CACHE_TTL_S` | `604800` | How long cached answers are kept (7 days) |
+| `CACHE_MAX_ENTRIES` | `2000` | Most entries kept per mode |
+| `NEUROROUTE_API_URL` | `http://localhost:8000` | API address for the dashboard, MCP server and scripts |
+| `API_PORT`, `DASHBOARD_PORT`, `MCP_PORT`, `QDRANT_PORT`, `REDIS_PORT`, `POSTGRES_PORT` | `8000`, `8501`, `8765`, `6333`, `6379`, `5432` | Host ports in docker compose |
 
 Empty values are treated as unset. API keys are stored as secrets and never
 appear in logs, `repr()` output or API responses.
 
-## API
+### Model adapters and cost tracking
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Liveness, version, configured model per tier, enabled providers |
-| `POST` | `/route` | `{query, mode}` -> answer, path, per-node cost/latency/confidence, escalations |
-| `POST` | `/route/upload` | Multipart form: `query`, `mode`, `files` (image, audio or PDF) |
-| `GET` | `/telemetry/recent?limit=50` | Most recent routed queries with their node events |
+All model calls go through `neuroroute/executor/adapters/`. Every adapter is async
+and shares a per-call timeout, retry with exponential backoff and jitter for
+transient failures, and token usage from the provider (or a local tiktoken estimate).
+Prices live in `neuroroute/telemetry/prices.yaml` (USD per 1M tokens). A model
+missing from the table is priced at 0 and flagged, so execution never fails on a
+missing price.
 
-Attachments are turned into text before routing: images are described by
-`MODEL_VISION`, audio is transcribed locally with faster-whisper and PDFs have
-their text layer extracted locally (scanned PDFs without text are skipped with a note).
-
-## Dashboard
-
-A Streamlit app in `dashboard/` that talks to the API over HTTP; it needs no API keys.
+## Benchmark
 
 ```bash
-docker compose up -d dashboard           # http://localhost:8501
-# or, with the API already running locally:
-uv run streamlit run dashboard/app.py
+uv run python -m benchmark.datasets.build          # dataset + docs corpus
+uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best
 ```
 
-- **Live**: send a query (with optional attachments) in `cheap`, `balanced` or
-  `best` mode and see the answer, the execution graph that ran (escalations are
-  dashed orange edges) and the cost, latency and confidence of every node.
-- **Benchmark**: the newest `benchmark/results/*.json`: headline cards against
-  `fixed_large`, cost vs accuracy with the Pareto front, p50/p95 latency,
-  escalation rate and accuracy per category, for all items or the held-out split.
-- **Telemetry**: recent routed queries and an estimate of the cost saved against
-  always using the tier 3 model (each query's first answer sample re-priced at
-  tier 3 rates).
+Responses are cached in `benchmark/cache/`, so a re-run only pays for new answers.
+Results are written to `benchmark/results/<timestamp>.json`, with a markdown report
+and plots next to it.
 
 ## Development
 
 ```bash
-uv run pytest -q
+uv run pytest -q          # no network calls; adapters are faked
 uv run ruff check . --fix
 uv run ruff format .
 ```

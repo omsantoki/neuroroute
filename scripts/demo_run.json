@@ -1,0 +1,1998 @@
+{
+  "recorded_at": "2026-12-03T14:19:53+00:00",
+  "runs": [
+    {
+      "query": "Hi! What can you help me with?",
+      "mode": "balanced",
+      "result": {
+        "query_id": "bad144e6be104a5f992c38990276e597",
+        "answer": "Hi \u2014 lots. I can help with:\n\n- Writing: emails, resumes, cover letters, essays, stories, social posts, summaries, and editing.\n- Brainstorming: ideas for projects, names, marketing, gifts, plans.\n- Learning & explanations: walk-throughs of concepts (math, science, history, languages), step-by-step problem solving.\n- Coding: help design, debug, explain code, and write examples in many languages.\n- Planning & productivity: schedules, checklists, project plans, meeting agendas.\n- Research & synthesis: summaries of topics, pros/cons, comparisons (note: I can\u2019t browse the web in real time unless you enable browsing).\n- Data work: help with spreadsheets formulas, SQL queries, and data analysis approaches.\n- Math & calculations: solve and explain problems up to advanced levels.\n- Creative work: outlines, scenes, poetry, and prompts for art or AI generators.\n- Conversational practice: language practice, interview prep, roleplays.\n\nLimits: my knowledge cuts off at 2024-06, I can\u2019t provide legally binding/legal-advice or definitive medical diagnoses, and I don\u2019t execute code or access private files unless you paste content here. I also don\u2019t retain personal data between chats.\n\nWhat would you like help with right now?",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 1,
+          "modality": [
+            "text"
+          ],
+          "task_type": "chat",
+          "needs_retrieval": false,
+          "needs_tools": [],
+          "features": {
+            "char_len": 30,
+            "word_count": 7,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [],
+              "code": [],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": [
+                "hi"
+              ]
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 0,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 1,
+            "question_type": "open",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify",
+          "t2_s1",
+          "t2_s2",
+          "t2_check",
+          "t2_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "t1_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Hi! I can help with explainers, summaries, writing (emails, essays, fiction), brainstorming ideas, coding help, math problems, planning and organizing, researching, and quick answers to questions. Tell me what you\u2019re working on or curious about.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 32,
+            "tokens_out": 60,
+            "cost_usd": 2.5600000000000002e-05,
+            "latency_ms": 1703.8327089999825,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Hi! I can help with a lot of things, like:\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, resumes)\n- Brainstorming ideas and planning projects\n- Coding help and debugging\n- Math problems and step-by-step solutions\n- Translations and summaries\n- Research help and fact-checking\n- Learning strategies and study tips\n\nWhat would you like to start with?",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 32,
+            "tokens_out": 160,
+            "cost_usd": 6.56e-05,
+            "latency_ms": 2780.50512599998,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Hi! I can help with explainers, summaries, writing (emails, essays, fiction), brainstorming ideas, coding help, math problems, planning and organizing, researching, and quick answers to questions. Tell me what you\u2019re working on or curious about.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.7175813227044291,
+              "agreement_rule": "similarity",
+              "similarity": 0.8011534629465502,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 139,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.7175813227044291,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 139,
+            "tokens_out": 0,
+            "cost_usd": 2.78e-06,
+            "latency_ms": 738.2659170000352,
+            "confidence": 0.7982723733603065,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Hi! I can help with explainers, summaries, writing (emails, essays, fiction), brainstorming ideas, coding help, math problems, planning and organizing, researching, and quick answers to questions. Tell me what you\u2019re working on or curious about.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.7175813227044291,
+              "agreement_rule": "similarity",
+              "similarity": 0.8011534629465502,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 139,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.7175813227044291,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [],
+                "verifier": 0.9
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "Accurately lists common capabilities and invites engagement, though it could mention limitations (e.g., no legal/medical advice) for completeness."
+            },
+            "tokens_in": 141,
+            "tokens_out": 50,
+            "cost_usd": 0.00013525,
+            "latency_ms": 2562.393417999999,
+            "confidence": 0.8736261708711905,
+            "error": null
+          },
+          {
+            "node_id": "t2_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "Hi \u2014 lots. I can help with:\n\n- Writing: emails, resumes, cover letters, essays, stories, social posts, summaries, and editing.\n- Brainstorming: ideas for projects, names, marketing, gifts, plans.\n- Learning & explanations: walk-throughs of concepts (math, science, history, languages), step-by-step problem solving.\n- Coding: help design, debug, explain code, and write examples in many languages.\n- Planning & productivity: schedules, checklists, project plans, meeting agendas.\n- Research & synthesis: summaries of topics, pros/cons, comparisons (note: I can\u2019t browse the web in real time unless you enable browsing).\n- Data work: help with spreadsheets formulas, SQL queries, and data analysis approaches.\n- Math & calculations: solve and explain problems up to advanced levels.\n- Creative work: outlines, scenes, poetry, and prompts for art or AI generators.\n- Conversational practice: language practice, interview prep, roleplays.\n\nLimits: my knowledge cuts off at 2024-06, I can\u2019t provide legally binding/legal-advice or definitive medical diagnoses, and I don\u2019t execute code or access private files unless you paste content here. I also don\u2019t retain personal data between chats.\n\nWhat would you like help with right now?",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 139,
+            "tokens_out": 272,
+            "cost_usd": 0.00057875,
+            "latency_ms": 4607.0045020000525,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "I can help with lots of tasks. Quick highlights:\n\n- Writing & editing: emails, essays, reports, resumes, cover letters, social posts, stories, scripts; rewrite for tone, length, or clarity.\n- Brainstorming & planning: ideas for projects, names, campaigns, trip itineraries, study plans, meeting agendas, timelines.\n- Coding & tech help: write code, explain concepts, debug, review, and provide examples in many languages.\n- Learning & tutoring: explain concepts, work through problems (math, science, history, languages), give practice questions and step-by-step solutions.\n- Research & summaries: summarize articles or papers, compare options, extract key points, pros/cons.\n- Data & analysis help: guidance on data cleaning, Excel/Sheets formulas, SQL, basic statistics and visualization advice.\n- Translations & language: translate text, improve phrasing, explain grammar.\n- Creative work: poems, fiction, character or worldbuilding, prompts for image generation.\n- Productivity & organization: to-do lists, prioritization, templates, meeting notes, checklists.\n\nLimitations: I don\u2019t provide certified legal, medical, or financial advice; I can\u2019t access real-time data or browse the web now; I can\u2019t help with illegal or unsafe activities; I don\u2019t see your files unless you paste content here.\n\nTell me what you want to do and I\u2019ll jump in \u2014 or give an example (e.g., \u201cHelp me write a 200-word cover letter for a product manager role\u201d).",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 139,
+            "tokens_out": 383,
+            "cost_usd": 0.00080075,
+            "latency_ms": 5857.416751999949,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Hi \u2014 lots. I can help with:\n\n- Writing: emails, resumes, cover letters, essays, stories, social posts, summaries, and editing.\n- Brainstorming: ideas for projects, names, marketing, gifts, plans.\n- Learning & explanations: walk-throughs of concepts (math, science, history, languages), step-by-step problem solving.\n- Coding: help design, debug, explain code, and write examples in many languages.\n- Planning & productivity: schedules, checklists, project plans, meeting agendas.\n- Research & synthesis: summaries of topics, pros/cons, comparisons (note: I can\u2019t browse the web in real time unless you enable browsing).\n- Data work: help with spreadsheets formulas, SQL queries, and data analysis approaches.\n- Math & calculations: solve and explain problems up to advanced levels.\n- Creative work: outlines, scenes, poetry, and prompts for art or AI generators.\n- Conversational practice: language practice, interview prep, roleplays.\n\nLimits: my knowledge cuts off at 2024-06, I can\u2019t provide legally binding/legal-advice or definitive medical diagnoses, and I don\u2019t execute code or access private files unless you paste content here. I also don\u2019t retain personal data between chats.\n\nWhat would you like help with right now?",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.9038279162619457,
+              "agreement_rule": "similarity",
+              "similarity": 0.866339770691681,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 576,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.9038279162619457,
+                "prior": 0.65,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t2_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 576,
+            "tokens_out": 0,
+            "cost_usd": 1.152e-05,
+            "latency_ms": 435.44620900001973,
+            "confidence": 0.9313056544728184,
+            "error": null
+          },
+          {
+            "node_id": "t2_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Hi \u2014 lots. I can help with:\n\n- Writing: emails, resumes, cover letters, essays, stories, social posts, summaries, and editing.\n- Brainstorming: ideas for projects, names, marketing, gifts, plans.\n- Learning & explanations: walk-throughs of concepts (math, science, history, languages), step-by-step problem solving.\n- Coding: help design, debug, explain code, and write examples in many languages.\n- Planning & productivity: schedules, checklists, project plans, meeting agendas.\n- Research & synthesis: summaries of topics, pros/cons, comparisons (note: I can\u2019t browse the web in real time unless you enable browsing).\n- Data work: help with spreadsheets formulas, SQL queries, and data analysis approaches.\n- Math & calculations: solve and explain problems up to advanced levels.\n- Creative work: outlines, scenes, poetry, and prompts for art or AI generators.\n- Conversational practice: language practice, interview prep, roleplays.\n\nLimits: my knowledge cuts off at 2024-06, I can\u2019t provide legally binding/legal-advice or definitive medical diagnoses, and I don\u2019t execute code or access private files unless you paste content here. I also don\u2019t retain personal data between chats.\n\nWhat would you like help with right now?",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.9038279162619457,
+              "agreement_rule": "similarity",
+              "similarity": 0.866339770691681,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 576,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.9038279162619457,
+                "prior": 0.65,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [],
+                "verifier": 0.95
+              },
+              "chosen_node": "t2_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "The answer accurately and comprehensively lists typical assistant capabilities and limitations with only minor omissions, so it's very likely correct and complete."
+            },
+            "tokens_in": 353,
+            "tokens_out": 111,
+            "cost_usd": 0.00031025,
+            "latency_ms": 2804.667791999975,
+            "confidence": 0.9451533178262861,
+            "error": null
+          }
+        ],
+        "confidence": 0.9451533178262861,
+        "escalations": 1,
+        "total_cost_usd": 0.0019305000000000001,
+        "total_latency_ms": 15182.188964999967,
+        "attempts": [
+          {
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "chat",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "Hi! I can help with explainers, summaries, writing (emails, essays, fiction), brainstorming ideas, coding help, math problems, planning and organizing, researching, and quick answers to questions. Tell me what you\u2019re working on or curious about.",
+            "confidence": 0.8736261708711905,
+            "cost_usd": 0.00022923,
+            "latency_ms": 6081.925420000005,
+            "error": null
+          },
+          {
+            "tier": 2,
+            "model": "openai:gpt-5-mini",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t2_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t2_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t2_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 2,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "chat",
+                    "prior": 0.65
+                  },
+                  "depends_on": [
+                    "t2_s1",
+                    "t2_s2"
+                  ]
+                },
+                {
+                  "id": "t2_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t2_check"
+                  ]
+                }
+              ],
+              "output_node": "t2_verify"
+            },
+            "node_ids": [
+              "t2_s1",
+              "t2_s2",
+              "t2_check",
+              "t2_verify"
+            ],
+            "answer": "Hi \u2014 lots. I can help with:\n\n- Writing: emails, resumes, cover letters, essays, stories, social posts, summaries, and editing.\n- Brainstorming: ideas for projects, names, marketing, gifts, plans.\n- Learning & explanations: walk-throughs of concepts (math, science, history, languages), step-by-step problem solving.\n- Coding: help design, debug, explain code, and write examples in many languages.\n- Planning & productivity: schedules, checklists, project plans, meeting agendas.\n- Research & synthesis: summaries of topics, pros/cons, comparisons (note: I can\u2019t browse the web in real time unless you enable browsing).\n- Data work: help with spreadsheets formulas, SQL queries, and data analysis approaches.\n- Math & calculations: solve and explain problems up to advanced levels.\n- Creative work: outlines, scenes, poetry, and prompts for art or AI generators.\n- Conversational practice: language practice, interview prep, roleplays.\n\nLimits: my knowledge cuts off at 2024-06, I can\u2019t provide legally binding/legal-advice or definitive medical diagnoses, and I don\u2019t execute code or access private files unless you paste content here. I also don\u2019t retain personal data between chats.\n\nWhat would you like help with right now?",
+            "confidence": 0.9451533178262861,
+            "cost_usd": 0.0017012700000000002,
+            "latency_ms": 9098.192753000036,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "What is the capital of Australia?",
+      "mode": "balanced",
+      "result": {
+        "query_id": "664f836ce6ea40d78b485197d438a659",
+        "answer": "Canberra. It is the capital and seat of government of Australia, located in the Australian Capital Territory.",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 1,
+          "modality": [
+            "text"
+          ],
+          "task_type": "factual",
+          "needs_retrieval": false,
+          "needs_tools": [],
+          "features": {
+            "char_len": 33,
+            "word_count": 6,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [],
+              "code": [],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 0,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 1,
+            "question_type": "wh",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "t1_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Canberra. It is the capital and seat of government of Australia, located in the Australian Capital Territory.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 41,
+            "tokens_out": 222,
+            "cost_usd": 9.085000000000001e-05,
+            "latency_ms": 1745.0743750000015,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Canberra. It is the capital and seat of government of Australia.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 41,
+            "tokens_out": 23,
+            "cost_usd": 1.1250000000000002e-05,
+            "latency_ms": 1124.3803340000227,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Canberra. It is the capital and seat of government of Australia, located in the Australian Capital Territory.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "match",
+              "similarity": 0.9441786601219343,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 35,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 35,
+            "tokens_out": 0,
+            "cost_usd": 7.000000000000001e-07,
+            "latency_ms": 339.8692500000493,
+            "confidence": 1.0,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Canberra. It is the capital and seat of government of Australia, located in the Australian Capital Territory.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "match",
+              "similarity": 0.9441786601219343,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 35,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [],
+                "verifier": 1.0
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "Correctly names Canberra and accurately states its role and location in the Australian Capital Territory."
+            },
+            "tokens_in": 109,
+            "tokens_out": 39,
+            "cost_usd": 0.00010525,
+            "latency_ms": 2205.304376000015,
+            "confidence": 1.0,
+            "error": null
+          }
+        ],
+        "confidence": 1.0,
+        "escalations": 0,
+        "total_cost_usd": 0.00020805000000000002,
+        "total_latency_ms": 4291.4846689999995,
+        "attempts": [
+          {
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Answer the factual question directly. Lead with the answer in a short sentence, then add at most two sentences of context.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Answer the factual question directly. Lead with the answer in a short sentence, then add at most two sentences of context.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "factual",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "Canberra. It is the capital and seat of government of Australia, located in the Australian Capital Territory.",
+            "confidence": 1.0,
+            "cost_usd": 0.00020805000000000002,
+            "latency_ms": 4290.7830440000225,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "What is 15% of 240?",
+      "mode": "balanced",
+      "result": {
+        "query_id": "88bc7cd4a80e49bf88d7536bcf81755d",
+        "answer": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 2,
+          "modality": [
+            "text"
+          ],
+          "task_type": "math",
+          "needs_retrieval": false,
+          "needs_tools": [
+            "calculator"
+          ],
+          "features": {
+            "char_len": 19,
+            "word_count": 5,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [
+                "%"
+              ],
+              "code": [],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 5,
+            "math_symbols": 1,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 1,
+            "question_type": "wh",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "calculator",
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "calculator",
+            "kind": "tool",
+            "model": null,
+            "output": "Calculator: 15% of 240 = 36",
+            "data": {
+              "tool": "calculator",
+              "expression": "15% of 240",
+              "value": "36",
+              "numeric": 36.0,
+              "context_label": "Exact calculation"
+            },
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.41587499998740896,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 62,
+            "tokens_out": 99,
+            "cost_usd": 4.27e-05,
+            "latency_ms": 1652.0222089999947,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Brief working: 0.15 \u00d7 240 = 36\n\nFinal answer: 36",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 62,
+            "tokens_out": 92,
+            "cost_usd": 3.990000000000001e-05,
+            "latency_ms": 1347.3165430000336,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.8796389996328512,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 45,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "math",
+                    "status": "pass",
+                    "detail": "final answer matches calculator",
+                    "blocking": true
+                  }
+                ]
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "Calculator: 15% of 240 = 36"
+            },
+            "tokens_in": 45,
+            "tokens_out": 0,
+            "cost_usd": 9.000000000000001e-07,
+            "latency_ms": 409.1342090000012,
+            "confidence": 1.0,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.8796389996328512,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 45,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "math",
+                    "status": "pass",
+                    "detail": "final answer matches calculator",
+                    "blocking": true
+                  }
+                ],
+                "verifier": 1.0
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "Calculator: 15% of 240 = 36",
+              "verifier_reason": "Calculation is correct: 0.15 \u00d7 240 = 36, matching the provided context."
+            },
+            "tokens_in": 131,
+            "tokens_out": 40,
+            "cost_usd": 0.00011275,
+            "latency_ms": 1962.5292100000138,
+            "confidence": 1.0,
+            "error": null
+          }
+        ],
+        "confidence": 1.0,
+        "escalations": 0,
+        "total_cost_usd": 0.00019625,
+        "total_latency_ms": 4025.970211000015,
+        "attempts": [
+          {
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "calculator",
+                  "kind": "tool",
+                  "model": null,
+                  "tier": null,
+                  "params": {
+                    "tool": "calculator"
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "math",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "calculator",
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "calculator",
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "confidence": 1.0,
+            "cost_usd": 0.00019625,
+            "latency_ms": 4024.906251999994,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "A train travels 300 km in 2.5 hours and then 180 km in 1.5 hours. What is its average speed for the whole trip?",
+      "mode": "balanced",
+      "result": {
+        "query_id": "35846768a1ac484bbe8a3414a5975051",
+        "answer": "Total distance = 300 km + 180 km = 480 km.\nTotal time = 2.5 h + 1.5 h = 4.0 h.\nAverage speed = total distance / total time = 480 km / 4 h = 120 km/h.\n\nFinal answer: 120 km/h",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 3,
+          "modality": [
+            "text"
+          ],
+          "task_type": "math",
+          "needs_retrieval": false,
+          "needs_tools": [
+            "calculator"
+          ],
+          "features": {
+            "char_len": 111,
+            "word_count": 26,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [
+                "average"
+              ],
+              "code": [],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 10,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 1,
+            "question_type": "open",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "calculator",
+          "t2_s1",
+          "t2_s2",
+          "t2_check",
+          "t2_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "calculator",
+            "kind": "tool",
+            "model": null,
+            "output": "",
+            "data": {
+              "tool": "calculator",
+              "expression": null,
+              "value": null,
+              "numeric": null,
+              "context_label": "Exact calculation"
+            },
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 2.4645409999948242,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "Total distance = 300 km + 180 km = 480 km.\nTotal time = 2.5 h + 1.5 h = 4.0 h.\nAverage speed = total distance / total time = 480 km / 4 h = 120 km/h.\n\nFinal answer: 120 km/h",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 69,
+            "tokens_out": 138,
+            "cost_usd": 0.00029325,
+            "latency_ms": 2516.8435009999826,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "Total distance = 300 + 180 = 480 km.\nTotal time = 2.5 + 1.5 = 4.0 hours.\nAverage speed = total distance / total time = 480 / 4 = 120 km/h.\n\nFinal answer: 120 km/h",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 69,
+            "tokens_out": 132,
+            "cost_usd": 0.00028125,
+            "latency_ms": 2571.8734179999956,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Total distance = 300 km + 180 km = 480 km.\nTotal time = 2.5 h + 1.5 h = 4.0 h.\nAverage speed = total distance / total time = 480 km / 4 h = 120 km/h.\n\nFinal answer: 120 km/h",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.9807562876066513,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 124,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.65,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t2_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 124,
+            "tokens_out": 0,
+            "cost_usd": 2.48e-06,
+            "latency_ms": 342.2817919999943,
+            "confidence": 1.0,
+            "error": null
+          },
+          {
+            "node_id": "t2_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Total distance = 300 km + 180 km = 480 km.\nTotal time = 2.5 h + 1.5 h = 4.0 h.\nAverage speed = total distance / total time = 480 km / 4 h = 120 km/h.\n\nFinal answer: 120 km/h",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.9807562876066513,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 124,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.65,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [],
+                "verifier": 1.0
+              },
+              "chosen_node": "t2_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "Calculations are correct: total distance 480 km, total time 4 h, average speed 480/4 = 120 km/h."
+            },
+            "tokens_in": 180,
+            "tokens_out": 49,
+            "cost_usd": 0.000143,
+            "latency_ms": 1939.0697089999662,
+            "confidence": 1.0,
+            "error": null
+          }
+        ],
+        "confidence": 1.0,
+        "escalations": 0,
+        "total_cost_usd": 0.00071998,
+        "total_latency_ms": 4857.907376999947,
+        "attempts": [
+          {
+            "tier": 2,
+            "model": "openai:gpt-5-mini",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "calculator",
+                  "kind": "tool",
+                  "model": null,
+                  "tier": null,
+                  "params": {
+                    "tool": "calculator"
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t2_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t2_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t2_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 2,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "math",
+                    "prior": 0.65
+                  },
+                  "depends_on": [
+                    "calculator",
+                    "t2_s1",
+                    "t2_s2"
+                  ]
+                },
+                {
+                  "id": "t2_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t2_check"
+                  ]
+                }
+              ],
+              "output_node": "t2_verify"
+            },
+            "node_ids": [
+              "calculator",
+              "t2_s1",
+              "t2_s2",
+              "t2_check",
+              "t2_verify"
+            ],
+            "answer": "Total distance = 300 km + 180 km = 480 km.\nTotal time = 2.5 h + 1.5 h = 4.0 h.\nAverage speed = total distance / total time = 480 km / 4 h = 120 km/h.\n\nFinal answer: 120 km/h",
+            "confidence": 1.0,
+            "cost_usd": 0.00071998,
+            "latency_ms": 4856.585127000017,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "Write a Python function is_palindrome(s) that ignores case and spaces.",
+      "mode": "balanced",
+      "result": {
+        "query_id": "9a2a12d1a02b47dab8ad37ff8caed730",
+        "answer": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    # Normalize: lowercase and remove all whitespace characters\n    cleaned = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n# Example usage\nif __name__ == \"__main__\":\n    examples = [\n        \"A man a plan a canal Panama\",\n        \"racecar\",\n        \"Hello World\",\n        \"Step on no pets\"\n    ]\n    for t in examples:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters using ch.isspace().\n- It then checks if the cleaned string is equal to its reverse.\n- This satisfies ignoring case and spaces as requested.",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 2,
+          "modality": [
+            "text"
+          ],
+          "task_type": "code",
+          "needs_retrieval": false,
+          "needs_tools": [],
+          "features": {
+            "char_len": 70,
+            "word_count": 11,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [],
+              "code": [
+                "function",
+                "python"
+              ],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 1,
+            "digit_count": 0,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 0,
+            "question_type": "imperative",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "t1_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    # Normalize: lowercase and remove all whitespace characters\n    cleaned = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n# Example usage\nif __name__ == \"__main__\":\n    examples = [\n        \"A man a plan a canal Panama\",\n        \"racecar\",\n        \"Hello World\",\n        \"Step on no pets\"\n    ]\n    for t in examples:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters using ch.isspace().\n- It then checks if the cleaned string is equal to its reverse.\n- This satisfies ignoring case and spaces as requested.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 47,
+            "tokens_out": 380,
+            "cost_usd": 0.00015434999999999998,
+            "latency_ms": 2606.9676679999816,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check whether the input string is a palindrome, ignoring case and spaces.\n    Only spaces are ignored; other characters (punctuation, digits, etc.) are kept.\n    \"\"\"\n    cleaned = ''.join(ch.lower() for ch in s if ch != ' ')\n    return cleaned == cleaned[::-1]\n```\n\nExplanation:\n- Converts all characters to lowercase and removes spaces.\n- Checks if the resulting string reads the same forward and backward by comparing it to its reverse.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 47,
+            "tokens_out": 248,
+            "cost_usd": 0.00010155,
+            "latency_ms": 2459.8432509999952,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    # Normalize: lowercase and remove all whitespace characters\n    cleaned = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n# Example usage\nif __name__ == \"__main__\":\n    examples = [\n        \"A man a plan a canal Panama\",\n        \"racecar\",\n        \"Hello World\",\n        \"Step on no pets\"\n    ]\n    for t in examples:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters using ch.isspace().\n- It then checks if the cleaned string is equal to its reverse.\n- This satisfies ignoring case and spaces as requested.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.894880503016824,
+              "agreement_rule": "similarity",
+              "similarity": 0.8632081760558884,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 287,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.894880503016824,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "code",
+                    "status": "pass",
+                    "detail": "compiles (no tests in query)",
+                    "blocking": true
+                  }
+                ]
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 287,
+            "tokens_out": 0,
+            "cost_usd": 5.74e-06,
+            "latency_ms": 321.45891699997264,
+            "confidence": 0.9595694242372401,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    # Normalize: lowercase and remove all whitespace characters\n    cleaned = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n# Example usage\nif __name__ == \"__main__\":\n    examples = [\n        \"A man a plan a canal Panama\",\n        \"racecar\",\n        \"Hello World\",\n        \"Step on no pets\"\n    ]\n    for t in examples:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters using ch.isspace().\n- It then checks if the cleaned string is equal to its reverse.\n- This satisfies ignoring case and spaces as requested.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.894880503016824,
+              "agreement_rule": "similarity",
+              "similarity": 0.8632081760558884,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 287,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.894880503016824,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "code",
+                    "status": "pass",
+                    "detail": "compiles (no tests in query)",
+                    "blocking": true
+                  }
+                ],
+                "verifier": 1.0
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "Function correctly lowercases and removes whitespace before comparing to the reverse, satisfying the requirement to ignore case and spaces."
+            },
+            "tokens_in": 275,
+            "tokens_out": 108,
+            "cost_usd": 0.00028475,
+            "latency_ms": 2635.8010010000044,
+            "confidence": 0.9840728034873975,
+            "error": null
+          }
+        ],
+        "confidence": 0.9840728034873975,
+        "escalations": 0,
+        "total_cost_usd": 0.00054639,
+        "total_latency_ms": 5565.759960000037,
+        "attempts": [
+          {
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "You are an expert programmer. Return working code in a single fenced code block, followed by a short explanation.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "You are an expert programmer. Return working code in a single fenced code block, followed by a short explanation.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "code",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    # Normalize: lowercase and remove all whitespace characters\n    cleaned = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n# Example usage\nif __name__ == \"__main__\":\n    examples = [\n        \"A man a plan a canal Panama\",\n        \"racecar\",\n        \"Hello World\",\n        \"Step on no pets\"\n    ]\n    for t in examples:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters using ch.isspace().\n- It then checks if the cleaned string is equal to its reverse.\n- This satisfies ignoring case and spaces as requested.",
+            "confidence": 0.9840728034873975,
+            "cost_usd": 0.00054639,
+            "latency_ms": 5564.746668999987,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "According to the FastAPI docs, how do I run a background task after returning a response?",
+      "mode": "balanced",
+      "result": {
+        "query_id": "9af8a0ebd0724449b7d91ac9a73e01ff",
+        "answer": "Use FastAPI\u2019s BackgroundTasks. Explain the background work by defining a BackgroundTasks parameter in your path operation, and provide a function to run in the background. FastAPI will run the task after it sends the response.\n\n- Import BackgroundTasks and add a parameter of type BackgroundTasks to your path operation function. FastAPI will create and pass it for you. [3]\n- Define a normal function (can be sync or async) that performs the background work. [4]\n- Use the BackgroundTasks instance to schedule the function to run in the background after the response is returned (commonly used for small tasks like sending an email). [2], [1]\n\nNotes:\n- This approach is designed for work that doesn\u2019t need to block the client, such as sending emails or post-processing data. [1], [2]",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 2,
+          "modality": [
+            "text"
+          ],
+          "task_type": "retrieval",
+          "needs_retrieval": true,
+          "needs_tools": [],
+          "features": {
+            "char_len": 89,
+            "word_count": 16,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [],
+              "math": [],
+              "code": [],
+              "retrieval": [
+                "docs"
+              ],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 0,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 1,
+            "question_type": "open",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "rag",
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify"
+        ],
+        "nodes": [
+          {
+            "node_id": "rag",
+            "kind": "rag",
+            "model": "openai:text-embedding-3-small",
+            "output": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
+            "data": {
+              "hits": [
+                {
+                  "source": "background-tasks.md",
+                  "text": "# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.",
+                  "score": 0.6732127
+                },
+                {
+                  "source": "background-tasks.md",
+                  "text": "But if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.",
+                  "score": 0.6087077
+                },
+                {
+                  "source": "background-tasks.md",
+                  "text": "## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.",
+                  "score": 0.5542812
+                },
+                {
+                  "source": "background-tasks.md",
+                  "text": "## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
+                  "score": 0.5527374
+                }
+              ],
+              "top_score": 0.6732127,
+              "context_label": "Documentation excerpts"
+            },
+            "tokens_in": 19,
+            "tokens_out": 0,
+            "cost_usd": 3.8e-07,
+            "latency_ms": 298.3874590000255,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Use FastAPI\u2019s BackgroundTasks. Explain the background work by defining a BackgroundTasks parameter in your path operation, and provide a function to run in the background. FastAPI will run the task after it sends the response.\n\n- Import BackgroundTasks and add a parameter of type BackgroundTasks to your path operation function. FastAPI will create and pass it for you. [3]\n- Define a normal function (can be sync or async) that performs the background work. [4]\n- Use the BackgroundTasks instance to schedule the function to run in the background after the response is returned (commonly used for small tasks like sending an email). [2], [1]\n\nNotes:\n- This approach is designed for work that doesn\u2019t need to block the client, such as sending emails or post-processing data. [1], [2]",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 526,
+            "tokens_out": 432,
+            "cost_usd": 0.00019910000000000001,
+            "latency_ms": 2730.325875999995,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Use FastAPI\u2019s BackgroundTasks. Declare a parameter of type BackgroundTasks in your path operation function, and then schedule your task to run after the response is sent (e.g., via background_tasks.add_task). FastAPI will create the BackgroundTasks object and pass it to your function, and the task will run after returning the response. [1][3]",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 526,
+            "tokens_out": 273,
+            "cost_usd": 0.0001355,
+            "latency_ms": 2184.8606259999883,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Use FastAPI\u2019s BackgroundTasks. Explain the background work by defining a BackgroundTasks parameter in your path operation, and provide a function to run in the background. FastAPI will run the task after it sends the response.\n\n- Import BackgroundTasks and add a parameter of type BackgroundTasks to your path operation function. FastAPI will create and pass it for you. [3]\n- Define a normal function (can be sync or async) that performs the background work. [4]\n- Use the BackgroundTasks instance to schedule the function to run in the background after the response is returned (commonly used for small tasks like sending an email). [2], [1]\n\nNotes:\n- This approach is designed for work that doesn\u2019t need to block the client, such as sending emails or post-processing data. [1], [2]",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "similarity",
+              "similarity": 0.9239334593827853,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 239,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": 0.6732127,
+                "hard_checks": []
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```"
+            },
+            "tokens_in": 239,
+            "tokens_out": 0,
+            "cost_usd": 4.78e-06,
+            "latency_ms": 340.40924999999334,
+            "confidence": 1.0,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Use FastAPI\u2019s BackgroundTasks. Explain the background work by defining a BackgroundTasks parameter in your path operation, and provide a function to run in the background. FastAPI will run the task after it sends the response.\n\n- Import BackgroundTasks and add a parameter of type BackgroundTasks to your path operation function. FastAPI will create and pass it for you. [3]\n- Define a normal function (can be sync or async) that performs the background work. [4]\n- Use the BackgroundTasks instance to schedule the function to run in the background after the response is returned (commonly used for small tasks like sending an email). [2], [1]\n\nNotes:\n- This approach is designed for work that doesn\u2019t need to block the client, such as sending emails or post-processing data. [1], [2]",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "similarity",
+              "similarity": 0.9239334593827853,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 239,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": 0.6732127,
+                "hard_checks": [],
+                "verifier": 0.95
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
+              "verifier_reason": "Correct and complete description of using BackgroundTasks (including passing it as a parameter and scheduling a task), though it omits the explicit add_task call example. "
+            },
+            "tokens_in": 709,
+            "tokens_out": 117,
+            "cost_usd": 0.00041125,
+            "latency_ms": 2523.396293000019,
+            "confidence": 0.9629629629629628,
+            "error": null
+          }
+        ],
+        "confidence": 0.9629629629629628,
+        "escalations": 0,
+        "total_cost_usd": 0.0007510100000000001,
+        "total_latency_ms": 5894.630502999973,
+        "attempts": [
+          {
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "rag",
+                  "kind": "rag",
+                  "model": null,
+                  "tier": null,
+                  "params": {},
+                  "depends_on": []
+                },
+                {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Answer the question about the documentation. When documentation excerpts are provided, base the answer on them and cite the excerpt numbers you used, like [2]. Lead with the direct answer. If the excerpts do not contain it, say so and answer from general knowledge.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": [
+                    "rag"
+                  ]
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Answer the question about the documentation. When documentation excerpts are provided, base the answer on them and cite the excerpt numbers you used, like [2]. Lead with the direct answer. If the excerpts do not contain it, say so and answer from general knowledge.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": [
+                    "rag"
+                  ]
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "retrieval",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "rag",
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "rag",
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "Use FastAPI\u2019s BackgroundTasks. Explain the background work by defining a BackgroundTasks parameter in your path operation, and provide a function to run in the background. FastAPI will run the task after it sends the response.\n\n- Import BackgroundTasks and add a parameter of type BackgroundTasks to your path operation function. FastAPI will create and pass it for you. [3]\n- Define a normal function (can be sync or async) that performs the background work. [4]\n- Use the BackgroundTasks instance to schedule the function to run in the background after the response is returned (commonly used for small tasks like sending an email). [2], [1]\n\nNotes:\n- This approach is designed for work that doesn\u2019t need to block the client, such as sending emails or post-processing data. [1], [2]",
+            "confidence": 0.9629629629629628,
+            "cost_usd": 0.0007510100000000001,
+            "latency_ms": 5893.336336000004,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    },
+    {
+      "query": "Prove that there are infinitely many prime numbers.",
+      "mode": "balanced",
+      "result": {
+        "query_id": "1eb904f752354b60bd691cfd65c5bed0",
+        "answer": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow form the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), dividing \\(N\\) by \\(p_i\\) leaves remainder \\(1\\), since\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nSo none of the listed primes divides \\(N\\).\n\nBut every integer greater than \\(1\\) has a prime divisor. Therefore, \\(N\\) must have some prime divisor not among \\(p_1,\\dots,p_n\\), contradicting the assumption that the list contained all primes.\n\nHence, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
+        "mode": "balanced",
+        "profile": {
+          "difficulty": 5,
+          "modality": [
+            "text"
+          ],
+          "task_type": "math",
+          "needs_retrieval": false,
+          "needs_tools": [],
+          "features": {
+            "char_len": 51,
+            "word_count": 8,
+            "keyword_hits": {
+              "reasoning": [],
+              "proof": [
+                "prove"
+              ],
+              "math": [],
+              "code": [],
+              "retrieval": [],
+              "creative": [],
+              "current": [],
+              "chat": []
+            },
+            "code_blocks": 0,
+            "inline_code": 0,
+            "code_syntax": 0,
+            "digit_count": 0,
+            "math_symbols": 0,
+            "has_equation": false,
+            "has_algebra": false,
+            "sub_questions": 0,
+            "question_type": "imperative",
+            "attachments": [],
+            "attachment_modalities": []
+          },
+          "source": "heuristic",
+          "suggested_tier": null
+        },
+        "path": [
+          "t3_s1",
+          "t3_check"
+        ],
+        "nodes": [
+          {
+            "node_id": "t3_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5.5",
+            "output": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow form the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), dividing \\(N\\) by \\(p_i\\) leaves remainder \\(1\\), since\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nSo none of the listed primes divides \\(N\\).\n\nBut every integer greater than \\(1\\) has a prime divisor. Therefore, \\(N\\) must have some prime divisor not among \\(p_1,\\dots,p_n\\), contradicting the assumption that the list contained all primes.\n\nHence, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 45,
+            "tokens_out": 215,
+            "cost_usd": 0.006675,
+            "latency_ms": 4001.7747100000065,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t3_check",
+            "kind": "verifier",
+            "model": null,
+            "output": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow form the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), dividing \\(N\\) by \\(p_i\\) leaves remainder \\(1\\), since\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nSo none of the listed primes divides \\(N\\).\n\nBut every integer greater than \\(1\\) has a prime divisor. Therefore, \\(N\\) must have some prime divisor not among \\(p_1,\\dots,p_n\\), contradicting the assumption that the list contained all primes.\n\nHence, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": null,
+              "agreement_rule": null,
+              "similarity": null,
+              "similarity_source": null,
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 1,
+              "embedding_tokens": 0,
+              "embedding_model": null,
+              "components": {
+                "agreement": null,
+                "prior": 0.85,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t3_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.2782079999974485,
+            "confidence": 0.8928571428571429,
+            "error": null
+          }
+        ],
+        "confidence": 0.8928571428571429,
+        "escalations": 0,
+        "total_cost_usd": 0.006675,
+        "total_latency_ms": 4003.189460000044,
+        "attempts": [
+          {
+            "tier": 3,
+            "model": "openai:gpt-5.5",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t3_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5.5",
+                  "tier": 3,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 8192
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t3_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 3,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "math",
+                    "prior": 0.85
+                  },
+                  "depends_on": [
+                    "t3_s1"
+                  ]
+                }
+              ],
+              "output_node": "t3_check"
+            },
+            "node_ids": [
+              "t3_s1",
+              "t3_check"
+            ],
+            "answer": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow form the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), dividing \\(N\\) by \\(p_i\\) leaves remainder \\(1\\), since\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nSo none of the listed primes divides \\(N\\).\n\nBut every integer greater than \\(1\\) has a prime divisor. Therefore, \\(N\\) must have some prime divisor not among \\(p_1,\\dots,p_n\\), contradicting the assumption that the list contained all primes.\n\nHence, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
+            "confidence": 0.8928571428571429,
+            "cost_usd": 0.006675,
+            "latency_ms": 4002.37987700001,
+            "error": null
+          }
+        ],
+        "stop_reason": "confident",
+        "notes": [],
+        "cache_hit": false,
+        "cached_from": null
+      }
+    }
+  ]
+}
