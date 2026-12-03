@@ -98,10 +98,12 @@ def solve_equation(text: str) -> CalcResult | None:
 def evaluate_arithmetic(text: str) -> CalcResult | None:
     for pattern, replacement in _WORD_OPS:
         text = pattern.sub(replacement, text)
-    candidates = [m.group().strip() for m in _EXPRESSION.finditer(text)]
-    for candidate in sorted(candidates, key=len, reverse=True):
-        if not _OPERATOR.search(candidate):
-            continue
+    found = (m.group().strip() for m in _EXPRESSION.finditer(text))
+    candidates = list(dict.fromkeys(c for c in found if _OPERATOR.search(c)))
+    if len(candidates) > 1:
+        # "Which is larger, 2^10 or 10^3?": no single value answers a comparison or a list.
+        return None
+    for candidate in candidates:
         try:
             value = _parse(candidate)
         except (sympy.SympifyError, SyntaxError, TypeError, ValueError, TokenError):

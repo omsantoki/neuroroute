@@ -39,6 +39,13 @@ def test_calculator_ignores_plain_text() -> None:
     assert calculate("A shop sells pens at 3 for $2.") is None
 
 
+def test_calculator_skips_comparisons() -> None:
+    assert calculate("Which is larger, 2^10 or 10^3?") is None
+    assert calculate("Which is larger, 10^3 or 2^10?") is None
+    assert calculate("What is 2^10 - 10^3?").value == "24"
+    assert calculate("What is 7*8? Just 7*8.").value == "56"
+
+
 def test_evaluate_number() -> None:
     assert evaluate_number("9 × 2") == 18
     assert evaluate_number("x + 1") is None
