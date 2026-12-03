@@ -8,9 +8,13 @@ services:
       DATABASE_URL: postgresql+asyncpg://neuroroute:neuroroute@postgres:5432/neuroroute
     ports:
       - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./models:/app/models:ro   # learned router (models/router.pkl), if trained
     depends_on:
       qdrant:
         condition: service_started
+      rag-init:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       postgres:
@@ -33,6 +37,19 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  rag-init:
+    # One-shot: loads the documentation corpus into an empty Qdrant collection.
+    # Always exits 0, so a failed download never stops the API.
+    build: .
+    command: ["python", "scripts/ensure_corpus.py"]
+    env_file: .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    restart: "no"
+    depends_on:
+      qdrant:
+        condition: service_started
 
   mcp:
     build: .
