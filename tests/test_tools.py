@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import httpx
 import pytest
 
@@ -46,9 +48,25 @@ def test_calculator_skips_comparisons() -> None:
     assert calculate("What is 7*8? Just 7*8.").value == "56"
 
 
+@pytest.mark.parametrize(
+    "text", ["What is 9^9^9?", "What is 10^10001?", "What is 0.5^100000?", "Solve x^1000 = 1"]
+)
+def test_calculator_refuses_oversized_powers(text: str) -> None:
+    started = time.perf_counter()
+    assert calculate(text) is None
+    assert time.perf_counter() - started < 2
+
+
+def test_calculator_keeps_ordinary_powers() -> None:
+    assert calculate("What is (2^3)^4?").value == "4096"
+    assert calculate("What is 2^1000?").value.startswith("107150860718")
+    assert evaluate_number("2^(-3)") == 0.125
+
+
 def test_evaluate_number() -> None:
     assert evaluate_number("9 × 2") == 18
     assert evaluate_number("x + 1") is None
+    assert evaluate_number("9^9^9") is None
 
 
 async def test_sandbox_runs_and_reports_errors() -> None:

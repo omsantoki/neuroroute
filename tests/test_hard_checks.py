@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from neuroroute.confidence.hard_checks import (
     code_check,
     grounding_check,
@@ -45,6 +47,13 @@ def test_final_answer_written_as_power_matches_calculator() -> None:
     answer = "2^10 is 1024 and 10^3 is 1000, so 2^10 is larger.\nFinal answer: 2^10"
     assert math_check(answer, calculator_value=1024.0).status == "pass"
     assert math_check("Final answer: 2^9", calculator_value=1024.0).status == "fail"
+
+
+def test_oversized_power_in_answer_does_not_stall() -> None:
+    started = time.perf_counter()
+    assert math_check("9^9^9 = 1").status == "n/a"
+    assert math_check("9^9^9 = 1\n2 × 3 = 7").status == "fail"
+    assert time.perf_counter() - started < 2
 
 
 def test_grounding() -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 
@@ -31,6 +32,9 @@ _OPERAND = r"[0-9a-z.()^]+"
 _TAIL = re.compile(rf"(?:{_OPERAND}\s*[+\-*/^]\s*)*{_OPERAND}\s*$")
 _HEAD = re.compile(rf"^\s*(?:{_OPERAND}\s*[+\-*/^]\s*)*{_OPERAND}")
 _OPERATOR = re.compile(r"\d\s*[+\-*/^×÷·]\s*[\d(]|\)\s*[+\-*/^]")
+# Exact math computes every digit: 9^9^9 has ~370 million of them. Larger results are refused.
+MAX_DIGITS = 10_000
+MAX_DEGREE = 100
 
 
 @dataclass
@@ -43,8 +47,37 @@ class CalcResult:
         return f"{self.expression} = {self.value}"
 
 
+def _check_size(expr: sympy.Basic) -> None:
+    """Raise ValueError if any power in the unevaluated tree would be too large to compute.
+
+    Children are checked first, so evaluating an exponent here is always cheap.
+    """
+    for arg in expr.args:
+        _check_size(arg)
+    if not isinstance(expr, sympy.Pow):
+        return
+    base, exponent = expr.args
+    if exponent.free_symbols:
+        return
+    try:
+        size = abs(complex(exponent.evalf()))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("exponent too large") from exc
+    if base.free_symbols:
+        if size > MAX_DEGREE:
+            raise ValueError("degree too large")
+        return
+    try:
+        magnitude = abs(complex(base.evalf()))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("base too large") from exc
+    if magnitude and size * abs(math.log10(magnitude)) > MAX_DIGITS:
+        raise ValueError("result too large")
+
+
 def _parse(expr: str) -> sympy.Expr:
     cleaned = expr.replace(",", "").replace("×", "*").replace("÷", "/").replace("·", "*")
+    _check_size(parse_expr(cleaned, transformations=_TRANSFORMS, evaluate=False))
     return parse_expr(cleaned, transformations=_TRANSFORMS, evaluate=True)
 
 
@@ -151,7 +184,7 @@ def evaluate_number(expression: str) -> float | None:
         return None
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
