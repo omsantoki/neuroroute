@@ -36,7 +36,10 @@ from neuroroute.types import RouteResult  # noqa: E402
 RUN_FILE = ROOT / "scripts" / "demo_run.json"
 DEMO_MODE = "balanced"
 DEMO_QUERIES = [
-    "Hi! What can you help me with?",
+    # Ambiguous on purpose ("three times more"): it either starts above tier 1 or
+    # tier 1's samples disagree and the route escalates.
+    "Luke ate 2 hot dogs. Thomas ate three times more hot dogs than Luke. "
+    "John ate half the amount Thomas ate. How many more hot dogs did John eat than Luke?",
     "What is the capital of Australia?",
     "What is 15% of 240?",
     "A train travels 300 km in 2.5 hours and then 180 km in 1.5 hours. "
@@ -44,6 +47,7 @@ DEMO_QUERIES = [
     "Write a Python function is_palindrome(s) that ignores case and spaces.",
     "According to the FastAPI docs, how do I run a background task after returning a response?",
     "Prove that there are infinitely many prime numbers.",
+    "Hi! What can you help me with?",
 ]
 DEMO_TTL_S = 30 * 24 * 3600
 
