@@ -29,7 +29,7 @@ import numpy as np
 
 from neuroroute.analyzer.heuristics import KEYWORDS, analyze
 from neuroroute.executor.adapters.base import AdapterError, CompletionOptions, LLMAdapter
-from neuroroute.executor.adapters.embeddings import Embedder
+from neuroroute.executor.adapters.embeddings import Embedder, EmbeddingResult
 from neuroroute.telemetry.cost import PriceTable, default_price_table
 from neuroroute.types import NodeKind, NodeResult, QueryProfile, TaskType
 
@@ -131,19 +131,33 @@ class TierSuggester:
         self.prices = prices or default_price_table()
 
     async def suggest(
-        self, query: str, profile: QueryProfile, heuristic_tier: int
+        self,
+        query: str,
+        profile: QueryProfile,
+        heuristic_tier: int,
+        *,
+        embedding: EmbeddingResult | None = None,
     ) -> tuple[int, str, list[NodeResult]]:
-        """(tier, source, nodes) where source is "learned" or "llm"."""
+        """(tier, source, nodes) where source is "learned" or "llm".
+
+        `embedding` is the query's embedding if it was already computed (by the cache
+        lookup) with the same model; it is then not paid for twice.
+        """
         nodes: list[NodeResult] = []
-        embedded = await self.embedder.embed([query])
+        model_ref = self.embedder.model_ref
+        reused = embedding is not None and f"{embedding.provider}:{embedding.model}" == model_ref
+        embedded = embedding if reused and embedding is not None else None
+        if embedded is None:
+            embedded = await self.embedder.embed([query])
         learned_tier, probs = self.router.predict(embedded.vectors[0], profile)
+        tokens = 0 if reused else embedded.tokens
         nodes.append(NodeResult(
-            node_id="router", kind=NodeKind.ROUTER, model=self.embedder.model_ref,
-            tokens_in=embedded.tokens, latency_ms=embedded.latency_ms,
-            cost_usd=self.prices.cost(self.embedder.model_ref, embedded.tokens, 0).usd,
+            node_id="router", kind=NodeKind.ROUTER, model=model_ref,
+            tokens_in=tokens, latency_ms=0.0 if reused else embedded.latency_ms,
+            cost_usd=self.prices.cost(model_ref, tokens, 0).usd,
             output=str(learned_tier),
             data={"learned_tier": learned_tier, "heuristic_tier": heuristic_tier,
-                  "probabilities": probs},
+                  "probabilities": probs, "embedding_reused": reused},
         ))  # fmt: skip
         if learned_tier == heuristic_tier or self.tiebreak is None:
             return learned_tier, "learned", nodes
@@ -242,16 +256,35 @@ async def train(
     *,
     grid: list[dict[str, Any]] | None = None,
     results_name: str = "",
+    extra: list[tuple[str, int]] | None = None,
+    baseline: LearnedRouter | None = None,
 ) -> dict[str, Any]:
     """Fit on the train split of `items` with labels from a benchmark `results` dict.
 
     The hyper-parameters come from `grid`, picked by cross-validated accuracy on the
     train split only; the test split is scored once, at the end.
+
+    `extra` adds labelled queries (e.g. from user feedback) to the train split. A label
+    for a train item's query replaces its benchmark label; one for a test item's query
+    is ignored, so the held-out set stays untouched. `baseline` (the current model) is
+    scored on the same test split for comparison.
     """
     from sklearn.model_selection import cross_val_predict
 
     labels = cheapest_correct_tiers(results)
     items = [i for i in items if i["id"] in labels and not i.get("placeholder")]
+    by_query = {i["query"]: i for i in items}
+    extra_used = 0
+    for index, (query, label) in enumerate(extra or []):
+        item = by_query.get(query)
+        if item is None:
+            item = {"id": f"feedback-{index}", "query": query, "split": "train"}
+            items.append(item)
+            by_query[query] = item
+        elif item.get("split", "train") != "train":
+            continue
+        labels[item["id"]] = int(label)
+        extra_used += 1
     vectors: list[list[float]] = []
     for start in range(0, len(items), 64):
         batch = items[start : start + 64]
@@ -273,9 +306,15 @@ async def train(
             scored.append((float("nan"), params))
     cv_accuracy, chosen = max(scored, key=lambda s: (s[0], s[1]["class_weight"] is None))
     model = fit(x_train, y_train, **chosen)
-    test_accuracy = None
+    test_accuracy = baseline_accuracy = None
     if (~train_mask).any():
         test_accuracy = float((model.predict(x[~train_mask]) == y[~train_mask]).mean())
+        if baseline is not None and baseline.embedding_model == embedder.model_ref:
+            try:
+                predicted = baseline.model.predict(x[~train_mask])
+                baseline_accuracy = float((predicted == y[~train_mask]).mean())
+            except ValueError:  # trained with other features
+                baseline_accuracy = None
     meta = {
         "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "results_file": results_name,
@@ -289,6 +328,8 @@ async def train(
         "cv_grid": [{"cv_accuracy": a, **p} for a, p in scored],
         "train_always_tier1_accuracy": float((y_train == 1).mean()),
         "test_accuracy": test_accuracy,
+        "baseline_test_accuracy": baseline_accuracy,
+        "feedback_labels": extra_used,
         "always_tier1_test_accuracy": float((y[~train_mask] == 1).mean())
         if (~train_mask).any()
         else None,

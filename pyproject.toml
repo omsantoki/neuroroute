@@ -16,7 +16,7 @@ dependencies = [
     "qdrant-client>=1.11",
     "redis>=5.0",
     "asyncpg>=0.29",
-    "sqlalchemy[asyncio]>=2.0",
+    "sqlalchemy[asyncio]>=2.1",
     "faster-whisper>=1.0",
     "sympy>=1.13",
     "tiktoken>=0.7",
@@ -28,10 +28,12 @@ dependencies = [
     "plotly>=5.24",
     "python-multipart>=0.0.9",
     "pypdf>=5.0",
+    "mcp>=2.3,<3",
 ]
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.26",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "ruff>=0.6",

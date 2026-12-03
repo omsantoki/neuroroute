@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     # Learned tier router (trained with `python -m neuroroute.analyzer.learned train`)
     router_model_path: str = "models/router.pkl"
 
+    # Semantic response cache (Redis + embeddings), used by the API only
+    cache_enabled: bool = True
+    cache_similarity_threshold: float = Field(default=0.95, gt=0, le=1)
+    cache_ttl_s: int = Field(default=7 * 24 * 3600, gt=0)
+    cache_max_entries: int = Field(default=2000, ge=1)
+
     # Routing policy file; empty means the bundled planner/policies.yaml
     policies_path: str | None = None
 

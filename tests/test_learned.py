@@ -108,6 +108,34 @@ async def test_train_writes_model_and_reports_accuracy(tmp_path) -> None:
     assert LearnedRouter.load(tmp_path / "r.pkl").meta["label_counts_train"] == {1: 10, 3: 10}
 
 
+async def test_train_adds_feedback_and_scores_baseline(tmp_path) -> None:
+    items = [{"id": f"q{i}", "query": f"q {i}", "split": "train" if i < 8 else "test"}
+             for i in range(12)]  # fmt: skip
+    rows = [{"system": s, "item_id": f"q{i}", "correct": i % 2 == 0 or s == "fixed_large"}
+            for i in range(12) for s in ("fixed_small", "fixed_mid", "fixed_large")]  # fmt: skip
+    vectors = {f"q {i}": EASY if i % 2 == 0 else HARD for i in range(12)}
+    vectors |= {"new hard": HARD, "new easy": EASY}
+    extra = [("new hard", 3), ("new easy", 1), ("q 0", 2), ("q 9", 1)]  # q 9 is a test item
+    meta = await train({"records": rows}, items, FakeEmbedder(vectors), tmp_path / "r.pkl",
+                       extra=extra, baseline=_router(tmp_path))  # fmt: skip
+    assert meta["feedback_labels"] == 3 and meta["train_size"] == 10
+    assert meta["label_counts_train"] == {1: 4, 2: 1, 3: 5}
+    assert meta["test_size"] == 4 and meta["baseline_test_accuracy"] == 1.0
+
+
+async def test_suggester_reuses_a_matching_embedding(tmp_path) -> None:
+    embedder = FakeEmbedder(default=EASY)
+    suggester = TierSuggester(_router(tmp_path), embedder, None)
+    shared = await embedder.embed(["hi"])
+    tier, _, nodes = await suggester.suggest("hi", analyze("hi"), 1, embedding=shared)
+    assert tier == 1 and embedder.calls == 1  # only the call above
+    assert nodes[0].cost_usd == 0 and nodes[0].tokens_in == 0
+    assert nodes[0].data["embedding_reused"] is True
+    other = shared.model_copy(update={"model": "another-model"})
+    await suggester.suggest("hi", analyze("hi"), 1, embedding=other)
+    assert embedder.calls == 2
+
+
 async def test_ladder_uses_suggested_tier(tmp_path) -> None:
     policy = load_policy(calibration=False)
     t3 = FakeAdapter("t3", ["William Shakespeare"])

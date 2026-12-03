@@ -9,8 +9,10 @@ from typing import Any, Protocol
 
 from neuroroute.analyzer.heuristics import analyze
 from neuroroute.analyzer.learned import TierSuggester
+from neuroroute.cache.semantic import Lookup, SemanticCache, is_cacheable
 from neuroroute.config import Settings
 from neuroroute.executor.adapters.base import AdapterError
+from neuroroute.executor.adapters.embeddings import EmbeddingResult
 from neuroroute.executor.adapters.tokens import count_tokens
 from neuroroute.executor.multimodal import AttachmentConverter, Conversion
 from neuroroute.executor.runner import DagRunner, NodeHandler, RunContext
@@ -57,6 +59,7 @@ class EscalationLadder:
         prices: PriceTable | None = None,
         recorder: RouteRecorder | None = None,
         suggester: TierSuggester | None = None,
+        cache: SemanticCache | None = None,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         self.settings = settings
@@ -65,6 +68,7 @@ class EscalationLadder:
         self.prices = prices or default_price_table()
         self.recorder = recorder
         self.suggester = suggester
+        self.cache = cache
         self.clock = clock
 
     # -- planning helpers -------------------------------------------------
@@ -73,13 +77,20 @@ class EscalationLadder:
         return select_route(profile, mode, self.policy)
 
     async def _suggest_tier(
-        self, query: str, profile: QueryProfile, result: RouteResult, events: list[Any]
+        self,
+        query: str,
+        profile: QueryProfile,
+        result: RouteResult,
+        events: list[Any],
+        embedding: EmbeddingResult | None = None,
     ) -> float:
         """Let the learned router (and the LLM tie-break) pick the base tier. Returns cost."""
         assert self.suggester is not None
         heuristic = rule_tier(profile, self.policy)
         try:
-            tier, source, nodes = await self.suggester.suggest(query, profile, heuristic)
+            tier, source, nodes = await self.suggester.suggest(
+                query, profile, heuristic, embedding=embedding
+            )
         except AdapterError as exc:
             result.notes.append(f"learned router unavailable ({exc}); using policy rules")
             return 0.0
@@ -147,16 +158,43 @@ class EscalationLadder:
 
     # -- routing ----------------------------------------------------------
 
+    async def _check_cache(
+        self, query: str, mode: RoutingMode, result: RouteResult, events: list[Any]
+    ) -> Lookup:
+        assert self.cache is not None
+        lookup = await self.cache.lookup(query, mode)
+        node = lookup.node()
+        event = TelemetryEvent.from_result(result.query_id, node)
+        event.cache_hit = lookup.hit is not None
+        result.nodes.append(node)
+        result.path.append(node.node_id)
+        events.append(event)
+        return lookup
+
+    async def _finish(
+        self, result: RouteResult, events: list[TelemetryEvent], query: str, start: float
+    ) -> RouteResult:
+        result.total_latency_ms = (self.clock() - start) * 1000
+        if self.recorder is not None:
+            try:
+                await self.recorder.record_route(result, events, query)
+            except Exception:  # telemetry must never fail a route
+                logger.exception("failed to record route telemetry")
+        return result
+
     async def route(
         self,
         query: str,
         mode: RoutingMode = "balanced",
         attachments: list[Attachment] | None = None,
+        *,
+        use_cache: bool = True,
     ) -> RouteResult:
         """Route one query. Raises RouterConfigError if a needed tier model is not set.
 
         Attachments are converted to text first (image description, audio transcript);
-        the combined text is analyzed and answered.
+        the combined text is analyzed and answered. Without attachments, the cache (if
+        any) is checked first and a confident answer is stored afterwards.
         """
         start = self.clock()
         events: list[TelemetryEvent] = []
@@ -174,8 +212,27 @@ class EscalationLadder:
         result.nodes.extend(conversion.results.values())
         result.path.extend(conversion.results.keys())
         pre_cost = conversion.cost_usd
+        lookup: Lookup | None = None
+        if self.cache is not None and use_cache and not attachments:
+            lookup = await self._check_cache(routed_query, mode, result, events)
+            pre_cost += lookup.cost_usd
+            if lookup.hit is not None:
+                hit = lookup.hit
+                how = "exact match" if hit.exact else f"similarity {hit.similarity:.3f}"
+                result.answer = hit.entry.answer
+                result.confidence = hit.entry.confidence
+                result.cache_hit = True
+                result.cached_from = hit.entry.query_id
+                result.stop_reason = "confident"
+                result.total_cost_usd = pre_cost
+                result.notes.append(
+                    f"served from cache ({how}); the original route cost ${hit.entry.cost_usd:.6f}"
+                )
+                return await self._finish(result, events, query, start)
         if self.suggester is not None:
-            pre_cost += await self._suggest_tier(routed_query, profile, result, events)
+            pre_cost += await self._suggest_tier(
+                routed_query, profile, result, events, lookup.embedding if lookup else None
+            )
         plan = self.plan(profile, mode)
         tiers = self._tiers(plan)
         for tier in tiers:  # fail fast before spending anything
@@ -246,15 +303,10 @@ class EscalationLadder:
         result.confidence = best.confidence if best else 0.0
         result.escalations = max(0, len(result.attempts) - 1)
         result.total_cost_usd = spent
-        result.total_latency_ms = (self.clock() - start) * 1000
         result.stop_reason = stop_reason or "max_tier"
-
-        if self.recorder is not None:
-            try:
-                await self.recorder.record_route(result, events, query)
-            except Exception:  # telemetry must never fail a route
-                logger.exception("failed to record route telemetry")
-        return result
+        if lookup is not None and self.cache is not None and is_cacheable(result, profile):
+            await self.cache.store(routed_query, mode, result, lookup.vector)
+        return await self._finish(result, events, query, start)
 
     @staticmethod
     def _summarize(

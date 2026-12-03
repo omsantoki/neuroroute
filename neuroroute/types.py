@@ -38,6 +38,7 @@ class NodeKind(StrEnum):
     AUDIO = "audio"
     VERIFIER = "verifier"
     ROUTER = "router"
+    CACHE = "cache"
 
 
 def _new_id() -> str:
@@ -208,3 +209,4 @@ class RouteResult(BaseModel):
     stop_reason: StopReason = "confident"
     notes: list[str] = Field(default_factory=list)
     cache_hit: bool = False
+    cached_from: str | None = None  # query id of the route whose answer was reused
