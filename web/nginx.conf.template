@@ -1,0 +1,46 @@
+# The gateway key stays on the server: the proxy adds it, the browser never sees it.
+map "${GATEWAY_API_KEY}" $gateway_auth {
+    ""      "";
+    default "Bearer ${GATEWAY_API_KEY}";
+}
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location /api/ {
+        proxy_pass ${NEUROROUTE_API_URL}/;
+        proxy_set_header Authorization $gateway_auth;
+        proxy_set_header Host $proxy_host;
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+        client_max_body_size 64m;
+    }
+
+    # Read-only repository files, mounted by docker compose.
+    location /data/results/ {
+        alias /data/results/;
+        autoindex on;
+        autoindex_format json;
+        add_header Cache-Control "no-store";
+    }
+
+    location = /data/demo_run.json {
+        alias /data/demo_run.json;
+        add_header Cache-Control "no-store";
+    }
+
+    location = /data/prices.yaml {
+        alias /data/prices.yaml;
+        default_type text/yaml;
+        add_header Cache-Control "no-store";
+    }
+}
