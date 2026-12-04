@@ -12,11 +12,12 @@ cap; see [Deployment](#deployment)).
 
 ## Results
 
-From `benchmark/results/20261203T231654Z.json`: 112 held-out items (chat,
+From `benchmark/results/20261204T150349Z.json`: 112 held-out items (chat,
 factual, math, code, reasoning, documentation questions and one image). NeuroRoute's
 learned router and confidence calibration never saw these items. Tier models:
-`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3). The run includes the
-per-query compute budget, the risk flag and the fast lane.
+`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3).
+- **Automatic routing:** there is no mode or model to pick. Every item went through the
+  default policy: the gateway rated it, chose the path and escalated on its own.
 - **Fresh vs replayed answers:** NeuroRoute answered every item fresh. The fixed
   pipelines are unchanged, so they replay their answers from the 2026-12-02 run
   (`run_eval --refresh`).
@@ -25,54 +26,55 @@ per-query compute budget, the risk flag and the fast lane.
 
 | System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
 |---|---:|---:|---:|---:|---:|
-| NeuroRoute `cheap` | 87.5% | $0.00040 | 3.15 s | 11.61 s | 5% |
-| NeuroRoute `balanced` | 90.2% | $0.00095 | 6.51 s | 18.56 s | 21% |
-| NeuroRoute `best` | 91.1% | $0.00328 | 7.54 s | 23.85 s | 29% |
+| **NeuroRoute** | **92.9%** | **$0.00102** | 8.11 s | 23.19 s | 22% |
 | Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.62 s | 11.51 s | 0% |
 | Fixed mid (tier 2 only) | 91.1% | $0.00052 | 3.14 s | 9.50 s | 0% |
 | Fixed large (tier 3 only) | 92.9% | $0.00477 | 2.53 s | 9.41 s | 0% |
 | Fixed large + RAG + verifier | 94.6% | $0.00742 | 5.07 s | 16.17 s | 0% |
 
-Against always using the large model:
+- **Against always using the large model:** the same accuracy (92.9%) for 78.5% less.
+- **Against the full large pipeline (RAG + verifier):** 86.2% less for 1.8 fewer points.
+- **Against the mid-size model alone:** 1.8 points more accurate, at about twice its cost.
 
-- **`balanced`** costs 80.0% less for 2.7 fewer points.
-- **`cheap`** costs 91.5% less for 5.4 fewer points, with a median 38% faster than the
-  full large pipeline (3.15 s vs 5.07 s).
-- **`best`** costs 31.2% less for 1.8 fewer points; against the full large pipeline
-  (RAG + verifier) it costs 55.8% less for 3.6 fewer points.
+The same configuration scored 90.2% at $0.00095 in the previous run
+(`20261203T231654Z`). With 112 items one answer is 0.9 points, so read the accuracy
+as roughly 90-93%.
 
-What changed against the previous run (`20261203T160211Z`), same items and models:
+### Where the first model is chosen
 
-- **`balanced`: 0.9 points more accurate, 33% cheaper.** The per-query budget keeps
-  easy queries (difficulty 1-3) off the flagship model; they escalate to tier 2 instead.
-- **`cheap`: 15% cheaper and 20% faster at the median (3.96 s → 3.15 s)**, one answer
-  fewer correct. 43 of the 112 items take the fast lane (no learned-router call).
-- **`best`: 18% cheaper, 3.5 points lower.** All five items it lost took the same route
-  as before (tier 2, then tier 3, stopping at the top); the flagship answered differently,
-  which is sampling noise rather than routing. `best` has ranged from 90.2% to 94.6%
-  across runs.
-- **A first tuning of the budget was wrong and was not kept:** it left `best` no room
-  for a tier-3 attempt and gave factual questions minimal reasoning, which cost
-  `best` 2.6 points and `cheap` 5.4 (`20261203T230953Z`). `best` now always has room
-  for the flagship, and minimal reasoning is used only for chat.
+The planner can start a query on the model its difficulty suggests (moderate math or
+code on tier 2, hard on tier 3) instead of starting small and escalating. Both were run
+on the same items, with the same models:
+
+| Start policy | Accuracy | Avg cost / query | p50 | Escalated |
+|---|---:|---:|---:|---:|
+| Start small, escalate when unsure (default) | 92.9% | $0.00102 | 8.11 s | 22% |
+| Start from difficulty (`start_from_difficulty: true`, `20261204T150115Z`) | 89.3% | $0.00136 | 8.29 s | 18% |
+
+Starting from difficulty moved 18 math/code items to tier 2 or 3, costing 33% more per
+query, and changed none of their answers. The four items scored differently took the
+same route in both runs, so the accuracy gap is sampling noise; the cost gap is not.
+The policy keeps starting small and leaves the switch in `policies.yaml`.
 
 What these numbers also show:
 
 - **No empty answers:** every NeuroRoute item got an answer, including the routes
   stopped by their latency budget.
 - **The verifier runs only when its score can change the stop/escalate decision.**
-- **The mid-size model alone is still cheaper than `balanced` on this mix**
-  ($0.00052 vs $0.00095) and 0.9 points more accurate.
+- **The mid-size model alone is cheaper on this mix.** Routing pays for its checks
+  (two samples and a verifier per attempt), so it beats the large model on cost, not
+  the mid-size one.
 - **The learned router adds little so far.** It was trained on 134 items, 124 of
   them labelled "tier 1 is enough", and its held-out accuracy equals always picking
   tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
   better data.
 - **The risk flag is not measured here:** none of the 112 items is a high-stakes
   request. Its behaviour is covered by tests and shown live in the web frontend.
-- **Run-to-run noise is a few points.** With 112 items one answer is 0.9 points.
-  Treat differences of 2 to 3 points between modes with care.
-- **Latency is the cost of checking:** `balanced` and `best` sample twice and verify
-  before answering, so their median is 2.5 to 3 times the single large call.
+- **Latency is the cost of checking:** NeuroRoute samples twice and verifies before
+  answering, so its median is about 3 times the single large call.
+- **API overrides:** API clients can still send `mode: cheap` or `best` (or the
+  `neuroroute-cheap` / `-best` model names) to move the confidence bar. In the previous
+  run they scored 87.5% at $0.00040 and 91.1% at $0.00328 per query.
 
 The full report, per-category accuracy and the plots are next to the JSON file in
 `benchmark/results/`; the web frontend's Characteristics section shows them interactively.
@@ -110,7 +112,7 @@ flowchart LR
 | Model/Tool Graph Generation | Picks the start tier, confidence bar and per-query cost/latency budget, then builds the attempt's DAG (context tools, samples, check, verifier) | `neuroroute/planner` |
 | Execution | Runs the DAG concurrently with per-node timeouts; every model call goes through one adapter interface | `neuroroute/executor` |
 | Confidence Check | Combines sample agreement, answer format, the verifier's grade and hard checks into a calibrated 0..1 score | `neuroroute/confidence` |
-| Escalation/Termination | Stops when the score clears the mode's bar; otherwise climbs one tier with the previous answer attached, until the top tier or the budget | `neuroroute/escalation` |
+| Escalation/Termination | Stops when the score clears the confidence bar; otherwise climbs one tier with the previous answer attached, until the top tier or the budget | `neuroroute/escalation` |
 
 | Package | Responsibility |
 |---|---|
@@ -118,7 +120,7 @@ flowchart LR
 | `neuroroute/planner` | Maps the profile to a plan (start tier, bar, budget, risk handling) and an `ExecutionGraph` (a JSON DAG) |
 | `neuroroute/executor` | Runs the DAG; `executor/adapters/` wraps every model provider behind one async interface |
 | `neuroroute/confidence` | Scores answers 0..1 (self-consistency, verifier model, hard checks) |
-| `neuroroute/escalation` | Tier ladder that enforces each query's cost/latency budget, `cheap` / `balanced` / `best` modes |
+| `neuroroute/escalation` | Tier ladder that enforces each query's cost/latency budget and confidence bar |
 | `neuroroute/cache` | Semantic response cache checked before routing |
 | `neuroroute/telemetry` | Price table (`prices.yaml`), per-node events, feedback labels |
 | `neuroroute/api` | FastAPI app: routing, OpenAI-compatible endpoints, telemetry, feedback |
@@ -136,21 +138,24 @@ flowchart LR
    High-stakes requests (medical, legal, financial, security advice) are marked high
    risk; math word problems never are. The semantic cache is checked, then the learned
    router suggests a start tier.
-2. **Model/Tool Graph Generation.** The planner sets the start tier, the mode's
-   confidence bar and a **per-query compute budget** (cost and latency) from difficulty,
-   mode and risk, capped by `MAX_COST_PER_QUERY_USD` and `MAX_LATENCY_MS`. It then builds
+2. **Model/Tool Graph Generation.** The planner sets the start tier, the confidence
+   bar and a **per-query compute budget** (cost and latency) from difficulty and risk,
+   capped by `MAX_COST_PER_QUERY_USD` and `MAX_LATENCY_MS`. It then builds
    the attempt graph: retrieval, calculator or web lookup when the profile needs them,
    two samples from the tier's model and a verifier.
    - **High risk:** start at tier 2 or above, verify every attempt (tier 3 included),
      confidence bar at least 0.90, twice the budget.
-   - **Fast lane:** easy, low-risk chat and factual questions in `cheap` and `balanced`
-     skip the learned router and run tier 1 with minimal reasoning effort.
+   - **Fast lane:** easy, low-risk chat and factual questions skip the learned router and run tier 1 with minimal reasoning effort.
 3. **Execution.** The DAG runs concurrently under the remaining latency budget.
 4. **Confidence Check.** Sample agreement, answer format, the verifier's grade and hard
    checks (code run against the query's asserts, arithmetic re-evaluated).
 5. **Escalation/Termination.** At or above the bar the route terminates. Below it the
    ladder escalates one tier, passing the previous answer along, until it is
    confident, reaches the top tier or would exceed the query's budget.
+
+The user never picks a model or a mode: the web frontend and the dashboard send the
+prompt only, and the gateway decides every step above. API clients may pass an optional
+`mode` (`cheap` / `best`) to move the confidence bar; it defaults to the policy above.
 
 Each response carries the plan (`plan`: start tier, bar, budget, risk, fast lane).
 Every node's model, tokens, cost, latency and confidence is recorded in Postgres.
@@ -232,8 +237,8 @@ reference manual. It has five sections:
 | Section | What it shows |
 |---|---|
 | Overview | What the gateway does, a recorded demo query climbing the escalation ladder, every system's benchmark numbers with their caveats, the routing procedure |
-| Test bench | Route a query (mode, cache, attachments, recorded demo queries); readings, answer, execution diagram, node and attempt tables, Correct/Wrong feedback |
-| Characteristics | Results file and mode pickers, comparison with `fixed_large`, cost vs accuracy with the Pareto front, latency, escalation rate, accuracy per category |
+| Test bench | Route a query (cache, attachments, recorded demo queries; routing is automatic); readings, answer, execution diagram, node and attempt tables, Correct/Wrong feedback |
+| Characteristics | Results file and run pickers, comparison with `fixed_large`, cost vs accuracy with the Pareto front, latency, escalation rate, accuracy per category |
 | Log | Recent routed queries with node events, the always-large savings estimate, feedback labels |
 | Appendix | OpenAI client and `curl` usage, configured models, default limits, endpoints |
 
@@ -299,12 +304,11 @@ serving.
 3. **Overview**: the thesis, and Figure 1-1: pick a recorded query and see which
    tier answered it and where it escalated. Table 1-1 has every system's numbers.
 4. **Test bench**:
-   - Pick a recorded query and route it in `balanced` mode. It is served from the
-     cache: cost $0 and a single `cache` node.
+   - Pick a recorded query and route it. It is served from the cache: cost $0 and a single `cache` node.
    - Untick **Use the cache** and route it again to watch the real path. The tier 1
      samples, verifier and confidence appear in the execution diagram and the node table.
-   - Try "Prove that there are infinitely many prime numbers." in `best` mode to
-     see a higher start tier.
+   - Try "Prove that there are infinitely many prime numbers." and read the plan: the
+     gateway rates it hard and shows where it started and whether it climbed.
    - Attach an image or a PDF with a question.
 5. Click **Wrong** under an answer. The label is stored and the cached answer is
    removed, so the next request is routed again.
@@ -319,7 +323,7 @@ serving.
 
    client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
    reply = client.chat.completions.create(
-       model="neuroroute-cheap",
+       model="neuroroute",
        messages=[{"role": "user", "content": "What is the capital of Australia?"}],
    )
    print(reply.choices[0].message.content, reply.model_extra["neuroroute"]["cost_usd"])
@@ -333,8 +337,8 @@ To record a fresh demo run against the running stack (about $0.02):
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/health` | Liveness, version, configured model per tier, enabled providers |
-| `POST` | `/route` | `{query, mode, use_cache}` -> answer, path, per-node cost/latency/confidence, escalations, `cache_hit` |
-| `POST` | `/route/upload` | Multipart form: `query`, `mode`, `files` (image, audio or PDF); never cached |
+| `POST` | `/route` | `{query, use_cache, mode?}` -> answer, path, per-node cost/latency/confidence, escalations, `cache_hit` |
+| `POST` | `/route/upload` | Multipart form: `query`, `files` (image, audio or PDF), optional `mode`; never cached |
 | `POST` | `/v1/chat/completions` | OpenAI-compatible chat completions (non-streaming and streaming) |
 | `GET` | `/v1/models` | `neuroroute`, `neuroroute-cheap`, `neuroroute-balanced`, `neuroroute-best` |
 | `POST` | `/feedback` | `{query_id, correct, comment?}`; a wrong answer is evicted from the cache |
