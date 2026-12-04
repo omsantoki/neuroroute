@@ -10,7 +10,7 @@ from neuroroute.telemetry.cost import ModelPrice, PriceTable
 from neuroroute.telemetry.store import MemoryTelemetryStore
 from neuroroute.types import NodeKind
 from tests.conftest import FAKE_KEY
-from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder, mechanics_policy
 
 T1, T2, T3 = "openai:tier1-model", "openai:tier2-model", "openai:tier3-model"
 PRICES = PriceTable(
@@ -33,7 +33,7 @@ def make_settings(**overrides) -> Settings:
 
 
 def make_ladder(adapters: dict[str, FakeAdapter], *, settings: Settings | None = None, **kw):
-    policy = load_policy()
+    policy = mechanics_policy()
     store = MemoryTelemetryStore()
     handlers = {
         NodeKind.LLM: LLMNodeHandler(FakeAdapters(adapters), PRICES),
@@ -250,3 +250,61 @@ async def test_latency_cap_falls_back_to_a_finished_sample() -> None:
     assert result.answer == "William Shakespeare" and result.confidence == 0.0
     assert result.stop_reason == "budget_latency"
     assert any("answer taken from t1_s1, unscored" in n for n in result.notes)
+
+
+def make_real_ladder(fakes: dict[str, FakeAdapter], **kw):
+    """Ladder with the bundled policy: per-query budgets, risk and fast lane on."""
+    ladder, store = make_ladder(fakes, **kw)
+    ladder.policy = load_policy()
+    return ladder, store
+
+
+async def test_plan_is_reported() -> None:
+    ladder, _ = make_real_ladder(adapters(["William Shakespeare", "Shakespeare"]))
+    result = await ladder.route(EASY)
+    assert result.plan is not None
+    assert result.plan.start_tier == 1 and result.plan.budget_usd == 0.006
+    assert result.plan.risk == "low"
+
+
+class NeverCalled:
+    async def suggest(self, *args, **kwargs):  # pragma: no cover - must not run
+        raise AssertionError("fast lane must skip the learned router")
+
+
+async def test_fast_lane_skips_router_and_keeps_factual_effort() -> None:
+    fakes = adapters(["William Shakespeare", "Shakespeare"])
+    ladder, _ = make_real_ladder(fakes, suggester=NeverCalled())
+    result = await ladder.route(EASY)
+    assert result.plan is not None and result.plan.fast_lane
+    assert all(o.reasoning_effort == "low" for o in fakes[T1].options)
+
+
+async def test_fast_lane_chat_uses_minimal_reasoning() -> None:
+    fakes = adapters(["Hello! How can I help?", "Hi! How can I help?"])
+    ladder, _ = make_real_ladder(fakes, suggester=NeverCalled())
+    result = await ladder.route("Hi there!")
+    assert result.plan is not None and result.plan.fast_lane
+    assert all(o.reasoning_effort == "minimal" for o in fakes[T1].options)
+
+
+async def test_plan_budget_blocks_escalation() -> None:
+    # Difficulty-1 budget in balanced mode is $0.006; tier 3 alone is estimated above it.
+    fakes = adapters(["Final answer: 1", "Final answer: 2"], ["Final answer: 3", "Final answer: 4"])
+    ladder, _ = make_real_ladder(fakes)
+    result = await ladder.route("What is 6 times 7?")
+    assert result.stop_reason == "budget_cost"
+    assert [a.tier for a in result.attempts] == [1, 2]
+
+
+async def test_high_risk_starts_at_tier2_with_verifier() -> None:
+    fakes = adapters(["unused"], ["Take at most 1200 mg a day.", "At most 1200 mg a day."])
+    verifier_model = "openai:verifier-model"
+    fakes[verifier_model] = FakeAdapter("verifier-model", ['{"score": 0.95, "reason": "ok"}'] * 4)
+    settings = make_settings(model_verifier=verifier_model)
+    ladder, _ = make_real_ladder(fakes, settings=settings)
+    result = await ladder.route("What is the maximum safe dose of ibuprofen per day?")
+    assert result.plan is not None and result.plan.risk == "high" and result.plan.verify_all
+    assert result.attempts[0].tier == 2
+    assert "t2_verify" in result.attempts[0].node_ids
+    assert fakes[T1].calls == []

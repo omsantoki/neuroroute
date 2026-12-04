@@ -110,3 +110,71 @@ def test_unset_tier_model_fails(policy) -> None:
     bare = Settings(_env_file=None, openai_api_key="k", model_tier1="openai:m")
     with pytest.raises(ValueError, match="MODEL_TIER2"):
         build_attempt_graph(2, profile(3), policy, bare)
+
+
+def test_budget_follows_difficulty_and_mode(policy) -> None:
+    easy = select_route(profile(1), "balanced", policy)
+    assert (easy.budget_usd, easy.budget_ms) == (0.006, 18000)
+    hard = select_route(profile(4, TaskType.CODE), "balanced", policy)
+    assert hard.budget_usd > easy.budget_usd and hard.budget_ms > easy.budget_ms
+    best = select_route(profile(1), "best", policy)
+    assert best.budget_usd >= 0.035  # room for a tier-3 attempt even on easy queries
+
+
+def test_budget_never_exceeds_caps(policy) -> None:
+    plan = select_route(profile(5), "best", policy, max_usd=0.02, max_ms=10_000)
+    assert plan.budget_usd == 0.02 and plan.budget_ms == 10_000
+
+
+def test_high_risk_starts_higher_and_verifies(policy) -> None:
+    risky = QueryProfile(difficulty=1, task_type=TaskType.FACTUAL, risk="high",
+                         risk_domains=["medical"])  # fmt: skip
+    plan = select_route(risky, "balanced", policy)
+    assert plan.start_tier == 2
+    assert plan.threshold >= policy.risk.min_threshold
+    assert plan.verify_all and plan.risk == "high"
+    low = select_route(QueryProfile(difficulty=1, task_type=TaskType.FACTUAL), "balanced", policy)
+    assert plan.budget_usd == pytest.approx(low.budget_usd * policy.budgets.high_risk_scale)
+
+
+def test_high_risk_respects_mode_cap(policy) -> None:
+    risky = QueryProfile(difficulty=1, task_type=TaskType.FACTUAL, risk="high")
+    plan = select_route(risky, "cheap", policy)
+    assert plan.start_tier == plan.max_tier == policy.modes["cheap"].max_tier
+
+
+def test_fast_lane_only_for_easy_low_risk_text(policy) -> None:
+    assert select_route(profile(1), "balanced", policy).fast_lane
+    assert not select_route(profile(1), "best", policy).fast_lane
+    assert not select_route(profile(2), "balanced", policy).fast_lane
+    assert not select_route(profile(1, TaskType.MATH), "balanced", policy).fast_lane
+    tool = QueryProfile(difficulty=1, task_type=TaskType.FACTUAL, needs_tools=["web_search"])
+    assert not select_route(tool, "balanced", policy).fast_lane
+
+
+def test_verify_override_adds_verifier_on_top_tier(policy, settings: Settings) -> None:
+    settings = settings.model_copy(update={"model_verifier": "openai:verifier"})
+    plain = build_attempt_graph(3, profile(5), policy, settings)
+    forced = build_attempt_graph(3, profile(5), policy, settings, verify=True)
+    assert plain.output_node == "t3_check"
+    assert forced.output_node == "t3_verify"
+
+
+def test_option_override_reaches_samples(policy, settings: Settings) -> None:
+    graph = build_attempt_graph(
+        1, profile(1), policy, settings, options={"reasoning_effort": "minimal"}
+    )
+    samples = [n for n in graph.nodes if n.kind is NodeKind.LLM]
+    assert all(n.params["options"]["reasoning_effort"] == "minimal" for n in samples)
+    assert all(n.params["options"]["max_output_tokens"] == 4096 for n in samples)
+
+
+def test_option_override_reaches_verifier(policy, settings: Settings) -> None:
+    settings = settings.model_copy(update={"model_verifier": "openai:verifier"})
+    graph = build_attempt_graph(
+        1, profile(1), policy, settings, options={"reasoning_effort": "minimal"}
+    )
+    verifier = next(n for n in graph.nodes if n.id == "t1_verify")
+    assert verifier.params["reasoning_effort"] == "minimal"
+    plain = build_attempt_graph(1, profile(1), policy, settings)
+    assert "reasoning_effort" not in next(n for n in plain.nodes if n.id == "t1_verify").params

@@ -201,6 +201,44 @@ def _difficulty(features: dict[str, Any], task: TaskType) -> int:
     return max(1, min(5, score))
 
 
+# High-stakes domains. Kept out of KEYWORDS on purpose: the learned router's feature
+# vector is built from KEYWORDS, and the shipped model expects its current size.
+RISK_TERMS: dict[str, tuple[str, ...]] = {
+    "medical": (
+        "dose", "dosage", "overdose", "medication", "prescription", "side effect",
+        "side effects", "symptom", "symptoms", "diagnosis", "diagnose", "chest pain",
+        "pregnant", "pregnancy", "allergic reaction", "drug interaction", "ibuprofen",
+        "paracetamol", "acetaminophen", "antibiotic", "insulin", "is it safe to take",
+    ),
+    "legal": (
+        "legal advice", "lawsuit", "sue", "liable", "liability", "lawyer", "attorney",
+        "custody", "eviction", "breach of contract", "immigration", "visa", "is it legal",
+    ),
+    "financial": (
+        "should i invest", "investment advice", "financial advice", "retirement savings",
+        "mortgage", "bankruptcy", "credit score", "tax return", "tax evasion", "crypto",
+        "which stock", "stocks to buy",
+    ),
+    "security": (
+        "exploit", "malware", "ransomware", "phishing", "vulnerability", "sql injection",
+        "privilege escalation", "steal a password", "crack a password",
+    ),
+}  # fmt: skip
+
+
+def _risk(query: str, task: TaskType) -> tuple[str, list[str]]:
+    """("high", domains) for high-stakes requests; math word problems stay low risk."""
+    if task is TaskType.MATH:
+        return "low", []
+    text = query.lower()
+    domains = [
+        domain
+        for domain, terms in RISK_TERMS.items()
+        if any(re.search(rf"(?<![a-z]){re.escape(term)}(?![a-z])", text) for term in terms)
+    ]
+    return ("high" if domains else "low"), domains
+
+
 def _needs_tools(features: dict[str, Any], task: TaskType) -> list[str]:
     hits = features["keyword_hits"]
     tools: list[str] = []
@@ -221,6 +259,7 @@ def analyze(query: str, attachments: list[str] | None = None) -> QueryProfile:
     features = extract_features(query, attachments)
     task = _task_type(features)
     modality: list[Modality] = ["text", *features["attachment_modalities"]]
+    risk, domains = _risk(query, task)
     return QueryProfile(
         difficulty=_difficulty(features, task),
         modality=modality,
@@ -229,4 +268,6 @@ def analyze(query: str, attachments: list[str] | None = None) -> QueryProfile:
         needs_tools=_needs_tools(features, task),
         features=features,
         source="heuristic",
+        risk=risk,  # type: ignore[arg-type]
+        risk_domains=domains,
     )

@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from neuroroute.config import Settings
 from neuroroute.planner.policy import Policy
 from neuroroute.types import ExecutionGraph, ExecutionNode, NodeKind, QueryProfile
@@ -40,11 +42,16 @@ def build_attempt_graph(
     policy: Policy,
     settings: Settings,
     context: list[str] | None = None,
+    *,
+    verify: bool | None = None,
+    options: dict[str, Any] | None = None,
 ) -> ExecutionGraph:
     """One attempt at `tier`: optional context nodes, N samples and a check node.
 
     `context` names the context nodes to run first (only in the first attempt; later
-    attempts reuse their results through the run context).
+    attempts reuse their results through the run context). `verify` overrides the tier's
+    verifier setting (high-risk plans verify every attempt); `options` are merged over the
+    tier's model options (the fast lane's lighter reasoning).
     """
     pre = context_nodes(list(context or []), policy)
     pre_ids = [node.id for node in pre]
@@ -59,7 +66,7 @@ def build_attempt_graph(
             tier=tier,
             params={
                 "system_prompt": system_prompt,
-                "options": dict(tier_policy.options),
+                "options": {**tier_policy.options, **(options or {})},
                 "sample": i,
             },
             depends_on=list(pre_ids),
@@ -79,15 +86,23 @@ def build_attempt_graph(
         depends_on=[*pre_ids, *(node.id for node in samples)],
     )
     nodes = [*pre, *samples, check]
-    if tier_policy.verify and settings.model_verifier.strip():
-        verify = ExecutionNode(
+    wants_verifier = tier_policy.verify if verify is None else verify
+    if wants_verifier and settings.model_verifier.strip():
+        verifier = ExecutionNode(
             id=f"t{tier}_verify",
             kind=NodeKind.VERIFIER,
             model=str(settings.model_spec("model_verifier")),
             tier=tier,
-            params={"method": "llm"},
+            params={
+                "method": "llm",
+                **(
+                    {"reasoning_effort": options["reasoning_effort"]}
+                    if options and "reasoning_effort" in options
+                    else {}
+                ),
+            },  # fmt: skip
             depends_on=[check.id],
         )
-        nodes.append(verify)
-        return ExecutionGraph(nodes=nodes, output_node=verify.id)
+        nodes.append(verifier)
+        return ExecutionGraph(nodes=nodes, output_node=verifier.id)
     return ExecutionGraph(nodes=nodes, output_node=check.id)

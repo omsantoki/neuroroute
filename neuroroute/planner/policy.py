@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from neuroroute.config import MODEL_SETTING_NAMES
-from neuroroute.types import QueryProfile, RoutingMode, TaskType
+from neuroroute.types import PlanSummary, QueryProfile, RoutingMode, TaskType
 
 DEFAULT_POLICY_PATH = Path(__file__).with_name("policies.yaml")
 CALIBRATION_NAME = "calibration.yaml"
@@ -92,6 +92,60 @@ class ContextPolicy(BaseModel):
 CONTEXT_NODES = ("rag", "calculator", "web_search")
 
 
+class BudgetStep(BaseModel):
+    usd: float = Field(gt=0)
+    ms: int = Field(gt=0)
+
+
+class BudgetPolicy(BaseModel):
+    """Per-query compute budget: base by difficulty, scaled by mode and risk."""
+
+    by_difficulty: dict[int, BudgetStep] = Field(default_factory=dict)
+    mode_scale: dict[str, float] = Field(default_factory=dict)
+    high_risk_scale: float = Field(default=1.0, ge=1)
+
+    @field_validator("by_difficulty")
+    @classmethod
+    def _all_levels(cls, value: dict[int, BudgetStep]) -> dict[int, BudgetStep]:
+        if value and set(value) != {1, 2, 3, 4, 5}:
+            raise ValueError("budgets.by_difficulty must define difficulties 1 to 5")
+        return value
+
+
+class RiskPolicy(BaseModel):
+    """How high-risk queries are planned."""
+
+    min_start_tier: int = Field(default=2, ge=1, le=3)
+    min_threshold: float = Field(default=0.9, ge=0, le=1)
+    verify_all: bool = True
+
+
+class FastLanePolicy(BaseModel):
+    """Easy, low-risk queries: no learned-router call, lighter tier-1 options."""
+
+    enabled: bool = False
+    max_difficulty: int = Field(default=1, ge=1, le=5)
+    task_types: list[TaskType] = Field(default_factory=list)
+    modes: list[str] = Field(default_factory=list)
+    task_options: dict[TaskType, dict[str, Any]] = Field(default_factory=dict)
+
+    def options_for(self, profile: QueryProfile) -> dict[str, Any]:
+        """Tier-1 option overrides for a fast-lane query of this task type."""
+        return dict(self.task_options.get(profile.task_type, {}))
+
+    def applies(self, profile: QueryProfile, mode: str) -> bool:
+        return (
+            self.enabled
+            and mode in self.modes
+            and profile.risk == "low"
+            and profile.difficulty <= self.max_difficulty
+            and profile.task_type in self.task_types
+            and not profile.needs_retrieval
+            and not profile.needs_tools
+            and profile.modality == ["text"]
+        )
+
+
 class Policy(BaseModel):
     modes: dict[str, ModePolicy]
     tiers: dict[int, TierPolicy]
@@ -101,6 +155,9 @@ class Policy(BaseModel):
     confidence: ConfidencePolicy = Field(default_factory=ConfidencePolicy)
     prompts: dict[str, str] = Field(default_factory=dict)
     context: dict[str, ContextPolicy] = Field(default_factory=dict)
+    budgets: BudgetPolicy = Field(default_factory=BudgetPolicy)
+    risk: RiskPolicy = Field(default_factory=RiskPolicy)
+    fast_lane: FastLanePolicy = Field(default_factory=FastLanePolicy)
 
     @model_validator(mode="after")
     def _cross_references(self) -> Policy:
@@ -142,9 +199,17 @@ class RoutePlan(BaseModel):
     start_tier: int = Field(ge=1, le=3)
     max_tier: int = Field(ge=1, le=3)
     threshold: float = Field(ge=0, le=1)
+    budget_usd: float = Field(default=0.05, ge=0)
+    budget_ms: int = Field(default=30_000, ge=0)
+    risk: Literal["low", "high"] = "low"
+    verify_all: bool = False
+    fast_lane: bool = False
 
     def tiers(self) -> list[int]:
         return list(range(self.start_tier, self.max_tier + 1))
+
+    def summary(self) -> PlanSummary:
+        return PlanSummary(**self.model_dump(exclude={"mode"}))
 
 
 def deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
@@ -188,8 +253,32 @@ def rule_tier(profile: QueryProfile, policy: Policy) -> int:
     return rule.tier if rule else 1
 
 
-def select_route(profile: QueryProfile, mode: RoutingMode, policy: Policy) -> RoutePlan:
-    """Apply the first matching rule, then the mode's offset and cap."""
+def allocate_budget(
+    profile: QueryProfile,
+    mode: RoutingMode,
+    policy: Policy,
+    max_usd: float = 0.05,
+    max_ms: int = 30_000,
+) -> tuple[float, int]:
+    """(usd, ms) for one query: difficulty base x mode scale x risk scale, capped."""
+    step = policy.budgets.by_difficulty.get(profile.difficulty)
+    if step is None:
+        return max_usd, max_ms
+    scale = policy.budgets.mode_scale.get(mode, 1.0)
+    if profile.risk == "high":
+        scale *= policy.budgets.high_risk_scale
+    return min(max_usd, round(step.usd * scale, 6)), min(max_ms, int(step.ms * scale))
+
+
+def select_route(
+    profile: QueryProfile,
+    mode: RoutingMode,
+    policy: Policy,
+    *,
+    max_usd: float = 0.05,
+    max_ms: int = 30_000,
+) -> RoutePlan:
+    """Apply the first matching rule, the mode's offset and cap, risk and the budget."""
     mode_policy = policy.modes[mode]
     rule = next((r for r in policy.rules if r.matches(profile)), None)
     base_tier = rule.tier if rule else 1
@@ -199,12 +288,23 @@ def select_route(profile: QueryProfile, mode: RoutingMode, policy: Policy) -> Ro
     defined = sorted(t for t in policy.tiers if t <= mode_policy.max_tier)
     max_tier = defined[-1]
     start = max(1, min(max_tier, base_tier + mode_policy.tier_offset))
+    threshold = mode_policy.threshold
+    high_risk = profile.risk == "high"
+    if high_risk:
+        start = max(start, min(policy.risk.min_start_tier, max_tier))
+        threshold = max(threshold, policy.risk.min_threshold)
     # Snap to a defined tier at or below the computed start.
     start = max(t for t in defined if t <= start)
+    budget_usd, budget_ms = allocate_budget(profile, mode, policy, max_usd, max_ms)
     return RoutePlan(
         mode=mode,
         rule=rule_name,
         start_tier=start,
         max_tier=max_tier,
-        threshold=mode_policy.threshold,
+        threshold=threshold,
+        budget_usd=budget_usd,
+        budget_ms=budget_ms,
+        risk=profile.risk,
+        verify_all=high_risk and policy.risk.verify_all,
+        fast_lane=policy.fast_lane.applies(profile, mode),
     )

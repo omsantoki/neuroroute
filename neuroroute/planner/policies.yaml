@@ -42,6 +42,40 @@ context:
   calculator: {enabled: true}     # exact result for arithmetic, percentages, equations
   web_search: {enabled: true}     # only when TAVILY_API_KEY is set
 
+# Per-query compute budget (SNH-AI-02: "how much compute budget to allocate").
+# Base by difficulty, times the mode scale, times high_risk_scale for high-risk queries,
+# never above MAX_COST_PER_QUERY_USD / MAX_LATENCY_MS.
+budgets:
+  by_difficulty:
+    1: {usd: 0.006, ms: 18000}
+    2: {usd: 0.010, ms: 22000}
+    3: {usd: 0.020, ms: 26000}
+    4: {usd: 0.035, ms: 30000}
+    5: {usd: 0.050, ms: 30000}
+  # balanced keeps the flagship for difficulty 4-5; best always leaves room for a tier-3
+  # attempt (~$0.03); cheap tops out at tier 2 anyway.
+  mode_scale: {cheap: 1.0, balanced: 1.0, best: 6.0}
+  high_risk_scale: 2.0
+
+# High-stakes requests (medical, legal, financial, security): start higher, verify every
+# attempt (tier 3 included) and require a higher confidence.
+risk:
+  min_start_tier: 2
+  min_threshold: 0.90
+  verify_all: true
+
+# Easy, low-risk chat/factual queries skip the learned router. Chat also runs tier 1
+# (samples and verifier) with minimal reasoning; factual recall keeps the normal effort,
+# because minimal reasoning lost trivia answers in the benchmark. Escalated attempts use
+# the normal tier options.
+fast_lane:
+  enabled: true
+  max_difficulty: 1
+  task_types: [chat, factual]
+  modes: [cheap, balanced]
+  task_options:
+    chat: {reasoning_effort: minimal}
+
 # Ladder limits
 min_attempt_ms: 1500         # do not start an attempt with less time than this left
 context_max_chars: 4000      # previous answer is truncated to this many characters

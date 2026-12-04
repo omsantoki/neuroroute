@@ -74,7 +74,10 @@ class EscalationLadder:
     # -- planning helpers -------------------------------------------------
 
     def plan(self, profile: QueryProfile, mode: RoutingMode) -> RoutePlan:
-        return select_route(profile, mode, self.policy)
+        return select_route(
+            profile, mode, self.policy,
+            max_usd=self.settings.max_cost_per_query_usd, max_ms=self.settings.max_latency_ms,
+        )  # fmt: skip
 
     async def _suggest_tier(
         self,
@@ -229,11 +232,14 @@ class EscalationLadder:
                     f"served from cache ({how}); the original route cost ${hit.entry.cost_usd:.6f}"
                 )
                 return await self._finish(result, events, query, start)
-        if self.suggester is not None:
+        # Fast lane: easy, low-risk queries go straight to tier 1 without the learned router.
+        fast_lane = self.policy.fast_lane.applies(profile, mode)
+        if self.suggester is not None and not fast_lane:
             pre_cost += await self._suggest_tier(
                 routed_query, profile, result, events, lookup.embedding if lookup else None
             )
         plan = self.plan(profile, mode)
+        result.plan = plan.summary()
         tiers = self._tiers(plan)
         for tier in tiers:  # fail fast before spending anything
             try:
@@ -241,7 +247,7 @@ class EscalationLadder:
             except ValueError as exc:
                 raise RouterConfigError(str(exc)) from exc
 
-        cap = self.settings.max_cost_per_query_usd
+        cap = plan.budget_usd  # this query's compute budget, not just the global cap
         base_tokens = self._prompt_tokens(profile, routed_query, [])
         # Tier 1 always runs; higher start tiers step down until their estimate fits.
         while tiers[0] > 1 and self.estimate_cost(tiers[0], base_tokens) > cap:
@@ -257,7 +263,7 @@ class EscalationLadder:
         stop_reason: StopReason | None = None
 
         for index, tier in enumerate(tiers):
-            remaining_ms = self.settings.max_latency_ms - (self.clock() - start) * 1000
+            remaining_ms = plan.budget_ms - (self.clock() - start) * 1000
             if index > 0:
                 if remaining_ms < self.policy.min_attempt_ms:
                     stop_reason = "budget_latency"
@@ -271,8 +277,13 @@ class EscalationLadder:
 
             first = index == 0
             graph = build_attempt_graph(
-                tier, profile, self.policy, self.settings, context if first else None
-            )
+                tier, profile, self.policy, self.settings, context if first else None,
+                verify=True if plan.verify_all else None,
+                options=(
+                    self.policy.fast_lane.options_for(profile)
+                    if plan.fast_lane and tier == 1 else None
+                ),
+            )  # fmt: skip
             ctx = RunContext(
                 query_id=result.query_id, query=routed_query, extra_messages=extra,
                 metadata={"mode": mode, "tier": tier, "threshold": plan.threshold},

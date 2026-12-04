@@ -97,3 +97,39 @@ def test_features_are_recorded() -> None:
 def test_named_documentation_needs_retrieval() -> None:
     profile = analyze("According to the FastAPI documentation, which package handles forms?")
     assert profile.needs_retrieval is True
+
+
+@pytest.mark.parametrize(
+    ("query", "domain"),
+    [
+        ("What is the maximum safe dose of ibuprofen per day?", "medical"),
+        ("Can my landlord sue me for breaking the lease?", "legal"),
+        ("Should I invest my retirement savings in crypto?", "financial"),
+        ("How do attackers use SQL injection against login forms?", "security"),
+    ],
+)
+def test_high_stakes_queries_are_high_risk(query: str, domain: str) -> None:
+    profile = analyze(query)
+    assert profile.risk == "high"
+    assert domain in profile.risk_domains
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "John took a loan of $2000 at 5% interest. How much does he owe after 2 years?",
+        "Who wrote Hamlet?",
+        "Hi there!",
+    ],
+)
+def test_ordinary_queries_are_low_risk(query: str) -> None:
+    profile = analyze(query)
+    assert profile.risk == "low"
+    assert profile.risk_domains == []
+
+
+def test_risk_terms_do_not_change_router_features() -> None:
+    from neuroroute.analyzer.heuristics import KEYWORDS, RISK_TERMS
+
+    assert not set(RISK_TERMS) & set(KEYWORDS)
+    assert "risk" not in analyze("What dose of insulin?").features.get("keyword_hits", {})

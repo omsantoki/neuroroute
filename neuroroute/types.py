@@ -69,6 +69,9 @@ class QueryProfile(BaseModel):
     source: Literal["heuristic", "learned", "llm"] = "heuristic"
     # Starting tier chosen by the learned router (or the LLM tie-break); None = policy rules.
     suggested_tier: int | None = Field(default=None, ge=1, le=3)
+    # High-stakes request (medical, legal, financial, security advice): verified harder.
+    risk: Literal["low", "high"] = "low"
+    risk_domains: list[str] = Field(default_factory=list)
 
 
 class ExecutionNode(BaseModel):
@@ -192,6 +195,20 @@ class AttemptSummary(BaseModel):
     error: str | None = None
 
 
+class PlanSummary(BaseModel):
+    """What the planner decided for a query: where to start, the bar, the budget."""
+
+    rule: str
+    start_tier: int = Field(ge=1, le=3)
+    max_tier: int = Field(ge=1, le=3)
+    threshold: float = Field(ge=0, le=1)
+    budget_usd: float = Field(ge=0)
+    budget_ms: int = Field(ge=0)
+    risk: Literal["low", "high"] = "low"
+    verify_all: bool = False
+    fast_lane: bool = False
+
+
 class RouteResult(BaseModel):
     """Final answer returned by the gateway, with the path it took."""
 
@@ -210,3 +227,4 @@ class RouteResult(BaseModel):
     notes: list[str] = Field(default_factory=list)
     cache_hit: bool = False
     cached_from: str | None = None  # query id of the route whose answer was reused
+    plan: PlanSummary | None = None  # absent for cache hits

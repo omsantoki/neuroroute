@@ -50,14 +50,19 @@ def parse_score(text: str) -> tuple[float | None, str]:
 
 
 async def verify_answer(
-    adapter: LLMAdapter, question: str, answer: str, context: str = ""
+    adapter: LLMAdapter,
+    question: str,
+    answer: str,
+    context: str = "",
+    *,
+    reasoning_effort: str = "low",
 ) -> Verdict | None:
     prompt = f"QUESTION:\n{question}\n\nANSWER:\n{answer}"
     if context:
         prompt = f"CONTEXT:\n{context[:6000]}\n\n{prompt}"
     result = await adapter.complete(
         [{"role": "system", "content": VERIFIER_PROMPT}, {"role": "user", "content": prompt}],
-        CompletionOptions(reasoning_effort="low", max_output_tokens=2000,
+        CompletionOptions(reasoning_effort=reasoning_effort, max_output_tokens=2000,
                           response_format={"type": "json_object"}),
     )  # fmt: skip
     score, reason = parse_score(result.text)
@@ -115,8 +120,9 @@ class LLMVerifierHandler:
         context = check.data.get("context_text", context)
         try:
             verdict = await verify_answer(
-                self.adapters.get(node.model or ""), ctx.query, check.output, context
-            )
+                self.adapters.get(node.model or ""), ctx.query, check.output, context,
+                reasoning_effort=node.params.get("reasoning_effort", "low"),
+            )  # fmt: skip
         except AdapterError as exc:
             verdict, failure = None, str(exc)
         else:

@@ -22,7 +22,7 @@ from neuroroute.planner.policy import load_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore
 from neuroroute.types import NodeKind, QueryProfile
 from tests.conftest import FAKE_KEY
-from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder
+from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder, mechanics_policy
 
 EASY, HARD = [1.0, 0.0], [0.0, 1.0]
 
@@ -137,7 +137,7 @@ async def test_suggester_reuses_a_matching_embedding(tmp_path) -> None:
 
 
 async def test_ladder_uses_suggested_tier(tmp_path) -> None:
-    policy = load_policy(calibration=False)
+    policy = mechanics_policy(calibration=False)
     t3 = FakeAdapter("t3", ["William Shakespeare"])
     settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
                         model_tier2="openai:t2", model_tier3="openai:t3")  # fmt: skip

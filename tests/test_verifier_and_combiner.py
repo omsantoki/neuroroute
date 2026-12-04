@@ -137,3 +137,12 @@ def test_skipping_never_changes_the_decision() -> None:
                 for score in (0.0, 0.25, 0.5, 0.75, 1.0):
                     with_score = combine_components({**components, "verifier": score}, POLICY)
                     assert (with_score >= threshold) == (without >= threshold)
+
+
+async def test_verifier_effort_comes_from_node_params() -> None:
+    adapter = FakeAdapter("verifier", ['{"score": 1.0, "reason": "ok"}'] * 2)
+    handler = LLMVerifierHandler(FakeAdapters({"openai:verifier": adapter}), POLICY)
+    await handler(NODE, RunContext("q", "Capital of France?"), {"t1_check": CHECK})
+    fast = NODE.model_copy(update={"params": {"method": "llm", "reasoning_effort": "minimal"}})
+    await handler(fast, RunContext("q", "Capital of France?"), {"t1_check": CHECK})
+    assert [o.reasoning_effort for o in adapter.options] == ["low", "minimal"]
