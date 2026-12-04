@@ -60,6 +60,10 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 
 _WH_WORDS = ("who", "what", "when", "where", "which", "whom", "whose")
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_EMBEDDED_WH = re.compile(
+    r"\b(?:which|what|who|whom|whose|where|when|how (?:many|much|long|old|far|tall))\b"
+)
 _IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff"}
 _AUDIO_EXT = {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm", ".aac"}
 _PDF_EXT = {".pdf"}
@@ -102,6 +106,9 @@ def _question_type(text: str, stripped: str) -> str:
         return "wh"
     if first in ("is", "are", "do", "does", "did", "can", "could", "should", "will", "was"):
         return "yes_no"
+    # "Richard Daley was mayor of which city?"; word problems (several numbers) stay open.
+    if "?" in text and _EMBEDDED_WH.search(text) and len(_NUMBER.findall(text)) < 2:
+        return "wh"
     if stripped.endswith("?") or "?" in text:
         return "open"
     return "imperative"
@@ -203,16 +210,18 @@ def _difficulty(features: dict[str, Any], task: TaskType) -> int:
 
 # High-stakes domains. Kept out of KEYWORDS on purpose: the learned router's feature
 # vector is built from KEYWORDS, and the shipped model expects its current size.
+# RISK_TERMS flag on their own; RISK_TOPICS flag only in a request for personal advice
+# ("my insulin pen ran out, how many units should I take?"), so "the plural of
+# 'diagnosis'" or "a novel about a lawyer" stay low risk.
 RISK_TERMS: dict[str, tuple[str, ...]] = {
     "medical": (
         "dose", "dosage", "overdose", "medication", "prescription", "side effect",
-        "side effects", "symptom", "symptoms", "diagnosis", "diagnose", "chest pain",
-        "pregnant", "pregnancy", "allergic reaction", "drug interaction", "ibuprofen",
+        "side effects", "chest pain", "allergic reaction", "drug interaction", "ibuprofen",
         "paracetamol", "acetaminophen", "antibiotic", "insulin", "is it safe to take",
     ),
     "legal": (
-        "legal advice", "lawsuit", "sue", "liable", "liability", "lawyer", "attorney",
-        "custody", "eviction", "breach of contract", "immigration", "visa", "is it legal",
+        "legal advice", "lawsuit", "sue", "liable", "liability", "custody", "eviction",
+        "breach of contract", "immigration", "visa", "is it legal",
     ),
     "financial": (
         "should i invest", "investment advice", "financial advice", "retirement savings",
@@ -224,17 +233,53 @@ RISK_TERMS: dict[str, tuple[str, ...]] = {
         "privilege escalation", "steal a password", "crack a password",
     ),
 }  # fmt: skip
+RISK_TOPICS: dict[str, tuple[str, ...]] = {
+    "medical": (
+        "medicine", "medicines", "meds", "drug", "drugs", "pill", "pills", "tablet",
+        "tablets", "doctor", "symptom", "symptoms", "diagnosis", "pain", "fever", "rash",
+        "mole", "melanoma", "cancer", "tumor", "tumour", "blood pressure", "heart attack",
+        "stroke", "diabetes", "infection", "injury", "wound", "vaccine", "surgery",
+        "pregnant", "pregnancy", "mg", "units",
+    ),
+    "legal": (
+        "law", "legally", "lawyer", "attorney", "police", "court", "judge", "contract",
+        "clause", "non-compete", "a will", "my will", "last will", "inherit", "inheritance",
+        "landlord", "tenant", "deposit", "employer", "fire me", "fired", "divorce", "arrest",
+        "rights", "copyright", "trademark", "patent",
+    ),
+    "financial": (
+        "invest", "investing", "investment", "stock", "stocks", "shares", "bitcoin",
+        "401k", "ira", "pension", "retirement", "savings", "loan", "debt", "tax", "taxes",
+        "deduct", "deduction", "insurance", "portfolio", "bonds", "index funds",
+        "credit card",
+    ),
+    "security": (
+        "password", "passwords", "firewall", "antivirus", "ssh", "hacked", "hack", "login",
+        "2fa", "two-factor", "encryption", "vpn", "scam", "wifi", "admin rights",
+    ),
+}  # fmt: skip
+_PERSONAL = re.compile(r"\b(?:i|i'm|i've|i'd|my|me|mine|we|our|us)\b")
+_ADVICE = re.compile(
+    r"\b(?:should|can|could|may|must|do i|does my|is it|am i|how (?:do|should|can|much|many)"
+    r"|what (?:dose|dosage|should)|when should)\b"
+)
+
+
+def _any_term(text: str, terms: tuple[str, ...]) -> bool:
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", text) for t in terms)
 
 
 def _risk(query: str, task: TaskType) -> tuple[str, list[str]]:
-    """("high", domains) for high-stakes requests; math word problems stay low risk."""
-    if task is TaskType.MATH:
-        return "low", []
+    """("high", domains) for high-stakes requests; math word problems (two or more
+    numbers) stay low risk."""
     text = query.lower()
+    if task is TaskType.MATH and len(_NUMBER.findall(text)) >= 2:
+        return "low", []
+    advice = bool(_PERSONAL.search(text)) and ("?" in text or bool(_ADVICE.search(text)))
     domains = [
         domain
-        for domain, terms in RISK_TERMS.items()
-        if any(re.search(rf"(?<![a-z]){re.escape(term)}(?![a-z])", text) for term in terms)
+        for domain in RISK_TERMS
+        if _any_term(text, RISK_TERMS[domain]) or advice and _any_term(text, RISK_TOPICS[domain])
     ]
     return ("high" if domains else "low"), domains
 

@@ -123,6 +123,10 @@ class EscalationLadder:
         if profile.needs_retrieval and self.settings.rag_enabled:
             wanted.append("rag")
         wanted += [t for t in ("calculator", "web_search") if t in profile.needs_tools]
+        return self._available_context(wanted)
+
+    def _available_context(self, wanted: list[str]) -> list[str]:
+        """The context nodes in `wanted` that are enabled and have a handler."""
         names = []
         for name in wanted:
             kind = CONTEXT_KINDS[name][0]
@@ -259,6 +263,15 @@ class EscalationLadder:
         spent = pre_cost
         extra: list[dict[str, Any]] = []
         context = self.context_for(profile)
+        task = self.policy.task(profile.task_type)
+        if task.skip_escalation_tiers:  # the starting tier always runs
+            tiers = [tiers[0], *(t for t in tiers[1:] if t not in task.skip_escalation_tiers)]
+        # An escalated attempt looks the facts up first when the task asks for it.
+        lookup_nodes = (
+            self._available_context(["web_search"])
+            if task.lookup_on_escalation and "web_search" not in context
+            else []
+        )
         shared: dict[str, NodeResult] = {}
         best: AttemptSummary | None = None
         stop_reason: StopReason | None = None
@@ -277,8 +290,9 @@ class EscalationLadder:
                     break
 
             first = index == 0
+            pre = context if first else (lookup_nodes or None)
             graph = build_attempt_graph(
-                tier, profile, self.policy, self.settings, context if first else None,
+                tier, profile, self.policy, self.settings, pre,
                 verify=True if plan.verify_all else None,
                 options=(
                     self.policy.fast_lane.options_for(profile)
@@ -298,6 +312,9 @@ class EscalationLadder:
             attempt.latency_ms = (self.clock() - attempt_start) * 1000
             if first:
                 shared = {name: node_results[name] for name in context if name in node_results}
+            elif lookup_nodes:  # the lookup runs once; later attempts reuse it
+                shared.update({n: node_results[n] for n in lookup_nodes if n in node_results})
+                lookup_nodes = []
             spent += attempt.cost_usd
             result.attempts.append(attempt)
             result.nodes.extend(node_results.values())

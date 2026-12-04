@@ -251,3 +251,31 @@ async def test_failed_lookup_still_answers() -> None:
     assert result.answer == "Sam Altman"
     node = next(n for n in result.nodes if n.node_id == "web_search")
     assert node.error
+
+
+async def test_unsure_factual_skips_tier2_and_looks_up_before_tier3() -> None:
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=WIKI_PAGES))
+    )
+    policy = load_policy()
+    t1 = FakeAdapter("t1", ["Central line", "Bakerloo line"])
+    t2 = FakeAdapter("t2", ["Victoria line"])
+    t3 = FakeAdapter("t3", ["The Jubilee line"])
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                        model_tier2="openai:t2", model_tier3="openai:t3")  # fmt: skip
+    embedder = FakeEmbedder({"Central line": [1.0, 0.0], "Bakerloo line": [0.0, 1.0]})
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(
+            FakeAdapters({"openai:t1": t1, "openai:t2": t2, "openai:t3": t3})
+        ),  # fmt: skip
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, embedder),
+        NodeKind.TOOL: ToolHandler(WikipediaSearch(client=client)),
+    }
+    ladder = EscalationLadder(settings, policy, handlers)
+    result = await ladder.route("Which London Underground line connects with every other line?")
+    assert result.profile.task_type.value == "factual"
+    assert [a.tier for a in result.attempts] == [1, 3] and t2.calls == []
+    assert result.path.index("web_search") > result.path.index("t1_check")
+    system = " ".join(m["content"] for m in t3.calls[0] if m["role"] == "system")
+    assert "OpenAI is an AI research organisation." in system
+    assert result.answer == "The Jubilee line"

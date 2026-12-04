@@ -128,9 +128,12 @@ def make_pdf(*pages: str) -> bytes:
 
 
 def mechanics_policy(**kwargs: Any) -> Any:
-    """The bundled policy without per-query budgets or the fast lane, for tests of the
-    ladder's mechanics (the global caps apply, every query uses the learned router)."""
+    """The bundled policy without per-query budgets, the fast lane or task policies, for
+    tests of the ladder's mechanics (the global caps apply, every query uses the learned
+    router and the full tier ladder)."""
     from neuroroute.planner.policy import BudgetPolicy, FastLanePolicy, load_policy
 
     policy = load_policy(**kwargs)
-    return policy.model_copy(update={"budgets": BudgetPolicy(), "fast_lane": FastLanePolicy()})
+    return policy.model_copy(
+        update={"budgets": BudgetPolicy(), "fast_lane": FastLanePolicy(), "tasks": {}}
+    )

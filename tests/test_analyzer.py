@@ -133,3 +133,15 @@ def test_risk_terms_do_not_change_router_features() -> None:
 
     assert not set(RISK_TERMS) & set(KEYWORDS)
     assert "risk" not in analyze("What dose of insulin?").features.get("keyword_hits", {})
+
+
+def test_embedded_wh_question_is_factual() -> None:
+    assert (
+        analyze("Richard Daley was mayor of which city for 21 years?").task_type.value == "factual"
+    )
+    assert analyze("The age of the railway began in which year?").task_type.value == "factual"
+
+
+def test_word_problem_with_numbers_is_not_factual() -> None:
+    query = "Of the 20 cars, 12 are automatic and 4 are manual. How many are semi-automatic?"
+    assert analyze(query).task_type.value != "factual"

@@ -127,13 +127,13 @@ def test_budget_never_exceeds_caps(policy) -> None:
 
 
 def test_high_risk_starts_higher_and_verifies(policy) -> None:
-    risky = QueryProfile(difficulty=1, task_type=TaskType.FACTUAL, risk="high",
+    risky = QueryProfile(difficulty=1, task_type=TaskType.CHAT, risk="high",
                          risk_domains=["medical"])  # fmt: skip
     plan = select_route(risky, "balanced", policy)
     assert plan.start_tier == 2
     assert plan.threshold >= policy.risk.min_threshold
     assert plan.verify_all and plan.risk == "high"
-    low = select_route(QueryProfile(difficulty=1, task_type=TaskType.FACTUAL), "balanced", policy)
+    low = select_route(QueryProfile(difficulty=1, task_type=TaskType.CHAT), "balanced", policy)
     assert plan.budget_usd == pytest.approx(low.budget_usd * policy.budgets.high_risk_scale)
 
 
@@ -202,3 +202,16 @@ def test_without_floor_the_suggestion_replaces_the_rule(policy) -> None:
     no_floor = policy.model_copy(update={"start_from_difficulty": False})
     plan = select_route(suggested(4, TaskType.MATH, 1), "balanced", no_floor)
     assert plan.start_tier == 1 and plan.rule == "learned-suggestion"
+
+
+def test_task_minimum_raises_the_budget(policy) -> None:
+    factual = select_route(profile(1, TaskType.FACTUAL), "balanced", policy)
+    chat = select_route(profile(1, TaskType.CHAT), "balanced", policy)
+    task = policy.task(TaskType.FACTUAL)
+    assert factual.budget_usd == task.min_budget_usd > chat.budget_usd
+    assert factual.budget_ms == task.min_budget_ms > chat.budget_ms
+
+
+def test_task_minimum_never_exceeds_the_caps(policy) -> None:
+    plan = select_route(profile(1, TaskType.FACTUAL), "balanced", policy, max_usd=0.01, max_ms=5000)
+    assert (plan.budget_usd, plan.budget_ms) == (0.01, 5000)

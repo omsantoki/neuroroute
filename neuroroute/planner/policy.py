@@ -97,6 +97,15 @@ class BudgetStep(BaseModel):
     ms: int = Field(gt=0)
 
 
+class TaskPolicy(BaseModel):
+    """Escalation path and budget floor for one task type."""
+
+    skip_escalation_tiers: list[int] = Field(default_factory=list)
+    lookup_on_escalation: bool = False  # web search before an escalated attempt
+    min_budget_usd: float = Field(default=0.0, ge=0)
+    min_budget_ms: int = Field(default=0, ge=0)
+
+
 class BudgetPolicy(BaseModel):
     """Per-query compute budget: base by difficulty, scaled by mode and risk."""
 
@@ -161,6 +170,7 @@ class Policy(BaseModel):
     # On: the first matching difficulty rule is the lowest start tier and the learned
     # router can only raise it. Off: the learned suggestion replaces the rule tier.
     start_from_difficulty: bool = False
+    tasks: dict[TaskType, TaskPolicy] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _cross_references(self) -> Policy:
@@ -184,6 +194,9 @@ class Policy(BaseModel):
         if not self.rules:
             raise ValueError("policy needs at least one rule")
         return self
+
+    def task(self, task_type: TaskType) -> TaskPolicy:
+        return self.tasks.get(task_type) or TaskPolicy()
 
     def context_enabled(self, name: str) -> bool:
         entry = self.context.get(name)
@@ -263,14 +276,18 @@ def allocate_budget(
     max_usd: float = 0.05,
     max_ms: int = 30_000,
 ) -> tuple[float, int]:
-    """(usd, ms) for one query: difficulty base x mode scale x risk scale, capped."""
+    """(usd, ms) for one query: difficulty base x mode scale x risk scale, raised to the
+    task's minimum, capped."""
     step = policy.budgets.by_difficulty.get(profile.difficulty)
     if step is None:
         return max_usd, max_ms
     scale = policy.budgets.mode_scale.get(mode, 1.0)
     if profile.risk == "high":
         scale *= policy.budgets.high_risk_scale
-    return min(max_usd, round(step.usd * scale, 6)), min(max_ms, int(step.ms * scale))
+    task = policy.task(profile.task_type)
+    usd = max(round(step.usd * scale, 6), task.min_budget_usd)
+    ms = max(int(step.ms * scale), task.min_budget_ms)
+    return min(max_usd, usd), min(max_ms, ms)
 
 
 def select_route(

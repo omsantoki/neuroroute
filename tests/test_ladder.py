@@ -263,7 +263,9 @@ async def test_plan_is_reported() -> None:
     ladder, _ = make_real_ladder(adapters(["William Shakespeare", "Shakespeare"]))
     result = await ladder.route(EASY)
     assert result.plan is not None
-    assert result.plan.start_tier == 1 and result.plan.budget_usd == 0.006
+    # "Who wrote Hamlet?" is factual: the factual task floor sets its budget.
+    factual = ladder.policy.task(result.profile.task_type)
+    assert result.plan.start_tier == 1 and result.plan.budget_usd == factual.min_budget_usd
     assert result.plan.risk == "low"
 
 

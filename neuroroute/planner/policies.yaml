@@ -42,6 +42,17 @@ rules:
 # query and changed none of their answers (20261204T150115Z vs 20261204T150349Z).
 start_from_difficulty: false
 
+# Per-task escalation. Trivia is recall: tier 2 knows little more than tier 1, and the
+# tier 1 -> 2 climb used the whole 18 s budget of easy factual queries before the flagship
+# could answer. Unsure factual answers go straight to tier 3, which first looks the facts
+# up (Wikipedia without a Tavily key); the floor leaves room for that one attempt.
+tasks:
+  factual:
+    skip_escalation_tiers: [2]
+    lookup_on_escalation: true
+    min_budget_usd: 0.04
+    min_budget_ms: 30000
+
 # Context nodes run once, before the samples of the first attempt, and are reused when
 # the ladder escalates. Each is added only when the profile needs it and its handler exists.
 context:
