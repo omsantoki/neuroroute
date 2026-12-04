@@ -21,40 +21,63 @@ open-ended items) `gpt-5-mini` against a reference answer.
 
 ### Large held-out set: 1,062 questions
 
-From `benchmark/results/20261204T181347Z.json`: 1,062 GSM8K, TriviaQA and MBPP questions
+From `benchmark/results/20261204T192211Z.json`: 1,062 GSM8K, TriviaQA and MBPP questions
 that share nothing with the development set. Accuracy is shown with its 95% interval.
+The 35 items affected by the [no-keyword fix](#prompts-with-no-keywords) were re-run and
+merged into the `20261204T181347Z` run; every other item's route is unchanged.
 
 | System | Accuracy | Avg cost / query | p50 latency | p95 latency |
 |---|---:|---:|---:|---:|
-| **NeuroRoute** | **93.7%** (92.1-95.0) | **$0.00130** | 7.31 s | 18.14 s |
-| Fixed small (tier 1 only) | 87.9% (85.8-89.7) | $0.00012 | 2.17 s | 5.61 s |
-| Fixed mid (tier 2 only) | 91.4% (89.6-93.0) | $0.00046 | 4.44 s | 11.84 s |
-| Fixed large (tier 3 only) | 94.4% (92.8-95.6) | $0.00389 | 2.42 s | 5.01 s |
+| **NeuroRoute** | **93.7%** (92.1-95.0) | **$0.00130** | 7.29 s | 18.37 s |
+| Fixed small (tier 1 only) | 88.2% (86.2-90.0) | $0.00012 | 2.16 s | 5.81 s |
+| Fixed mid (tier 2 only) | 91.5% (89.7-93.1) | $0.00046 | 4.42 s | 11.75 s |
+| Fixed large (tier 3 only) | 94.4% (92.8-95.6) | $0.00389 | 2.42 s | 4.92 s |
 
-- **Against always using the large model:** 66.6% cheaper for 0.7 fewer points; the
-  intervals overlap. Trivia: 419 of 450 against the flagship's 420.
-- **Against the mid-size model:** 2.3 points more accurate at about three times its cost.
+- **Against always using the large model:** 66.7% cheaper for 0.7 fewer points; the
+  intervals overlap. Trivia: 418 of 450 against the flagship's 420.
+- **Against the mid-size model:** 2.2 points more accurate at about three times its cost.
 - **Perfect router:** sending each question to the cheapest tier that got it right would
   score 96.6% at $0.00030. NeuroRoute captures 72% of that router's saving.
-- **Confidence means something:** of the 941 answers reported at 0.9 or more, 95% were
-  right; of the 13 below 0.5, 15% were.
+- **Confidence means something:** of the 942 answers reported at 0.9 or more, 95% were
+  right; of the 12 below 0.5, 17% were.
 - **Latency is the price of checking:** the median answer takes 7.3 s against 2.4 s for a
   single flagship call, because NeuroRoute samples twice and verifies.
 
 ### Hard factual set: SimpleQA
 
-From `benchmark/results/hard/20261204T161122Z.json`: 100 SimpleQA questions, short facts
-that models often get wrong, graded by `gpt-5-mini` against the reference answer.
+From `benchmark/results/hard/20261204T192212Z.json`: 100 SimpleQA questions, short facts
+that models often get wrong, graded by `gpt-5-mini` against the reference answer (the 11
+items affected by the no-keyword fix re-run and merged into `20261204T161122Z`).
 
 | System | Accuracy | Avg cost / query |
 |---|---:|---:|
-| **NeuroRoute** | **68%** | **$0.0055** |
+| **NeuroRoute** | **71%** | **$0.0059** |
 | Fixed mid (tier 2 only) | 13% | $0.0006 |
-| Fixed large (tier 3 only) | 62% | $0.0118 |
+| Fixed large (tier 3 only) | 63% | $0.0125 |
 
-NeuroRoute beats the flagship by 6 points at half its cost: when the small model is
+NeuroRoute beats the flagship by 8 points at half its cost: when the small model is
 unsure about a fact, it skips the mid tier and asks the flagship with a Wikipedia lookup
 attached, instead of relying on the flagship's memory alone.
+
+### Prompts with no keywords
+
+A prompt that matches no keyword and is not a question ("Give me the DOI of ...",
+"Design a rate limiter ...") used to be typed as chat at difficulty 1: fast lane on
+`gpt-5-nano` with minimal reasoning, the "reply briefly" chat prompt, and a $0.006
+budget too small for a tier 3 attempt. These *unmatched* prompts now go through the
+learned router, use the default prompt and get a $0.04 floor; real greetings keep the
+fast lane. The budget also never drops below what the planned start tier needs, so a
+tier picked by the learned router is not stepped back down.
+
+| Items with no keyword | Before | After | Fixed large |
+|---|---:|---:|---:|
+| SimpleQA (11 of the hard set) | 2/11 at $0.0015 | **5/11** at $0.0049 | 7/11 at $0.0171 |
+| Large set (35 GSM8K/TriviaQA) | 32/35 at $0.00063 | 32/35 at $0.00057 | 32/35 at $0.0033 |
+| Hand-written, easy (`unmatched.jsonl`, 31) | 31/31 at $0.00027 | 31/31 at $0.00045 | 31/31 at $0.0017 |
+
+Before the fix, 8 of the 11 SimpleQA items stopped at tier 2 for lack of budget; now 7
+reach tier 3. On easy prompts the fix costs about $0.0002 more per query and changes no
+answer. Reports: `benchmark/results/unmatched/` and the merged reports above.
 
 ### Mixed test split: 112 questions, and what each stage contributes
 
@@ -129,7 +152,7 @@ What these numbers also show:
 - **The verifier runs only when its score can change the stop/escalate decision.**
 - **The mid-size model alone is cheaper.** Routing pays for its checks (two samples and
   a verifier per attempt), so it beats the large model on cost, not the mid-size one;
-  it beats the mid-size model on accuracy (+2.3 points on the large set, +55 on SimpleQA).
+  it beats the mid-size model on accuracy (+2.2 points on the large set, +58 on SimpleQA).
 - **The learned router adds little so far.** It was trained on 134 items, 124 of
   them labelled "tier 1 is enough", and its held-out accuracy equals always picking
   tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
@@ -215,7 +238,8 @@ flowchart LR
      confidence bar at least 0.90, twice the budget.
    - **Factual questions:** an unsure answer skips tier 2 and goes to tier 3, which first
      looks the facts up (Wikipedia without a Tavily key); the budget leaves room for it.
-   - **Fast lane:** easy, low-risk chat and factual questions skip the learned router and run tier 1 with minimal reasoning effort.
+   - **Fast lane:** easy, low-risk chat and factual questions skip the learned router and run tier 1 with minimal reasoning effort. Prompts typed chat only because nothing matched (not greetings) do not: they go through the learned router with the default prompt and a budget that leaves room for tier 3.
+   - **Budget floor per start tier:** the budget always fits one attempt at the planned start tier.
 3. **Execution.** The DAG runs concurrently under the remaining latency budget.
 4. **Confidence Check.** Sample agreement, answer format, the verifier's grade and hard
    checks (code run against the query's asserts, arithmetic re-evaluated).

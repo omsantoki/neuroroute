@@ -1,0 +1,2790 @@
+{
+ "meta": {
+  "timestamp": "20261204T191429Z",
+  "commit": "7de2263",
+  "dataset": "unmatched.jsonl",
+  "items": 31,
+  "skipped_placeholders": 0,
+  "limit": null,
+  "categories": null,
+  "split": null,
+  "concurrency": 8,
+  "wall_time_s": 65.8,
+  "judge_model": "openai:gpt-5-mini",
+  "judge_calls": 81,
+  "judge_cost_usd": 0.012891000000000001,
+  "refreshed": [],
+  "replayed_answers": {
+   "neuroroute": 0,
+   "fixed_small": 0,
+   "fixed_large": 0
+  },
+  "systems": {
+   "neuroroute": {
+    "config_hash": "072cfe2258d1ada3",
+    "config": {
+     "type": "neuroroute",
+     "mode": "balanced",
+     "tiers": {
+      "1": "openai:gpt-5-nano",
+      "2": "openai:gpt-5-mini",
+      "3": "openai:gpt-5.5"
+     },
+     "embedding": "openai:text-embedding-3-small",
+     "policy": {
+      "modes": {
+       "cheap": {
+        "threshold": 0.2165,
+        "tier_offset": -1,
+        "max_tier": 2
+       },
+       "balanced": {
+        "threshold": 0.8889,
+        "tier_offset": 0,
+        "max_tier": 3
+       },
+       "best": {
+        "threshold": 0.99,
+        "tier_offset": 1,
+        "max_tier": 3
+       }
+      },
+      "tiers": {
+       "1": {
+        "model_setting": "model_tier1",
+        "samples": 2,
+        "prior": 0.5,
+        "expected_output_tokens": 800,
+        "options": {
+         "reasoning_effort": "low",
+         "max_output_tokens": 4096
+        },
+        "verify": true
+       },
+       "2": {
+        "model_setting": "model_tier2",
+        "samples": 2,
+        "prior": 0.65,
+        "expected_output_tokens": 1000,
+        "options": {
+         "reasoning_effort": "low",
+         "max_output_tokens": 4096
+        },
+        "verify": true
+       },
+       "3": {
+        "model_setting": "model_tier3",
+        "samples": 1,
+        "prior": 0.85,
+        "expected_output_tokens": 1000,
+        "options": {
+         "reasoning_effort": "low",
+         "max_output_tokens": 8192
+        },
+        "verify": false
+       }
+      },
+      "rules": [
+       {
+        "name": "hard-proof-or-code",
+        "difficulty": [
+         4,
+         5
+        ],
+        "task_types": [
+         "math",
+         "code",
+         "reasoning"
+        ],
+        "tier": 3
+       },
+       {
+        "name": "hard-general",
+        "difficulty": [
+         5,
+         5
+        ],
+        "task_types": null,
+        "tier": 3
+       },
+       {
+        "name": "moderate-structured",
+        "difficulty": [
+         3,
+         4
+        ],
+        "task_types": [
+         "math",
+         "code",
+         "reasoning"
+        ],
+        "tier": 2
+       },
+       {
+        "name": "moderate-general",
+        "difficulty": [
+         4,
+         4
+        ],
+        "task_types": null,
+        "tier": 2
+       },
+       {
+        "name": "easy",
+        "difficulty": [
+         1,
+         3
+        ],
+        "task_types": null,
+        "tier": 1
+       }
+      ],
+      "min_attempt_ms": 1500,
+      "context_max_chars": 4000,
+      "confidence": {
+       "agreement_weight": 0.5,
+       "format_weight": 0.2,
+       "verifier_weight": 2.0,
+       "retrieval_weight": 0.0,
+       "hard_check_weight": 0.6,
+       "hard_fail_cap": 0.2,
+       "retrieval_low": 0.25,
+       "retrieval_high": 0.6,
+       "sim_low": 0.55,
+       "sim_high": 0.9,
+       "short_answer_words": 12
+      },
+      "prompts": {
+       "default": "You are a precise assistant. Answer directly and accurately. Put the answer first, then any brief explanation that is needed.",
+       "chat": "You are a friendly, concise assistant. Reply briefly and naturally.",
+       "factual": "Answer the factual question directly. Lead with the answer in a short sentence, then add at most two sentences of context.",
+       "math": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+       "code": "You are an expert programmer. Return working code in a single fenced code block, followed by a short explanation.",
+       "reasoning": "Think the problem through and give a well-structured answer. Lead with your conclusion, then the key reasons.",
+       "creative": "Write the requested piece with care for style and form.",
+       "retrieval": "Answer the question about the documentation. When documentation excerpts are provided, base the answer on them and cite the excerpt numbers you used, like [2]. Lead with the direct answer. If the excerpts do not contain it, say so and answer from general knowledge.",
+       "escalation": "A previous attempt by a smaller model produced the answer below, with a low confidence score of {confidence:.2f}. Check it critically, fix any mistakes, and give a complete, correct answer of your own. Do not mention the previous attempt.\nPrevious answer: {answer}"
+      },
+      "context": {
+       "rag": {
+        "enabled": true,
+        "params": {}
+       },
+       "calculator": {
+        "enabled": true,
+        "params": {}
+       },
+       "web_search": {
+        "enabled": true,
+        "params": {}
+       }
+      },
+      "budgets": {
+       "by_difficulty": {
+        "1": {
+         "usd": 0.006,
+         "ms": 18000
+        },
+        "2": {
+         "usd": 0.01,
+         "ms": 22000
+        },
+        "3": {
+         "usd": 0.02,
+         "ms": 26000
+        },
+        "4": {
+         "usd": 0.035,
+         "ms": 30000
+        },
+        "5": {
+         "usd": 0.05,
+         "ms": 30000
+        }
+       },
+       "mode_scale": {
+        "cheap": 1.0,
+        "balanced": 1.0,
+        "best": 6.0
+       },
+       "high_risk_scale": 2.0
+      },
+      "risk": {
+       "min_start_tier": 2,
+       "min_threshold": 0.9,
+       "verify_all": true
+      },
+      "fast_lane": {
+       "enabled": true,
+       "max_difficulty": 1,
+       "task_types": [
+        "chat",
+        "factual"
+       ],
+       "modes": [
+        "cheap",
+        "balanced"
+       ],
+       "task_options": {
+        "chat": {
+         "reasoning_effort": "minimal"
+        }
+       }
+      },
+      "start_from_difficulty": false,
+      "tasks": {
+       "factual": {
+        "skip_escalation_tiers": [
+         2
+        ],
+        "lookup_on_escalation": true,
+        "min_budget_usd": 0.04,
+        "min_budget_ms": 30000
+       }
+      }
+     },
+     "max_cost": 0.05,
+     "max_latency_ms": 30000
+    }
+   },
+   "fixed_small": {
+    "config_hash": "ad04086cc62a37f5",
+    "config": {
+     "type": "fixed",
+     "tier": 1,
+     "model": "openai:gpt-5-nano",
+     "options": {
+      "reasoning_effort": "low",
+      "max_output_tokens": 4096
+     }
+    }
+   },
+   "fixed_large": {
+    "config_hash": "453f992d4b59eae1",
+    "config": {
+     "type": "fixed",
+     "tier": 3,
+     "model": "openai:gpt-5.5",
+     "options": {
+      "reasoning_effort": "low",
+      "max_output_tokens": 8192
+     }
+    }
+   }
+  }
+ },
+ "metrics": {
+  "neuroroute": {
+   "overall": {
+    "n": 31,
+    "skipped": 0,
+    "errors": 0,
+    "correct": 31,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     0.889740999265246,
+     0.9999999999999999
+    ],
+    "total_cost_usd": 0.008428719999999999,
+    "avg_cost_usd": 0.00027189419354838707,
+    "avg_latency_ms": 4908.245918029288,
+    "p50_latency_ms": 4472.249874990666,
+    "p95_latency_ms": 7974.478978998377,
+    "escalated_pct": 12.903225806451612,
+    "avg_calls": 2.2580645161290325
+   },
+   "by_category": {
+    "factual": {
+     "n": 11,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 11,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7411599827511859,
+      1.0
+     ],
+     "total_cost_usd": 0.00183954,
+     "avg_cost_usd": 0.0001672309090909091,
+     "avg_latency_ms": 5419.242935540917,
+     "p50_latency_ms": 5901.01333297207,
+     "p95_latency_ms": 6382.885458486271,
+     "escalated_pct": 0.0,
+     "avg_calls": 2.0
+    },
+    "math": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.00342122,
+     "avg_cost_usd": 0.000342122,
+     "avg_latency_ms": 5021.789125094074,
+     "p50_latency_ms": 4264.414020493859,
+     "p95_latency_ms": 8285.62268559326,
+     "escalated_pct": 20.0,
+     "avg_calls": 2.4
+    },
+    "reasoning": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.00316796,
+     "avg_cost_usd": 0.000316796,
+     "avg_latency_ms": 4232.605991701712,
+     "p50_latency_ms": 3300.2838749962393,
+     "p95_latency_ms": 7982.952985299926,
+     "escalated_pct": 20.0,
+     "avg_calls": 2.4
+    }
+   }
+  },
+  "fixed_small": {
+   "overall": {
+    "n": 31,
+    "skipped": 0,
+    "errors": 0,
+    "correct": 30,
+    "accuracy": 0.967741935483871,
+    "accuracy_ci95": [
+     0.8380554282383037,
+     0.9942829259130554
+    ],
+    "total_cost_usd": 0.0014177500000000002,
+    "avg_cost_usd": 4.573387096774194e-05,
+    "avg_latency_ms": 1805.5794098998435,
+    "p50_latency_ms": 1600.2569170086645,
+    "p95_latency_ms": 4019.2465625004843,
+    "escalated_pct": 0.0,
+    "avg_calls": 1.0
+   },
+   "by_category": {
+    "factual": {
+     "n": 11,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 0.9090909090909091,
+     "accuracy_ci95": [
+      0.6226353745137962,
+      0.9837682477371741
+     ],
+     "total_cost_usd": 0.00034500000000000004,
+     "avg_cost_usd": 3.1363636363636365e-05,
+     "avg_latency_ms": 1646.0996362677013,
+     "p50_latency_ms": 1382.2663329774514,
+     "p95_latency_ms": 2941.392271008226,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "math": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.0004546,
+     "avg_cost_usd": 4.546e-05,
+     "avg_latency_ms": 1697.320495796157,
+     "p50_latency_ms": 1743.0925204826053,
+     "p95_latency_ms": 1996.9691123405935,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "reasoning": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.00061815,
+     "avg_cost_usd": 6.1815e-05,
+     "avg_latency_ms": 2089.2660749988863,
+     "p50_latency_ms": 1716.1333749972982,
+     "p95_latency_ms": 4414.832212499458,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    }
+   }
+  },
+  "fixed_large": {
+   "overall": {
+    "n": 31,
+    "skipped": 0,
+    "errors": 0,
+    "correct": 31,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+     0.889740999265246,
+     0.9999999999999999
+    ],
+    "total_cost_usd": 0.045184999999999996,
+    "avg_cost_usd": 0.0014575806451612903,
+    "avg_latency_ms": 1700.5484570315364,
+    "p50_latency_ms": 1596.91591700539,
+    "p95_latency_ms": 2732.334771004389,
+    "escalated_pct": 0.0,
+    "avg_calls": 1.0
+   },
+   "by_category": {
+    "factual": {
+     "n": 11,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 11,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7411599827511859,
+      1.0
+     ],
+     "total_cost_usd": 0.0126,
+     "avg_cost_usd": 0.0011454545454545454,
+     "avg_latency_ms": 1632.8096174507994,
+     "p50_latency_ms": 1446.7702499823645,
+     "p95_latency_ms": 2640.2682079933584,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "math": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.01727,
+     "avg_cost_usd": 0.001727,
+     "avg_latency_ms": 1892.2551291034324,
+     "p50_latency_ms": 1882.435291496222,
+     "p95_latency_ms": 2355.129060306353,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "reasoning": {
+     "n": 10,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 10,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.7224598312333834,
+      1.0
+     ],
+     "total_cost_usd": 0.015315,
+     "avg_cost_usd": 0.0015315,
+     "avg_latency_ms": 1583.3545084984507,
+     "p50_latency_ms": 1312.8366880118847,
+     "p95_latency_ms": 2733.197485591517,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    }
+   }
+  }
+ },
+ "metrics_by_split": {
+  "test": {
+   "neuroroute": {
+    "overall": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 31,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.889740999265246,
+      0.9999999999999999
+     ],
+     "total_cost_usd": 0.008428719999999999,
+     "avg_cost_usd": 0.00027189419354838707,
+     "avg_latency_ms": 4908.245918029288,
+     "p50_latency_ms": 4472.249874990666,
+     "p95_latency_ms": 7974.478978998377,
+     "escalated_pct": 12.903225806451612,
+     "avg_calls": 2.2580645161290325
+    },
+    "by_category": {
+     "factual": {
+      "n": 11,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 11,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7411599827511859,
+       1.0
+      ],
+      "total_cost_usd": 0.00183954,
+      "avg_cost_usd": 0.0001672309090909091,
+      "avg_latency_ms": 5419.242935540917,
+      "p50_latency_ms": 5901.01333297207,
+      "p95_latency_ms": 6382.885458486271,
+      "escalated_pct": 0.0,
+      "avg_calls": 2.0
+     },
+     "math": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.00342122,
+      "avg_cost_usd": 0.000342122,
+      "avg_latency_ms": 5021.789125094074,
+      "p50_latency_ms": 4264.414020493859,
+      "p95_latency_ms": 8285.62268559326,
+      "escalated_pct": 20.0,
+      "avg_calls": 2.4
+     },
+     "reasoning": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.00316796,
+      "avg_cost_usd": 0.000316796,
+      "avg_latency_ms": 4232.605991701712,
+      "p50_latency_ms": 3300.2838749962393,
+      "p95_latency_ms": 7982.952985299926,
+      "escalated_pct": 20.0,
+      "avg_calls": 2.4
+     }
+    }
+   },
+   "fixed_small": {
+    "overall": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 30,
+     "accuracy": 0.967741935483871,
+     "accuracy_ci95": [
+      0.8380554282383037,
+      0.9942829259130554
+     ],
+     "total_cost_usd": 0.0014177500000000002,
+     "avg_cost_usd": 4.573387096774194e-05,
+     "avg_latency_ms": 1805.5794098998435,
+     "p50_latency_ms": 1600.2569170086645,
+     "p95_latency_ms": 4019.2465625004843,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "by_category": {
+     "factual": {
+      "n": 11,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 0.9090909090909091,
+      "accuracy_ci95": [
+       0.6226353745137962,
+       0.9837682477371741
+      ],
+      "total_cost_usd": 0.00034500000000000004,
+      "avg_cost_usd": 3.1363636363636365e-05,
+      "avg_latency_ms": 1646.0996362677013,
+      "p50_latency_ms": 1382.2663329774514,
+      "p95_latency_ms": 2941.392271008226,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     },
+     "math": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.0004546,
+      "avg_cost_usd": 4.546e-05,
+      "avg_latency_ms": 1697.320495796157,
+      "p50_latency_ms": 1743.0925204826053,
+      "p95_latency_ms": 1996.9691123405935,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     },
+     "reasoning": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.00061815,
+      "avg_cost_usd": 6.1815e-05,
+      "avg_latency_ms": 2089.2660749988863,
+      "p50_latency_ms": 1716.1333749972982,
+      "p95_latency_ms": 4414.832212499458,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     }
+    }
+   },
+   "fixed_large": {
+    "overall": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 31,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.889740999265246,
+      0.9999999999999999
+     ],
+     "total_cost_usd": 0.045184999999999996,
+     "avg_cost_usd": 0.0014575806451612903,
+     "avg_latency_ms": 1700.5484570315364,
+     "p50_latency_ms": 1596.91591700539,
+     "p95_latency_ms": 2732.334771004389,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    },
+    "by_category": {
+     "factual": {
+      "n": 11,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 11,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7411599827511859,
+       1.0
+      ],
+      "total_cost_usd": 0.0126,
+      "avg_cost_usd": 0.0011454545454545454,
+      "avg_latency_ms": 1632.8096174507994,
+      "p50_latency_ms": 1446.7702499823645,
+      "p95_latency_ms": 2640.2682079933584,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     },
+     "math": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.01727,
+      "avg_cost_usd": 0.001727,
+      "avg_latency_ms": 1892.2551291034324,
+      "p50_latency_ms": 1882.435291496222,
+      "p95_latency_ms": 2355.129060306353,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     },
+     "reasoning": {
+      "n": 10,
+      "skipped": 0,
+      "errors": 0,
+      "correct": 10,
+      "accuracy": 1.0,
+      "accuracy_ci95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "total_cost_usd": 0.015315,
+      "avg_cost_usd": 0.0015315,
+      "avg_latency_ms": 1583.3545084984507,
+      "p50_latency_ms": 1312.8366880118847,
+      "p95_latency_ms": 2733.197485591517,
+      "escalated_pct": 0.0,
+      "avg_calls": 1.0
+     }
+    }
+   }
+  }
+ },
+ "headline": {
+  "neuroroute_vs_fixed_large": {
+   "cost_saving_pct": 81.34619895983181,
+   "accuracy_delta_pts": 0.0,
+   "p50_latency_change_pct": 180.05543857169607
+  }
+ },
+ "analysis": {
+  "oracle": null,
+  "saving_captured_pct": {
+   "neuroroute": null
+  },
+  "calibration": {
+   "neuroroute": [
+    {
+     "low": 0.7,
+     "high": 0.9,
+     "n": 2,
+     "accuracy": 1.0,
+     "avg_confidence": 0.8942679156677009
+    },
+    {
+     "low": 0.9,
+     "high": 1.0,
+     "n": 29,
+     "accuracy": 1.0,
+     "avg_confidence": 0.9721071886385085
+    }
+   ]
+  },
+  "by_difficulty": {
+   "neuroroute": {
+    "1": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 31,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.889740999265246,
+      0.9999999999999999
+     ],
+     "total_cost_usd": 0.008428719999999999,
+     "avg_cost_usd": 0.00027189419354838707,
+     "avg_latency_ms": 4908.245918029288,
+     "p50_latency_ms": 4472.249874990666,
+     "p95_latency_ms": 7974.478978998377,
+     "escalated_pct": 12.903225806451612,
+     "avg_calls": 2.2580645161290325
+    }
+   },
+   "fixed_small": {
+    "1": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 30,
+     "accuracy": 0.967741935483871,
+     "accuracy_ci95": [
+      0.8380554282383037,
+      0.9942829259130554
+     ],
+     "total_cost_usd": 0.0014177500000000002,
+     "avg_cost_usd": 4.573387096774194e-05,
+     "avg_latency_ms": 1805.5794098998435,
+     "p50_latency_ms": 1600.2569170086645,
+     "p95_latency_ms": 4019.2465625004843,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    }
+   },
+   "fixed_large": {
+    "1": {
+     "n": 31,
+     "skipped": 0,
+     "errors": 0,
+     "correct": 31,
+     "accuracy": 1.0,
+     "accuracy_ci95": [
+      0.889740999265246,
+      0.9999999999999999
+     ],
+     "total_cost_usd": 0.045184999999999996,
+     "avg_cost_usd": 0.0014575806451612903,
+     "avg_latency_ms": 1700.5484570315364,
+     "p50_latency_ms": 1596.91591700539,
+     "p95_latency_ms": 2732.334771004389,
+     "escalated_pct": 0.0,
+     "avg_calls": 1.0
+    }
+   }
+  }
+ },
+ "records": [
+  {
+   "answer": "Henri Moissan. He isolated fluorine gas in 1886.",
+   "cost_usd": 0.00017023,
+   "latency_ms": 6384.106791985687,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-01",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Henri Moissan and accurately states he isolated elemental fluorine (in 1886).",
+   "cached": false
+  },
+  {
+   "answer": "1648",
+   "cost_usd": 0.00014275,
+   "latency_ms": 6381.664124986855,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9851851851851852,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-02",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference year 1648 for the Peace of Westphalia.",
+   "cached": false
+  },
+  {
+   "answer": "Leo\u0161 Jan\u00e1\u010dek.",
+   "cost_usd": 0.00018088,
+   "latency_ms": 6077.460458007408,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-03",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Leo\u0161 Jan\u00e1\u010dek, who composed The Cunning Little Vixen.",
+   "cached": false
+  },
+  {
+   "answer": "The Tajo (Tagus) River is often cited, but it flows partly through Portugal. The longest river entirely within Spain is the Ebro River, at about 910 kilometers.",
+   "cost_usd": 0.00017991999999999997,
+   "latency_ms": 6118.99929199717,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.8954996396950199,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-04",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies the Ebro as the longest river entirely within Spain and notes the Tagus flows into Portugal.",
+   "cached": false
+  },
+  {
+   "answer": "Mikhail Bulgakov.",
+   "cost_usd": 0.00013863000000000002,
+   "latency_ms": 5770.127083000261,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9851851851851852,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-05",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference author, Mikhail Bulgakov.",
+   "cached": false
+  },
+  {
+   "answer": "Selma Lagerl\u00f6f (Nobel Prize in Literature, 1909).",
+   "cost_usd": 0.00014353,
+   "latency_ms": 5901.01333297207,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9347581000848719,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-06",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Selma Lagerl\u00f6f as the first woman to win the Nobel Prize in Literature (1909).",
+   "cached": false
+  },
+  {
+   "answer": "Weber (Wb).",
+   "cost_usd": 0.00013001,
+   "latency_ms": 5851.571833016351,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-07",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names the SI unit of magnetic flux as the weber (Wb).",
+   "cached": false
+  },
+  {
+   "answer": "Justinian I. He commissioned the Hagia Sophia completed in 537 in Constantinople (Istanbul).",
+   "cost_usd": 0.00018041,
+   "latency_ms": 6096.895790979033,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9851851851851852,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-08",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Justinian I as the Byzantine emperor who commissioned the Hagia Sophia and gives accurate completion detail.",
+   "cached": false
+  },
+  {
+   "answer": "Hieronymus Bosch.",
+   "cost_usd": 0.00016340000000000001,
+   "latency_ms": 3604.8231669992674,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-09",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Hieronymus Bosch as the painter of The Garden of Earthly Delights.",
+   "cached": false
+  },
+  {
+   "answer": "Matthew Webb. He swam the English Channel solo in 1875 without artificial aids.",
+   "cost_usd": 0.0001751,
+   "latency_ms": 3328.5077920008916,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-10",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Matthew Webb and notes his 1875 solo, unaided swim of the English Channel.",
+   "cached": false
+  },
+  {
+   "answer": "Barbara McClintock did not; she shared 1983. The 1958 Nobel Prize in Physiology or Medicine was awarded to Joshua Lederberg, Edward Tatum, and Esther Lederberg for discovery of genetic recombination in bacteria.",
+   "cost_usd": 0.00023468,
+   "latency_ms": 4096.502625005087,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.893036191640382,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-11",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer names Joshua Lederberg, which matches the reference as the scientist associated with the 1958 prize for genetic recombination in bacteria.",
+   "cached": false
+  },
+  {
+   "answer": "From 09:40 to 13:15 is 3 hours 35 minutes, which is 3\u00d760 + 35 = 215 minutes.",
+   "cost_usd": 0.00094829,
+   "latency_ms": 9164.56979198847,
+   "escalations": 1,
+   "tiers": [
+    1,
+    2
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.941173077839318,
+   "calls": 4,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-12",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes 3 hours 35 minutes = 215 minutes and matches the reference.",
+   "cached": false
+  },
+  {
+   "answer": "Divide 150 by 12: 150 / 12 = 12.5. Since she can\u2019t buy half a pack, round up to 13 packs.\n\n13 packs \u00d7 12 pens each = 156 pens.",
+   "cost_usd": 0.00018083999999999998,
+   "latency_ms": 4056.393165985355,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9801650981548118,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-13",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes 150/12 = 12.5 and rounds up to 13 packs, giving 156 pens.",
+   "cached": false
+  },
+  {
+   "answer": "Let width = w, length = 2w. Perimeter P = 2(w + 2w) = 6w = 54 \u2192 w = 9 cm. Length = 18 cm. Area = w \u00d7 length = 9 \u00d7 18 = 162 cm\u00b2.",
+   "cost_usd": 0.00019747999999999999,
+   "latency_ms": 3391.801708989078,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-14",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Calculations are correct: width 9 cm, length 18 cm, area 9\u00d718 = 162 cm\u00b2.",
+   "cached": false
+  },
+  {
+   "answer": "Let Ana be a, Tom is a + 3. In 5 years: (a + 5) + (a + 3 + 5) = 41\n=> (a + 5) + (a + 8) = 41\n=> 2a + 13 = 41\n=> 2a = 28\n=> a = 14\n\nAna\u2019s current age: 14 years.",
+   "cost_usd": 0.00023908000000000002,
+   "latency_ms": 4539.479166996898,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-15",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Work correctly solves the equations and finds Ana's current age as 14, matching the reference.",
+   "cached": false
+  },
+  {
+   "answer": "Pipe A rate: 1/6 tank per hour. Pipe B: 1/3 per hour. Together: 1/6 + 1/3 = 1/6 + 2/6 = 3/6 = 1/2 tank per hour. Time to fill = 1 / (1/2) = 2 hours.",
+   "cost_usd": 0.00020427,
+   "latency_ms": 3879.8656669969205,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9632034244160446,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-16",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The solution correctly adds rates (1/6 + 1/3 = 1/2 tank/hr) and computes time as 1/(1/2) = 2 hours.",
+   "cached": false
+  },
+  {
+   "answer": "A number that is both a perfect square and a perfect cube is a perfect sixth power. So we need n^6 \u2264 1000. The largest n with n^6 \u2264 1000 is n = 3, since 3^6 = 729 and 4^6 = 4096. Also 1^6 = 1 works.\n\nCount: 1^6, 2^6, 3^6 \u2192 3 numbers.",
+   "cost_usd": 0.00029416,
+   "latency_ms": 5775.883124995744,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-17",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Correctly identifies numbers as sixth powers and counts 1^6, 2^6, 3^6 (1, 64, 729) yielding 3.",
+   "cached": false
+  },
+  {
+   "answer": "Total distance = 180 + 180 = 360 km.\nTime for first leg = 180 / 60 = 3 h.\nTime for second leg = 180 / 90 = 2 h.\nTotal time = 5 h.\n\nMean speed = total distance / total time = 360 / 5 = 72 km/h.",
+   "cost_usd": 0.00020830000000000002,
+   "latency_ms": 3836.8484159873333,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-18",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes total distance and total time and obtains the mean speed 360/5 = 72 km/h.",
+   "cached": false
+  },
+  {
+   "answer": "At 3:30, the minute hand is at 6 (30 minutes). The hour hand is halfway between 3 and 4.\n\n- Minute hand position: 30 minutes \u2192 180 degrees from 12.\n- Hour hand position: 3 + 30/60 = 3.5 hours \u2192 3.5 \u00d7 30 = 105 degrees from 12.\n\nDifference = 180 \u2212 105 = 75 degrees. Smaller angle: 75 degrees.",
+   "cost_usd": 0.00022401000000000002,
+   "latency_ms": 3889.261333999457,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9917479058616222,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-19",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes the minute hand at 180\u00b0 and the hour hand at 105\u00b0, giving the smaller angle 75\u00b0.",
+   "cached": false
+  },
+  {
+   "answer": "Cycle of last digits for powers of 7: 7, 9, 3, 1, then repeats every 4.\n\nCompute 2023 mod 4 = 3.\n\nSo the last digit is the 3rd in the cycle: 3.\n\nAnswer: 3",
+   "cost_usd": 0.00021593000000000003,
+   "latency_ms": 4472.434875002364,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9645382469405379,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-20",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies the 4-cycle of last digits for powers of 7, computes 2023 mod 4 = 3, and gives the correct last digit 3.",
+   "cached": false
+  },
+  {
+   "answer": "Doubling every 20 minutes means after t minutes: N = 50 \u00b7 2^(t/20). For 3 hours = 180 minutes, exponent = 180/20 = 9, so\n\nN = 50 \u00b7 2^9 = 50 \u00b7 512 = 25,600 bacteria.",
+   "cost_usd": 0.00070886,
+   "latency_ms": 7211.353999999119,
+   "escalations": 1,
+   "tiers": [
+    1,
+    2
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 4,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-21",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The solution correctly applies N = 50\u00b72^(180/20) = 50\u00b72^9 = 25,600, matching the reference.",
+   "cached": false
+  },
+  {
+   "answer": "O(log n) time in the worst case.",
+   "cost_usd": 0.00012843,
+   "latency_ms": 3033.666000002995,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-22",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: binary search has worst-case time O(log n).",
+   "cached": false
+  },
+  {
+   "answer": "301",
+   "cost_usd": 0.00011939000000000001,
+   "latency_ms": 2620.8864170184825,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-23",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer '301' matches the reference HTTP status code for 'Moved Permanently.'",
+   "cached": false
+  },
+  {
+   "answer": "Raft.",
+   "cost_usd": 0.00011157,
+   "latency_ms": 2761.5879999939352,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-24",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: etcd uses the Raft consensus protocol to replicate its log.",
+   "cached": false
+  },
+  {
+   "answer": "The strongest ANSI SQL isolation level is SERIALIZABLE. It prevents dirty reads, non-repeatable reads, and phantom reads.",
+   "cost_usd": 0.0008700800000000001,
+   "latency_ms": 8059.219042013865,
+   "escalations": 1,
+   "tiers": [
+    1,
+    2
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9642586098224163,
+   "calls": 4,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-25",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies SERIALIZABLE as the strongest ANSI isolation level and notes it prevents dirty, non-repeatable, and phantom reads.",
+   "cached": false
+  },
+  {
+   "answer": "The CAP Theorem. It states no distributed data store can guarantee consistency, availability, and partition tolerance simultaneously.",
+   "cost_usd": 0.00016831000000000002,
+   "latency_ms": 3264.992166979937,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-26",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Answer correctly names the CAP Theorem (Brewer's theorem) and accurately summarizes its statement.",
+   "cached": false
+  },
+  {
+   "answer": "Take a fruit from the box labeled \u201cmixed.\u201d\n\nReason: every label is wrong. If you pick from the box labeled \u201cmixed,\u201d that box cannot contain a mix; it must contain all of one fruit. Suppose you draw an apple; then that box is the \u201capples\u201d box. Then relabel the others accordingly: the box labeled \u201capples\u201d cannot contain apples, so it must be oranges or mixed; given the remaining options, you can deduce and finish labeling. The standard solution is to draw from the \u201cmixed\u201d box and deduce the others.",
+   "cost_usd": 0.00029059,
+   "latency_ms": 4472.249874990666,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-27",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference and correctly explains that drawing from the box labeled 'mixed' lets you deduce all labels because every label is wrong.",
+   "cached": false
+  },
+  {
+   "answer": "42\n\nReason: terms are n(n+1) for n = 1,2,3,4,5 (2,6,12,20,30). Next is 6\u00b77 = 42.",
+   "cost_usd": 0.0008781799999999999,
+   "latency_ms": 7889.738915982889,
+   "escalations": 1,
+   "tiers": [
+    1,
+    2
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9492124164765644,
+   "calls": 4,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-28",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer 42 matches the reference and correctly follows the pattern n(n+1) for n=1..6.",
+   "cached": false
+  },
+  {
+   "answer": "Queue.",
+   "cost_usd": 0.00011858,
+   "latency_ms": 2893.242917023599,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 1.0,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-29",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names the queue (FIFO) as the data structure used by breadth-first search.",
+   "cached": false
+  },
+  {
+   "answer": "Use a ternary (three-way) approach with 2 weighings.\n\n- Weigh 3 vs 3. If they balance, the heavier coin is among the remaining 3.\n- If not, the heavier side contains the coin, 3 coins.\n- Weigh 1 vs 1 from those 3. If balance, the third coin is heavier; if not, the heavier side coin is the heavier one.\n\nThus, 2 weighings suffice and are necessary, so the minimum number is 2.",
+   "cost_usd": 0.00029336,
+   "latency_ms": 3994.900999998208,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.916866405735378,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-30",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly states 2 weighings and gives the standard 3-3-3 splitting procedure that identifies the heavier coin in two weighings.",
+   "cached": false
+  },
+  {
+   "answer": "Merge sort has the best worst-case running time among the three, with O(n log n). Quicksort has O(n log n) average but O(n^2) worst-case (unless you use precautions), and insertion sort has O(n^2) worst-case.",
+   "cost_usd": 0.00018947,
+   "latency_ms": 3335.5755830125418,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "calls": 2,
+   "error": null,
+   "system": "neuroroute",
+   "item_id": "unmatched-31",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies mergesort as having the best worst-case time O(n log n) and correctly contrasts quicksort's and insertion sort's worst-case O(n^2).",
+   "cached": false
+  },
+  {
+   "answer": "Henri Moissan.",
+   "cost_usd": 3.3e-05,
+   "latency_ms": 1755.4513329814654,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-01",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference Henri Moissan, who first isolated elemental fluorine.",
+   "cached": false
+  },
+  {
+   "answer": "1648",
+   "cost_usd": 6.15e-06,
+   "latency_ms": 1185.8385000086855,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-02",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer matches the reference year 1648 for the Peace of Westphalia.",
+   "cached": false
+  },
+  {
+   "answer": "Leo\u0161 Jan\u00e1\u010dek.",
+   "cost_usd": 7.8e-06,
+   "latency_ms": 1236.563499987824,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-03",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer correctly names Leo\u0161 Jan\u00e1\u010dek, who composed The Cunning Little Vixen.",
+   "cached": false
+  },
+  {
+   "answer": "The Ebro River. It is about 910 km long and flows entirely within Spain before emptying into the Mediterranean.",
+   "cost_usd": 6.605e-05,
+   "latency_ms": 2009.912167006405,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-04",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Answer correctly names the Ebro and gives an accurate brief description consistent with the reference.",
+   "cached": false
+  },
+  {
+   "answer": "Mikhail Bulgakov.",
+   "cost_usd": 7.3e-06,
+   "latency_ms": 1128.4344579908065,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-05",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer matches the reference author, Mikhail Bulgakov.",
+   "cached": false
+  },
+  {
+   "answer": "Selma Lagerl\u00f6f.",
+   "cost_usd": 3.3350000000000004e-05,
+   "latency_ms": 1341.1482079827692,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-06",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: Selma Lagerl\u00f6f was the first woman to win the Nobel Prize in Literature.",
+   "cached": false
+  },
+  {
+   "answer": "Weber (Wb).",
+   "cost_usd": 7.55e-06,
+   "latency_ms": 1126.6206660075113,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-07",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer correctly names the SI unit of magnetic flux as the weber (Wb).",
+   "cached": false
+  },
+  {
+   "answer": "Justinian I.",
+   "cost_usd": 7.100000000000001e-06,
+   "latency_ms": 1382.2663329774514,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-08",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Emperor Justinian I, who commissioned the current Hagia Sophia in Constantinople (Istanbul).",
+   "cached": false
+  },
+  {
+   "answer": "Hieronymus Bosch.",
+   "cost_usd": 7.350000000000001e-06,
+   "latency_ms": 1491.824958997313,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-09",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer correctly names Hieronymus Bosch as the painter of The Garden of Earthly Delights.",
+   "cached": false
+  },
+  {
+   "answer": "Matthew Webb.",
+   "cost_usd": 3.2200000000000003e-05,
+   "latency_ms": 1576.1634999944363,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-10",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: Matthew Webb was the first to swim the English Channel without artificial aids.",
+   "cached": false
+  },
+  {
+   "answer": "Joshua Lederberg and Edward Tatum.",
+   "cost_usd": 0.00013715,
+   "latency_ms": 3872.872375010047,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-11",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": false,
+   "check_detail": "judge: The reference lists Joshua Lederberg as the scientist; adding Edward Tatum is incorrect per the provided reference.",
+   "cached": false
+  },
+  {
+   "answer": "215 minutes (3 hours 35 minutes).",
+   "cost_usd": 3.51e-05,
+   "latency_ms": 1217.0701250142884,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-12",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes the time difference as 3 hours 35 minutes, which equals 215 minutes.",
+   "cached": false
+  },
+  {
+   "answer": "13 packs.\n\n13 packs \u00d7 12 pens = 156 pens, which covers the 150 needed.",
+   "cost_usd": 4.01e-05,
+   "latency_ms": 1600.2569170086645,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-13",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly gives 13 packs since 13\u00d712=156 pens, the smallest number of packs reaching at least 150 pens.",
+   "cached": false
+  },
+  {
+   "answer": "Let width = w, length = 2w. Perimeter: 2(l+w)=54 \u2192 l+w=27 \u2192 2w + w = 27 \u2192 w = 9, l = 18. Area = l\u00b7w = 18\u00d79 = 162 cm\u00b2.",
+   "cost_usd": 5.6e-05,
+   "latency_ms": 1763.4067079925444,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-14",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Solution correctly solves w=9, l=18 from perimeter and computes area 18\u00d79=162 cm\u00b2.",
+   "cached": false
+  },
+  {
+   "answer": "Ana is 14 years old now.",
+   "cost_usd": 3.4949999999999996e-05,
+   "latency_ms": 1802.727792004589,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-15",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Calculations show Ana is 14 (let A = x, then 2x + 13 = 41 \u2192 x = 14).",
+   "cached": false
+  },
+  {
+   "answer": "2 hours.\n\nCombined rate = 1/6 + 1/3 = 1/6 + 2/6 = 1/2 tank per hour, so time = 1 / (1/2) = 2 hours.",
+   "cost_usd": 5.2050000000000005e-05,
+   "latency_ms": 1909.1635829827283,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-16",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The solution correctly computes combined rate 1/6+1/3=1/2 tank/hour and thus time = 1/(1/2) = 2 hours.",
+   "cached": false
+  },
+  {
+   "answer": "3\n\n(Numbers that are both squares and cubes are perfect sixth powers: 1^6=1, 2^6=64, 3^6=729; 4^6 exceeds 1000.)",
+   "cost_usd": 4.945e-05,
+   "latency_ms": 1587.3060419980902,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-17",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer 3 is correct \u2014 numbers that are both squares and cubes are sixth powers 1^6, 2^6, 3^6 (1, 64, 729) and 4^6 > 1000.",
+   "cached": false
+  },
+  {
+   "answer": "Total distance = 180 + 180 = 360 km.\nTime = 180/60 + 180/90 = 3 + 2 = 5 hours.\nMean speed = 360 / 5 = 72 km/h.",
+   "cost_usd": 5.17e-05,
+   "latency_ms": 2068.809999997029,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-18",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Calculation is correct: total distance 360 km, total time 5 h, so average speed 360/5 = 72 km/h.",
+   "cached": false
+  },
+  {
+   "answer": "75 degrees.\n\n Explanation: At 3:30, hour hand is at 3.5 hours = 3.5\u00d730 = 105\u00b0, minute hand at 30 minutes = 180\u00b0. The smaller angle between them is |180\u2212105| = 75\u00b0.",
+   "cost_usd": 5.385e-05,
+   "latency_ms": 1814.749707991723,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-19",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer 75\u00b0 is correct and the explanation accurately computes hour hand at 105\u00b0 and minute hand at 180\u00b0 giving |180\u2212105|=75\u00b0.",
+   "cached": false
+  },
+  {
+   "answer": "3",
+   "cost_usd": 3.15e-05,
+   "latency_ms": 1486.9357499992475,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-20",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: 7^n has a cycle of last digits (7,9,3,1) with period 4; 2023 \u2261 3 (mod 4), so the last digit is 3.",
+   "cached": false
+  },
+  {
+   "answer": "25,600 bacteria.\n\nReason: 3 hours = 180 minutes, 180/20 = 9 doublings. N = 50 * 2^9 = 50 * 512 = 25,600.",
+   "cost_usd": 4.99e-05,
+   "latency_ms": 1722.7783329726662,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-21",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly computes 3 hours = 180 minutes \u2192 9 doublings, so 50\u00b72^9 = 25,600 bacteria.",
+   "cached": false
+  },
+  {
+   "answer": "O(log n) time in the size of the array (base of the log is irrelevant).",
+   "cost_usd": 1.3250000000000002e-05,
+   "latency_ms": 1110.473540989915,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-22",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Answer matches reference: binary search runs in O(log n) time (log base irrelevant).",
+   "cached": false
+  },
+  {
+   "answer": "301",
+   "cost_usd": 5.7999999999999995e-06,
+   "latency_ms": 1324.2645830032416,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-23",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer '301' matches the reference HTTP status code for 'Moved Permanently.'",
+   "cached": false
+  },
+  {
+   "answer": "Raft.",
+   "cost_usd": 6.6e-06,
+   "latency_ms": 1496.6837089741603,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-24",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer matches the reference: etcd uses the Raft consensus protocol to replicate its log.",
+   "cached": false
+  },
+  {
+   "answer": "SERIALIZABLE.",
+   "cost_usd": 3.325e-05,
+   "latency_ms": 1713.0440000037197,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-25",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer 'SERIALIZABLE' matches the reference and correctly names the isolation level that prevents phantom reads.",
+   "cached": false
+  },
+  {
+   "answer": "The CAP theorem (Brewer\u2019s theorem). It states a distributed data store cannot guarantee Consistency, Availability, and Partition Tolerance simultaneously.",
+   "cost_usd": 1.695e-05,
+   "latency_ms": 1764.7474580153357,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-26",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer exactly names the CAP theorem (Brewer's theorem) and accurately states its claim about consistency, availability, and partition tolerance.",
+   "cached": false
+  },
+  {
+   "answer": "Pick a fruit from the box labeled \"mixed.\"\n\nReason: that box cannot contain mixed (all labels are wrong), so it must contain only apples or only oranges. A single fruit will tell you which. Then you can deduce the others and relabel all boxes correctly.",
+   "cost_usd": 0.00020775,
+   "latency_ms": 4618.732500006445,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-27",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: drawing from the box labeled 'mixed' reveals its single-fruit content, allowing correct relabeling.",
+   "cached": false
+  },
+  {
+   "answer": "42\n\nReason: these are n(n+1) for n = 1,2,3,4,5, so the next is 6\u00b77 = 42.",
+   "cost_usd": 4.625e-05,
+   "latency_ms": 1808.6123749963008,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-28",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer 42 correctly follows the pattern n(n+1) for n=1..6, so next term is 6\u00b77=42.",
+   "cached": false
+  },
+  {
+   "answer": "A queue (FIFO).",
+   "cost_usd": 7.7e-06,
+   "latency_ms": 1171.2590840179473,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-29",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: BFS uses a queue (FIFO) to hold nodes to visit.",
+   "cached": false
+  },
+  {
+   "answer": "2\n\nReason: With one heavier coin, a balance scale gives 3 outcomes per weighing. You need to distinguish 9 possibilities, so 3^w \u2265 9 \u2192 w \u2265 2. A strategy: weigh 3 vs 3. If balanced, the heavier is in the other 3; weigh 1 vs 1 among those 3 (if they balance, the third is heavier; else the heavier one is). If the first weighing is unbalanced, the heavier is in the heavier 3; repeat the same second weighing within that group. In all cases, you identify the coin in 2 weighings.",
+   "cost_usd": 0.0002368,
+   "latency_ms": 4165.6207499909215,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-30",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: 2 weighings suffice and the provided method and justification are correct.",
+   "cached": false
+  },
+  {
+   "answer": "Mergesort. Its worst-case time is O(n log n), better than the O(n^2) worst-case of quicksort and insertion sort.",
+   "cost_usd": 4.380000000000001e-05,
+   "latency_ms": 1719.2227499908768,
+   "escalations": 0,
+   "tiers": [
+    1
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_small",
+   "item_id": "unmatched-31",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names mergesort and states its O(n log n) worst-case, which is better than quicksort's and insertion sort's O(n^2) worst-case.",
+   "cached": false
+  },
+  {
+   "answer": "Henri Moissan first isolated fluorine as an element in 1886.",
+   "cost_usd": 0.00075,
+   "latency_ms": 1596.91591700539,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-01",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Henri Moissan (and accurately gives the year 1886) as the chemist who first isolated fluorine.",
+   "cached": false
+  },
+  {
+   "answer": "1648",
+   "cost_usd": 0.000325,
+   "latency_ms": 1141.0652500053402,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-02",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer matches the reference year 1648 for the Peace of Westphalia.",
+   "cached": false
+  },
+  {
+   "answer": "Leo\u0161 Jan\u00e1\u010dek composed the opera *The Cunning Little Vixen*.",
+   "cost_usd": 0.00075,
+   "latency_ms": 1446.7702499823645,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-03",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Leo\u0161 Jan\u00e1\u010dek as the composer of The Cunning Little Vixen.",
+   "cached": false
+  },
+  {
+   "answer": "The longest river that flows entirely within Spain is the **Ebro River**.",
+   "cost_usd": 0.003435,
+   "latency_ms": 2910.9018750023097,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-04",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names the Ebro River as the longest river entirely within Spain, matching the reference.",
+   "cached": false
+  },
+  {
+   "answer": "Mikhail Bulgakov.",
+   "cost_usd": 0.00041,
+   "latency_ms": 1109.7587920085061,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-05",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer matches the reference author, Mikhail Bulgakov.",
+   "cached": false
+  },
+  {
+   "answer": "The first woman to win the Nobel Prize in Literature was **Selma Lagerl\u00f6f** of Sweden, awarded in **1909**.",
+   "cost_usd": 0.001105,
+   "latency_ms": 1552.5281250011176,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-06",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Selma Lagerl\u00f6f and gives the accurate year (1909) she won the Nobel Prize in Literature.",
+   "cached": false
+  },
+  {
+   "answer": "The SI unit of magnetic flux is the **weber (Wb)**.",
+   "cost_usd": 0.000725,
+   "latency_ms": 1246.0069170047063,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-07",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly states the SI unit as the weber (Wb), matching the reference.",
+   "cached": false
+  },
+  {
+   "answer": "Emperor **Justinian I** commissioned the Hagia Sophia in Istanbul.",
+   "cost_usd": 0.00073,
+   "latency_ms": 1409.9044169997796,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-08",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Emperor Justinian I as the patron who commissioned the Hagia Sophia that stands in Istanbul.",
+   "cached": false
+  },
+  {
+   "answer": "Hieronymus Bosch.",
+   "cost_usd": 0.000415,
+   "latency_ms": 1218.6752499837894,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-09",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer correctly names Hieronymus Bosch as the painter of The Garden of Earthly Delights.",
+   "cached": false
+  },
+  {
+   "answer": "Captain Matthew Webb was the first person to swim the English Channel without artificial aids, in 1875.",
+   "cost_usd": 0.0018,
+   "latency_ms": 1958.7444579810835,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-10",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Captain Matthew Webb and gives the accurate year (1875) of the first unaided swim of the English Channel.",
+   "cached": false
+  },
+  {
+   "answer": "Joshua Lederberg.",
+   "cost_usd": 0.002155,
+   "latency_ms": 2369.634540984407,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-11",
+   "category": "factual",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: Joshua Lederberg was the 1958 Nobel laureate for discovering genetic recombination in bacteria.",
+   "cached": false
+  },
+  {
+   "answer": "215 minutes",
+   "cost_usd": 0.00086,
+   "latency_ms": 1320.6324580241926,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-12",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: the journey from 09:40 to 13:15 is 215 minutes.",
+   "cached": false
+  },
+  {
+   "answer": "13 packs",
+   "cost_usd": 0.00109,
+   "latency_ms": 1768.8962499960326,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-13",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: 150/12 = 12.5, so she must buy 13 whole 12\u2011packs to have at least 150 pens.",
+   "cached": false
+  },
+  {
+   "answer": "162 cm\u00b2",
+   "cost_usd": 0.00177,
+   "latency_ms": 1917.9033330001403,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-14",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: with width 9 cm and length 18 cm the area is 162 cm\u00b2.",
+   "cached": false
+  },
+  {
+   "answer": "Ana is **14 years old** now.",
+   "cost_usd": 0.001845,
+   "latency_ms": 1740.6258750124834,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-15",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Solution matches: letting Ana = A gives 2A + 13 = 41 \u2192 A = 14, so Ana is 14.",
+   "cached": false
+  },
+  {
+   "answer": "With both pipes open, the tank fills in **2 hours**.",
+   "cost_usd": 0.001725,
+   "latency_ms": 2112.348541006213,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-16",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Combined rate is 1/6 + 1/3 = 1/2 tank/hour, so the tank fills in 2 hours.",
+   "cached": false
+  },
+  {
+   "answer": "3\n\nThey are \\(1=1^6\\), \\(64=2^6\\), and \\(729=3^6\\).",
+   "cost_usd": 0.002985,
+   "latency_ms": 2553.7676670064684,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-17",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: There are three sixth powers \u22641000: 1^6=1, 2^6=64, and 3^6=729, so the answer 3 is correct.",
+   "cached": false
+  },
+  {
+   "answer": "72 km/h",
+   "cost_usd": 0.00134,
+   "latency_ms": 1771.7048329941463,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-18",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The provided mean speed (72 km/h) matches the reference and is the correct harmonic mean for the two equal-distance segments.",
+   "cached": false
+  },
+  {
+   "answer": "75\u00b0",
+   "cost_usd": 0.001545,
+   "latency_ms": 1963.6197499930859,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-19",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: the smaller angle at 3:30 is 75 degrees.",
+   "cached": false
+  },
+  {
+   "answer": "3",
+   "cost_usd": 0.00145,
+   "latency_ms": 1846.9672499923036,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-20",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): 7^n has a cycle of last digits (7,9,3,1) with period 4; 2023 \u2261 3 (mod 4), so the last digit is 3.",
+   "cached": false
+  },
+  {
+   "answer": "After 3 hours, there are 9 doubling periods.\n\n\\(50 \\times 2^9 = 50 \\times 512 = 25{,}600\\)\n\n**Population: 25,600 bacteria**",
+   "cost_usd": 0.00266,
+   "latency_ms": 1926.085334009258,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-21",
+   "category": "math",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: Calculation correctly uses 9 doubling periods (180/20) and computes 50\u00b72^9 = 25,600.",
+   "cached": false
+  },
+  {
+   "answer": "The worst-case running time of binary search on a sorted array is **O(log n)**.",
+   "cost_usd": 0.000865,
+   "latency_ms": 1402.2432090132497,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-22",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer matches the reference: the worst-case time complexity of binary search is O(log n).",
+   "cached": false
+  },
+  {
+   "answer": "301",
+   "cost_usd": 0.0003,
+   "latency_ms": 866.3049589958973,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-23",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge (cached): The answer '301' matches the reference HTTP status code for 'Moved Permanently.'",
+   "cached": false
+  },
+  {
+   "answer": "etcd uses the **Raft** consensus protocol to replicate its log.",
+   "cost_usd": 0.00072,
+   "latency_ms": 1212.9587919916958,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-24",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Raft as the consensus protocol etcd uses to replicate its log.",
+   "cached": false
+  },
+  {
+   "answer": "The strongest ANSI transaction isolation level is **Serializable**. It prevents phantom reads.",
+   "cost_usd": 0.000775,
+   "latency_ms": 1223.4301670105197,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-25",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names Serializable as the strongest ANSI isolation level and states it prevents phantom reads.",
+   "cached": false
+  },
+  {
+   "answer": "The result is the **CAP theorem** (also called **Brewer\u2019s theorem**).",
+   "cost_usd": 0.000845,
+   "latency_ms": 1171.8795830092859,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-26",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly names the CAP theorem (Brewer's theorem) as the result describing the trade-off between consistency, availability, and partition tolerance.",
+   "cached": false
+  },
+  {
+   "answer": "Take one fruit from the box labelled **\u201cmixed.\u201d**\n\nSince every label is wrong, that box must contain only **apples** or only **oranges**. The fruit you pick tells you which, and then the other two boxes can be relabelled by elimination.",
+   "cost_usd": 0.003025,
+   "latency_ms": 2188.492999994196,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-27",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies the box labelled 'mixed' and explains that one draw reveals its true single-fruit content, allowing the others to be deduced.",
+   "cached": false
+  },
+  {
+   "answer": "42",
+   "cost_usd": 0.001545,
+   "latency_ms": 1472.2760409931652,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-28",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The sequence follows n(n+1) so the next term is 6\u00d77 = 42, matching the reference.",
+   "cached": false
+  },
+  {
+   "answer": "A **queue**.",
+   "cost_usd": 0.00045,
+   "latency_ms": 1218.8038750027772,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-29",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies a queue (FIFO) as the data structure used by breadth-first search.",
+   "cached": false
+  },
+  {
+   "answer": "**2 weighings**.\n\nSplit the 9 coins into three groups of 3:\n\n1. Weigh 3 vs 3.  \n   - If one side is heavier, the heavy coin is in that group.  \n   - If balanced, it\u2019s in the remaining group of 3.\n\n2. From the suspect group of 3, weigh 1 vs 1.  \n   - If one is heavier, that\u2019s the coin.  \n   - If balanced, the third coin is heavier.",
+   "cost_usd": 0.00471,
+   "latency_ms": 3178.8647919893265,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-30",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly states 2 weighings and provides the standard 3-3-3 then 1-1 procedure to identify the heavier coin.",
+   "cached": false
+  },
+  {
+   "answer": "Mergesort \u2014 it has the best worst-case running time: **O(n log n)**.",
+   "cost_usd": 0.00208,
+   "latency_ms": 1898.2906669843942,
+   "escalations": 0,
+   "tiers": [
+    3
+   ],
+   "stop_reason": null,
+   "confidence": null,
+   "calls": 1,
+   "error": null,
+   "system": "fixed_large",
+   "item_id": "unmatched-31",
+   "category": "reasoning",
+   "split": "test",
+   "status": "ok",
+   "correct": true,
+   "check_detail": "judge: The answer correctly identifies mergesort and its O(n log n) worst-case running time, matching the reference.",
+   "cached": false
+  }
+ ]
+}
