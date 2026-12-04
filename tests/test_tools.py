@@ -13,7 +13,12 @@ from neuroroute.executor.tools import ToolHandler
 from neuroroute.executor.tools.calculator import calculate, evaluate_number
 from neuroroute.executor.tools.code_runner import run_python
 from neuroroute.executor.tools.pdf_text import PdfTextError, extract_pdf_text
-from neuroroute.executor.tools.web_search import TavilySearch, WebSearchError, format_results
+from neuroroute.executor.tools.web_search import (
+    TavilySearch,
+    WebSearchError,
+    WikipediaSearch,
+    format_results,
+)
 from neuroroute.planner.policy import load_policy
 from neuroroute.types import Attachment, ExecutionNode, NodeKind
 from tests.conftest import FAKE_KEY
@@ -134,7 +139,7 @@ async def test_calculator_result_reaches_samples() -> None:
     assert any("15% of 240 = 36" in m["content"] for m in t1.calls[0] if m["role"] == "system")
 
 
-async def test_no_search_key_means_no_web_node() -> None:
+async def test_no_search_provider_means_no_web_node() -> None:
     ladder, _ = _ladder(ToolHandler(web_search=None), ["The news is X", "The news is X"])
     result = await ladder.route("What's the latest news on the Mars mission?")
     assert "web_search" not in result.path
@@ -171,3 +176,78 @@ def test_pdf_text_errors_and_truncation() -> None:
         extract_pdf_text(b"%PDF-1.4 garbage")
     text, pages = extract_pdf_text(make_pdf("A" * 50, "B" * 50), max_chars=60)
     assert pages == 2 and text.endswith("[... truncated]") and len(text) < 80
+
+
+WIKI_PAGES = {
+    "query": {
+        "pages": [
+            {"index": 2, "title": "Second", "fullurl": "https://en.wikipedia.org/wiki/Second",
+             "extract": "Second intro."},
+            {"index": 1, "title": "OpenAI", "fullurl": "https://en.wikipedia.org/wiki/OpenAI",
+             "extract": "OpenAI is an AI research organisation."},
+            {"index": 3, "title": "Empty", "fullurl": "u", "extract": ""},
+        ]
+    }
+}  # fmt: skip
+
+
+async def test_wikipedia_lookup_sends_only_the_query() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=WIKI_PAGES)
+
+    search = WikipediaSearch(client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    results = await search.search("Who is the current CEO of OpenAI?")
+    assert [r["title"] for r in results] == ["OpenAI", "Second"]  # by search rank, no empty
+    assert results[0]["url"].endswith("/OpenAI")
+    params = seen[0].url.params
+    assert params["gsrsearch"] == "Who is the current CEO of OpenAI?"
+    assert params["generator"] == "search" and seen[0].method == "GET"
+    assert search.provider == "wikipedia"
+
+
+async def test_wikipedia_failure_raises_search_error() -> None:
+    failing = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    with pytest.raises(WebSearchError):
+        await WikipediaSearch(client=failing).search("q")
+
+
+async def test_wikipedia_results_reach_samples() -> None:
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=WIKI_PAGES))
+    )
+    ladder, t1 = _ladder(ToolHandler(WikipediaSearch(client=client)), ["Sam Altman", "Sam Altman"])
+    result = await ladder.route("Who is the current CEO of OpenAI?")
+    assert result.path[0] == "web_search"
+    node = next(n for n in result.nodes if n.node_id == "web_search")
+    assert node.data["provider"] == "wikipedia" and node.data["context_label"] == "Wikipedia lookup"
+    system = " ".join(m["content"] for m in t1.calls[0] if m["role"] == "system")
+    assert "OpenAI is an AI research organisation." in system
+
+
+def test_fallback_is_wired_without_tavily_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    from neuroroute.api.main import build_router
+    from neuroroute.telemetry.store import MemoryTelemetryStore
+
+    base = dict(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                model_tier2="openai:t2", model_tier3="openai:t3", rag_enabled=False,
+                router_model_path="missing.pkl")  # fmt: skip
+    ladder, _ = build_router(Settings(**base), MemoryTelemetryStore())
+    assert ladder.handlers[NodeKind.TOOL].web_search.provider == "wikipedia"
+    off = Settings(**base, web_search_fallback=False)
+    ladder, _ = build_router(off, MemoryTelemetryStore())
+    assert ladder.handlers[NodeKind.TOOL].web_search is None
+    keyed = Settings(**base, tavily_api_key="tvly-test")
+    ladder, _ = build_router(keyed, MemoryTelemetryStore())
+    assert ladder.handlers[NodeKind.TOOL].web_search.provider == "tavily"
+
+
+async def test_failed_lookup_still_answers() -> None:
+    failing = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    ladder, _ = _ladder(ToolHandler(WikipediaSearch(client=failing)), ["Sam Altman", "Sam Altman"])
+    result = await ladder.route("Who is the current CEO of OpenAI?")
+    assert result.answer == "Sam Altman"
+    node = next(n for n in result.nodes if n.node_id == "web_search")
+    assert node.error

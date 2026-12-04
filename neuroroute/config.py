@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     ollama_url: str | None = None
     tavily_api_key: SecretStr | None = None
+    # Without a Tavily key, the web search tool uses Wikipedia's public API (no key).
+    web_search_fallback: bool = True
 
     # Shared key callers must send (Authorization: Bearer ...); unset = open gateway
     gateway_api_key: SecretStr | None = None
@@ -171,6 +173,7 @@ class Settings(BaseSettings):
             "gemini": self.gemini_api_key is not None,
             "ollama": self.ollama_url is not None,
             "tavily": self.tavily_api_key is not None,
+            "wikipedia": self.tavily_api_key is None and self.web_search_fallback,
         }
 
 

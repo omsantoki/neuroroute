@@ -48,12 +48,15 @@ class ToolHandler:
             if self.web_search is None:
                 raise RuntimeError("web search is not configured")
             results = await self.web_search.search(ctx.query)
+            provider = getattr(self.web_search, "provider", "web")
+            label = "Wikipedia lookup" if provider == "wikipedia" else "Web search results"
             return NodeResult(
                 node_id=node.id,
                 kind=node.kind,
                 output=format_results(results),
-                data={"tool": tool, "results": len(results), "context_label": "Web search results"},
-            )
+                data={"tool": tool, "provider": provider, "results": len(results),
+                      "context_label": label},
+            )  # fmt: skip
         if tool == "pdf_text":
             attachment: Attachment = ctx.metadata["attachments"][node.params["index"]]
             text, pages = await asyncio.to_thread(extract_pdf_text, attachment.data)

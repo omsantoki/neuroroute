@@ -27,7 +27,7 @@ from neuroroute.executor.nodes import (
 )
 from neuroroute.executor.rag import QdrantRetriever, RetrievalHandler
 from neuroroute.executor.tools import ToolHandler
-from neuroroute.executor.tools.web_search import TavilySearch
+from neuroroute.executor.tools.web_search import TavilySearch, WikipediaSearch
 from neuroroute.executor.vision import VisionHandler
 from neuroroute.planner.policy import cached_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore, TelemetryStore, create_store
@@ -108,9 +108,11 @@ def build_router(
     policy = cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
     embedder = registry.embedder()
-    web_search = None
+    web_search: TavilySearch | WikipediaSearch | None = None
     if settings.tavily_api_key is not None:
         web_search = TavilySearch(settings.tavily_api_key.get_secret_value())
+    elif settings.web_search_fallback:
+        web_search = WikipediaSearch()
     handlers: dict[NodeKind, Any] = {
         NodeKind.LLM: LLMNodeHandler(registry),
         NodeKind.VERIFIER: VerifierNodeHandler(
