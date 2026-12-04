@@ -1723,3 +1723,53 @@ sup.ref {
     max-width: 100%;
   }
 }
+
+/* the route read in the SNH-AI-02 pipeline's stages */
+.pipeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stage;
+  border-top: 2px solid var(--ink);
+}
+.pipeline li {
+  counter-increment: stage;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(11rem, 15rem) 1fr;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pipeline li::before {
+  content: counter(stage);
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 72;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.pipeline__stage {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 80;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pipeline__reading {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.pipeline li.is-skipped .pipeline__reading {
+  color: var(--ink-2);
+}
+@media (max-width: 680px) {
+  .pipeline li {
+    grid-template-columns: 2.25rem 1fr;
+  }
+  .pipeline__reading {
+    grid-column: 2;
+  }
+}

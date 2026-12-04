@@ -14,6 +14,20 @@ export interface QueryProfile {
   source: string;
   suggested_tier: number | null;
   features?: Record<string, unknown>;
+  risk?: "low" | "high";
+  risk_domains?: string[];
+}
+
+export interface PlanSummary {
+  rule: string;
+  start_tier: number;
+  max_tier: number;
+  threshold: number;
+  budget_usd: number;
+  budget_ms: number;
+  risk: "low" | "high";
+  verify_all: boolean;
+  fast_lane: boolean;
 }
 
 export interface ExecutionNode {
@@ -70,6 +84,7 @@ export interface RouteResult {
   notes?: string[];
   cache_hit?: boolean;
   cached_from?: string | null;
+  plan?: PlanSummary | null;
 }
 
 export interface Health {

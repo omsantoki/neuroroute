@@ -1,6 +1,7 @@
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Pipeline } from "../components/Pipeline";
 import { RouteDiagram } from "../components/RouteDiagram";
 import { Arrow, Caption, Check, Division, Errata, Punched } from "../components/ui";
 import { modelName, useData } from "../data";
@@ -120,6 +121,10 @@ function Result({ result }: { result: RouteResult }) {
   const p = result.profile;
   return (
     <>
+      <Division id="pipeline" head="Pipeline" note="This route, stage by stage, in the SNH-AI-02 architecture.">
+        <Pipeline result={result} />
+      </Division>
+
       <Division id="readings" head="Readings" note={`${result.mode} mode · query ${fmt.shortId(result.query_id)}`}>
         <dl className="readings">
           <div>

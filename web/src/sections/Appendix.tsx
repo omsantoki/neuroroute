@@ -88,6 +88,12 @@ export function Appendix() {
                   </td>
                 </tr>
               ))}
+              <tr>
+                <th scope="row">Web lookup</th>
+                <td>
+                  <code>{health?.providers.tavily ? "tavily" : health?.providers.wikipedia ? "wikipedia" : "off"}</code>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -133,7 +139,7 @@ export function Appendix() {
               </tr>
             </tbody>
           </table>
-          <Footnotes notes={[<>These are the defaults; your <code>.env</code> may set others. At a cap the route returns the best answer it already has.</>]} />
+          <Footnotes notes={[<>These are the defaults; your <code>.env</code> may set others. Each query gets its own budget from its difficulty, mode and risk, never above these caps; at its budget the route returns the best answer it already has.</>]} />
         </div>
       </Division>
 

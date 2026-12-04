@@ -28,15 +28,16 @@ export function Overview() {
   const run = runs[index];
 
   const metrics = latest?.metrics;
-  const best = metrics ? headline(metrics, "neuroroute_best") : null;
+  // The lede quotes the default mode; every mode is in Table 1-1.
+  const lead = metrics ? headline(metrics, "neuroroute") : null;
   const bestFull = metrics ? headline(metrics, "neuroroute_best", "fixed_large_full") : null;
   const cheap = metrics ? headline(metrics, "neuroroute_cheap") : null;
   const items = metrics ? Object.values(metrics)[0]?.overall.n : null;
   const tier3 = modelName(health?.models.tier3 ?? latest?.meta.systems?.fixed_large?.config?.tiers?.["3"]);
   const replayed = (latest?.meta.replayed_answers ?? {}) as Record<string, number>;
   const fixedLarge =
-    metrics?.neuroroute_best && metrics?.fixed_large
-      ? { best_p50: metrics.neuroroute_best.overall.p50_latency_ms, large_p50: metrics.fixed_large.overall.p50_latency_ms }
+    metrics?.neuroroute && metrics?.fixed_large
+      ? { lead_p50: metrics.neuroroute.overall.p50_latency_ms, large_p50: metrics.fixed_large.overall.p50_latency_ms }
       : null;
   // Fixed pipelines that beat a NeuroRoute mode on both cost and accuracy, stated plainly.
   const dominated = metrics
@@ -67,16 +68,16 @@ export function Overview() {
           <p className="lede">
             NeuroRoute is an inference gateway. It profiles each query, answers it on the cheapest path that is
             confident enough, and climbs to a bigger model only when the answer does not hold up.
-            {best && items ? (
+            {lead && items ? (
               <>
                 {" "}
-                On {items} held-out items, {claim(best, "best mode", `always calling ${tier3}`)}.
+                On {items} held-out items, {claim(lead, "the default balanced mode", `always calling ${tier3}`)}.
               </>
             ) : null}
           </p>
-          {best && fixedLarge ? (
+          {lead && fixedLarge ? (
             <p className="hint" style={{ maxWidth: "62ch" }}>
-              The price of checking is latency: best mode's median is {fmt.seconds(fixedLarge.best_p50)} against{" "}
+              The price of checking is latency: balanced mode's median is {fmt.seconds(fixedLarge.lead_p50)} against{" "}
               {fmt.seconds(fixedLarge.large_p50)} for a single large call. Run-to-run noise is a few points;{" "}
               <a className="xref" href="#glance">
                 every caveat is under Table 1-1
@@ -202,33 +203,34 @@ export function Overview() {
         )}
       </Division>
 
-      <Division id="procedure" head="How a query is routed">
+      <Division id="procedure" head="How a query is routed" note="The SNH-AI-02 pipeline, stage by stage.">
         <div>
-          <Caption num="Procedure 1-2">What the gateway does with every request</Caption>
+          <Caption num="Procedure 1-2">Input → Complexity Estimator → Graph Generation → Execution → Confidence Check → Escalation/Termination</Caption>
           <ol className="procedure">
             <li>
-              <strong>Convert attachments.</strong> Images are described by the vision model, audio is transcribed locally,
-              PDFs give up their text layer.
+              <strong>Complexity Estimator.</strong> Local heuristics score difficulty 1 to 5, task type, modality,
+              retrieval and tool needs, and risk: medical, legal, financial and security advice is high risk.
+              Attachments become text first; the semantic cache answers repeats at $0; the learned router suggests a
+              start tier.
             </li>
             <li>
-              <strong>Profile the query.</strong> Heuristics score difficulty 1 to 5, task type, modality and whether
-              retrieval or tools are needed. No model call.
+              <strong>Model/Tool Graph Generation.</strong> The plan sets the start tier, the confidence bar and this
+              query's compute budget (cost and latency, from difficulty, mode and risk), then builds the graph:
+              retrieval, calculator or web lookup when needed, two samples and a verifier. High-risk queries start at
+              tier 2 and verify every attempt; easy chat and facts take the fast lane.
             </li>
             <li>
-              <strong>Check the cache, then pick a start tier.</strong> Exact repeats and close paraphrases with the same
-              numbers are answered at $0; otherwise the learned router suggests where to start.
+              <strong>Execution.</strong> The graph runs concurrently under the remaining latency budget; every node's
+              model, tokens, cost and latency is recorded.
             </li>
             <li>
-              <strong>Build the attempt graph.</strong> Retrieval and calculator nodes when the profile needs them, two samples
-              from the tier's model and a verifier.
+              <strong>Confidence Check.</strong> Sample agreement, answer format, the verifier's grade and hard checks
+              (code run against the query's asserts, arithmetic re-evaluated) give a calibrated score.
             </li>
             <li>
-              <strong>Score confidence.</strong> Sample agreement, answer format, the verifier's grade and hard checks (code
-              run against the query's asserts, arithmetic re-evaluated).
-            </li>
-            <li>
-              <strong>Answer or climb.</strong> Below the mode's bar the ladder escalates one tier with the previous answer
-              attached, until it is confident, reaches tier 3 or hits the cost or latency cap.
+              <strong>Escalation/Termination.</strong> At or above the bar the route terminates. Below it the ladder
+              climbs one tier with the previous answer attached, until it is confident, reaches tier 3 or would exceed
+              the query's budget.
             </li>
           </ol>
         </div>

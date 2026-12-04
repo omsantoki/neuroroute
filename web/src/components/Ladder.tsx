@@ -34,7 +34,8 @@ export function Ladder({ result, health, prices }: { result: RouteResult; health
   const tiers = result.attempts.map((a) => a.tier);
   const entry = tiers.length ? Math.min(...tiers) : null;
   const top = tiers.length ? Math.max(...tiers) : null;
-  const bar = health?.thresholds?.[result.mode] ?? null;
+  // The plan's bar when recorded (high risk raises it), else the mode's current bar.
+  const bar = result.plan?.threshold ?? health?.thresholds?.[result.mode] ?? null;
   const pre = result.path.filter((id) => !/^t\d+_/.test(id));
   const tierModel = (tier: number) =>
     health?.models[`tier${tier}`] ?? result.attempts.find((a) => a.tier === tier)?.model ?? null;

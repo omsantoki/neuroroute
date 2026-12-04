@@ -9,10 +9,11 @@ on cost without losing much accuracy.
 
 ## Results
 
-From `benchmark/results/20261203T160211Z.json`: 112 held-out items (chat,
+From `benchmark/results/20261203T231654Z.json`: 112 held-out items (chat,
 factual, math, code, reasoning, documentation questions and one image). NeuroRoute's
 learned router and confidence calibration never saw these items. Tier models:
-`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3).
+`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3). The run includes the
+per-query compute budget, the risk flag and the fast lane.
 - **Fresh vs replayed answers:** NeuroRoute answered every item fresh. The fixed
   pipelines are unchanged, so they replay their answers from the 2026-12-02 run
   (`run_eval --refresh`).
@@ -21,9 +22,9 @@ learned router and confidence calibration never saw these items. Tier models:
 
 | System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
 |---|---:|---:|---:|---:|---:|
-| NeuroRoute `cheap` | 88.4% | $0.00047 | 3.96 s | 14.07 s | 4% |
-| NeuroRoute `balanced` | 89.3% | $0.00141 | 6.65 s | 27.83 s | 16% |
-| NeuroRoute `best` | 94.6% | $0.00398 | 8.14 s | 23.72 s | 38% |
+| NeuroRoute `cheap` | 87.5% | $0.00040 | 3.15 s | 11.61 s | 5% |
+| NeuroRoute `balanced` | 90.2% | $0.00095 | 6.51 s | 18.56 s | 21% |
+| NeuroRoute `best` | 91.1% | $0.00328 | 7.54 s | 23.85 s | 29% |
 | Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.62 s | 11.51 s | 0% |
 | Fixed mid (tier 2 only) | 91.1% | $0.00052 | 3.14 s | 9.50 s | 0% |
 | Fixed large (tier 3 only) | 92.9% | $0.00477 | 2.53 s | 9.41 s | 0% |
@@ -31,30 +32,41 @@ learned router and confidence calibration never saw these items. Tier models:
 
 Against always using the large model:
 
-- **`best`** is 1.8 points more accurate at 16.5% lower cost.
-- **Against the full large pipeline** (RAG + verifier), `best` matches its accuracy
-  (94.6%) at 46.3% lower cost.
-- **`balanced`** costs 70.5% less for 3.6 fewer points.
-- **`cheap`** costs 90.2% less for 4.5 fewer points.
+- **`balanced`** costs 80.0% less for 2.7 fewer points.
+- **`cheap`** costs 91.5% less for 5.4 fewer points, with a median 38% faster than the
+  full large pipeline (3.15 s vs 5.07 s).
+- **`best`** costs 31.2% less for 1.8 fewer points; against the full large pipeline
+  (RAG + verifier) it costs 55.8% less for 3.6 fewer points.
+
+What changed against the previous run (`20261203T160211Z`), same items and models:
+
+- **`balanced`: 0.9 points more accurate, 33% cheaper.** The per-query budget keeps
+  easy queries (difficulty 1-3) off the flagship model; they escalate to tier 2 instead.
+- **`cheap`: 15% cheaper and 20% faster at the median (3.96 s → 3.15 s)**, one answer
+  fewer correct. 43 of the 112 items take the fast lane (no learned-router call).
+- **`best`: 18% cheaper, 3.5 points lower.** All five items it lost took the same route
+  as before (tier 2, then tier 3, stopping at the top); the flagship answered differently,
+  which is sampling noise rather than routing. `best` has ranged from 90.2% to 94.6%
+  across runs.
+- **A first tuning of the budget was wrong and was not kept:** it left `best` no room
+  for a tier-3 attempt and gave factual questions minimal reasoning, which cost
+  `best` 2.6 points and `cheap` 5.4 (`20261203T230953Z`). `best` now always has room
+  for the flagship, and minimal reasoning is used only for chat.
 
 What these numbers also show:
 
-- **No empty answers:** every NeuroRoute item got an answer. Four routes reached the
-  30 s latency cap (`MAX_LATENCY_MS`); they now return the best answer the attempt
-  already had instead of nothing. In the previous run five items came back empty.
-- **The verifier runs only when its score can change the stop/escalate decision.** In
-  `cheap` mode the threshold is low enough that it rarely can, so the median latency
-  fell from 6.45 s to 3.96 s and the cost per query from $0.00073 to $0.00047 at
-  the same accuracy.
+- **No empty answers:** every NeuroRoute item got an answer, including the routes
+  stopped by their latency budget.
+- **The verifier runs only when its score can change the stop/escalate decision.**
 - **The mid-size model alone is still cheaper than `balanced` on this mix**
-  ($0.00052 vs $0.00141) and 1.8 points more accurate.
+  ($0.00052 vs $0.00095) and 0.9 points more accurate.
 - **The learned router adds little so far.** It was trained on 134 items, 124 of
   them labelled "tier 1 is enough", and its held-out accuracy equals always picking
   tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
   better data.
+- **The risk flag is not measured here:** none of the 112 items is a high-stakes
+  request. Its behaviour is covered by tests and shown live in the web frontend.
 - **Run-to-run noise is a few points.** With 112 items one answer is 0.9 points.
-  NeuroRoute `balanced` scored 89.3% in each of its last three runs, while `best`
-  ranged from 90.2% to 94.6%, partly from the fixes above and partly from sampling.
   Treat differences of 2 to 3 points between modes with care.
 - **Latency is the cost of checking:** `balanced` and `best` sample twice and verify
   before answering, so their median is 2.5 to 3 times the single large call.
@@ -64,6 +76,8 @@ The full report, per-category accuracy and the plots are next to the JSON file i
 
 ## Architecture
 
+NeuroRoute follows the SNH-AI-02 pipeline stage for stage:
+
 ```mermaid
 flowchart LR
     subgraph Clients
@@ -72,32 +86,36 @@ flowchart LR
         O[OpenAI SDK<br/>/v1/chat/completions]
         M[MCP host<br/>route_query tool]
     end
-    W & D & O & M --> API[FastAPI gateway]
-    API --> AN[Analyzer<br/>heuristics -> QueryProfile]
-    AN --> C{Semantic cache<br/>Redis + embeddings}
-    C -- hit --> R[Answer]
-    C -- miss --> LR[Learned router<br/>embedding classifier]
-    LR --> P[Planner<br/>policy table -> ExecutionGraph]
-    P --> E[Executor<br/>DAG runner]
-    E --> MA[Model adapters<br/>tier 1 / 2 / 3]
-    E --> T[RAG / calculator / web search<br/>vision / audio / PDF]
-    E --> V[Confidence<br/>self-consistency, verifier, hard checks]
-    V -- confident --> R
-    V -- low --> X[Escalation ladder<br/>cost + latency caps]
-    X --> P
-    R -. store if confident .-> C
-    E -. per-node events .-> TL[(Telemetry<br/>Postgres)]
-    API -. POST /feedback .-> TL
-    TL -. scripts/retrain_router.py .-> LR
+    W & D & O & M --> IN[Input<br/>FastAPI gateway]
+    IN --> CE[1. Complexity Estimator<br/>difficulty, task, risk, needs<br/>cache, learned router]
+    CE -- cache hit --> R[Answer]
+    CE --> GG[2. Model/Tool Graph Generation<br/>start tier, bar, budget<br/>samples, tools, verifier]
+    GG --> EX[3. Execution<br/>DAG runner: models tier 1/2/3<br/>RAG, calculator, web lookup,<br/>vision, audio, PDF]
+    EX --> CC[4. Confidence Check<br/>agreement, verifier,<br/>hard checks]
+    CC -- clears the bar --> T[5. Termination] --> R
+    CC -- below the bar --> ES[5. Escalation<br/>next tier, within budget]
+    ES --> GG
+    R -. store if confident .-> CE
+    EX -. per-node events .-> TL[(Telemetry<br/>Postgres)]
+    IN -. POST /feedback .-> TL
+    TL -. scripts/retrain_router.py .-> CE
 ```
+
+| SNH-AI-02 stage | What NeuroRoute does | Where |
+|---|---|---|
+| Complexity Estimator | Profiles difficulty 1-5, task type, modality, retrieval/tool needs and risk with local heuristics; checks the semantic cache; the learned router suggests a start tier | `neuroroute/analyzer`, `neuroroute/cache` |
+| Model/Tool Graph Generation | Picks the start tier, confidence bar and per-query cost/latency budget, then builds the attempt's DAG (context tools, samples, check, verifier) | `neuroroute/planner` |
+| Execution | Runs the DAG concurrently with per-node timeouts; every model call goes through one adapter interface | `neuroroute/executor` |
+| Confidence Check | Combines sample agreement, answer format, the verifier's grade and hard checks into a calibrated 0..1 score | `neuroroute/confidence` |
+| Escalation/Termination | Stops when the score clears the mode's bar; otherwise climbs one tier with the previous answer attached, until the top tier or the budget | `neuroroute/escalation` |
 
 | Package | Responsibility |
 |---|---|
 | `neuroroute/analyzer` | Turns a query into a `QueryProfile` (difficulty 1-5, modality, task type, retrieval/tool needs); learned tier classifier |
-| `neuroroute/planner` | Maps the profile to an `ExecutionGraph` (a JSON DAG) using a policy table |
+| `neuroroute/planner` | Maps the profile to a plan (start tier, bar, budget, risk handling) and an `ExecutionGraph` (a JSON DAG) |
 | `neuroroute/executor` | Runs the DAG; `executor/adapters/` wraps every model provider behind one async interface |
 | `neuroroute/confidence` | Scores answers 0..1 (self-consistency, verifier model, hard checks) |
-| `neuroroute/escalation` | Tier ladder, per-query cost/latency budgets, `cheap` / `balanced` / `best` modes |
+| `neuroroute/escalation` | Tier ladder that enforces each query's cost/latency budget, `cheap` / `balanced` / `best` modes |
 | `neuroroute/cache` | Semantic response cache checked before routing |
 | `neuroroute/telemetry` | Price table (`prices.yaml`), per-node events, feedback labels |
 | `neuroroute/api` | FastAPI app: routing, OpenAI-compatible endpoints, telemetry, feedback |
@@ -109,16 +127,29 @@ flowchart LR
 
 ### How a query is routed
 
-1. Attachments (images, audio, PDFs) are turned into text first.
-2. The analyzer profiles the query locally (no model call).
-3. The semantic cache is checked, then the learned router suggests a start tier.
-4. The planner builds the attempt graph: retrieval and calculator nodes when the
-   profile needs them, two samples from the tier's model and a verifier.
-5. Confidence combines sample agreement, answer format, the verifier's grade and
-   hard checks (code run against the query's asserts, arithmetic re-evaluated).
-6. Below the mode's threshold the ladder escalates one tier, passing the previous
-   answer along, until it is confident, reaches the top tier or hits a budget cap.
+0. **Input.** Attachments (images, audio, PDFs) are turned into text first.
+1. **Complexity Estimator.** The analyzer profiles the query locally (no model call):
+   difficulty, task type, modality, whether retrieval or a tool is needed, and **risk**.
+   High-stakes requests (medical, legal, financial, security advice) are marked high
+   risk; math word problems never are. The semantic cache is checked, then the learned
+   router suggests a start tier.
+2. **Model/Tool Graph Generation.** The planner sets the start tier, the mode's
+   confidence bar and a **per-query compute budget** (cost and latency) from difficulty,
+   mode and risk, capped by `MAX_COST_PER_QUERY_USD` and `MAX_LATENCY_MS`. It then builds
+   the attempt graph: retrieval, calculator or web lookup when the profile needs them,
+   two samples from the tier's model and a verifier.
+   - **High risk:** start at tier 2 or above, verify every attempt (tier 3 included),
+     confidence bar at least 0.90, twice the budget.
+   - **Fast lane:** easy, low-risk chat and factual questions in `cheap` and `balanced`
+     skip the learned router and run tier 1 with minimal reasoning effort.
+3. **Execution.** The DAG runs concurrently under the remaining latency budget.
+4. **Confidence Check.** Sample agreement, answer format, the verifier's grade and hard
+   checks (code run against the query's asserts, arithmetic re-evaluated).
+5. **Escalation/Termination.** At or above the bar the route terminates. Below it the
+   ladder escalates one tier, passing the previous answer along, until it is
+   confident, reaches the top tier or would exceed the query's budget.
 
+Each response carries the plan (`plan`: start tier, bar, budget, risk, fast lane).
 Every node's model, tokens, cost, latency and confidence is recorded in Postgres.
 
 ### Semantic cache
@@ -326,7 +357,8 @@ no built-in defaults and use the form `provider:model-id`. Providers are
 | `MODEL_VISION` | none | Vision-capable model for images |
 | `EMBEDDING_MODEL` | none | Embeddings for RAG, the cache and the learned router |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_URL` | unset | Enable `groq:`, `gemini:`, `ollama:` models |
-| `TAVILY_API_KEY` | unset | Enables the web search tool |
+| `TAVILY_API_KEY` | unset | Web search through Tavily |
+| `WEB_SEARCH_FALLBACK` | `true` | Without a Tavily key, web lookups use Wikipedia's public API |
 | `GATEWAY_API_KEY` | unset | Key callers must send; unset leaves the gateway open |
 | `QDRANT_URL` | `http://localhost:6333` | Vector store for retrieval |
 | `REDIS_URL` | `redis://localhost:6379/0` | Semantic cache |
@@ -375,6 +407,35 @@ re-answer it with `--refresh neuroroute_cheap,neuroroute,neuroroute_best` while 
 fixed baselines replay for free (about $0.65 instead of about $2).
 Results are written to `benchmark/results/<timestamp>.json`, with a markdown report
 and plots next to it.
+
+## Third-party technologies, models and data
+
+Disclosed as the hackathon rules require. All are used under their own licenses.
+
+| What | Used for |
+|---|---|
+| OpenAI API: `gpt-5-nano`, `gpt-5-mini`, `gpt-5.5`, `text-embedding-3-small` | Tier 1/2/3 models, verifier, vision, embeddings (model ids come from `.env`) |
+| Wikipedia (MediaWiki API) / Tavily (optional) | Web lookup tool; only the query text is sent |
+| Groq, Google Gemini, Ollama (optional, off by default) | Alternative model providers behind the same adapter interface |
+| faster-whisper (local) | Audio transcription |
+| Qdrant, Redis, PostgreSQL | Retrieval index, semantic cache, telemetry |
+| FastAPI, Pydantic, httpx, SQLAlchemy, scikit-learn, sympy, tiktoken, pypdf, MCP SDK | Gateway, validation, clients, learned router, calculator, token counts, PDF text, MCP server |
+| React, Vite, marked, DOMPurify, yaml; Archivo, EB Garamond, Fragment Mono (SIL OFL, via Fontsource) | Web frontend |
+| Streamlit, Plotly | Dashboard |
+| GSM8K (`openai/gsm8k`, MIT) | Math benchmark items |
+| MBPP (`google-research-datasets/mbpp`, CC BY 4.0) | Code benchmark items |
+| TriviaQA (`mandarjoshi/trivia_qa`; license listed as unknown on its dataset card, used for evaluation only) | Factual benchmark items |
+| FastAPI documentation, tag 0.115.0 (MIT) | Retrieval corpus and its benchmark questions |
+
+The chat, reasoning and corpus items in `benchmark/datasets/handwritten.py` and the
+benchmark images (drawn with Pillow) were written for this project.
+
+**Development process.** Developed with AI coding assistance; the design, decisions,
+benchmark runs and verification are the author's.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
 
 ## Development
 
