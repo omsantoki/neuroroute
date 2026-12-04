@@ -108,3 +108,26 @@ async def test_checker_dispatch_and_empty_answer() -> None:
     judged = item.model_copy(update={"checker": "judge"})
     with pytest.raises(RuntimeError):
         await checker.check(judged, "hola")
+
+
+def test_alias_matches_without_trailing_parenthetical() -> None:
+    from benchmark.checkers import alias_variants, check_exact
+
+    expected = {"aliases": ["White (Colour)", "Rgb(255, 255, 255)"]}
+    assert check_exact("White. The door is black.", expected).correct
+    assert alias_variants(["White (Colour)"]) == ["White (Colour)", "White"]
+    assert not check_exact("Yellow", expected).correct
+
+
+def test_markdown_emphasis_does_not_hide_the_answer() -> None:
+    from benchmark.checkers import check_exact
+
+    assert check_exact("The series was **_Wild Palms_**.", {"aliases": ["Wild Palms"]}).correct
+
+
+def test_identifiers_keep_their_underscores() -> None:
+    from benchmark.checkers import check_exact
+
+    answer = "Use `response_model_exclude_unset` [2]."
+    assert check_exact(answer, {"aliases": ["response_model_exclude_unset"]}).correct
+    assert check_exact("jsonable_encoder() [1]", {"aliases": ["jsonable_encoder"]}).correct

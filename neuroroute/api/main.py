@@ -36,7 +36,7 @@ from neuroroute.executor.rag import QdrantRetriever, RetrievalHandler
 from neuroroute.executor.tools import ToolHandler
 from neuroroute.executor.tools.web_search import TavilySearch, WikipediaSearch
 from neuroroute.executor.vision import VisionHandler
-from neuroroute.planner.policy import cached_policy
+from neuroroute.planner.policy import Policy, cached_policy
 from neuroroute.telemetry.store import MemoryTelemetryStore, TelemetryStore, create_store
 from neuroroute.types import Attachment, NodeKind, RouteResult, RoutingMode
 
@@ -105,14 +105,19 @@ def build_suggester(
 
 
 def build_router(
-    settings: Settings, store: TelemetryStore, *, cache_backend: CacheBackend | None = None
+    settings: Settings,
+    store: TelemetryStore,
+    *,
+    cache_backend: CacheBackend | None = None,
+    policy: Policy | None = None,
 ) -> tuple[EscalationLadder, Resources]:
     """Wire the ladder with real adapters. Returns the ladder and the resources to close.
 
     The response cache is used only when `cache_backend` is given (the API does; the
-    benchmark does not, so its numbers measure routing alone).
+    benchmark does not, so its numbers measure routing alone). `policy` replaces the
+    configured policy file (the benchmark's ablation variants).
     """
-    policy = cached_policy(settings.policies_path)
+    policy = policy or cached_policy(settings.policies_path)
     registry = AdapterRegistry(settings)
     embedder = registry.embedder()
     web_search: TavilySearch | WikipediaSearch | None = None

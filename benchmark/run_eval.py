@@ -26,9 +26,16 @@ from typing import Any
 
 from benchmark.checkers import Checker, Judge
 from benchmark.datasets.build import DEFAULT_OUT, load_items
-from benchmark.metrics import comparison, compute_metrics
+from benchmark.metrics import analysis, comparison, compute_metrics
 from benchmark.schema import BenchItem, ItemResult, SystemAnswer
-from benchmark.systems import ALL_SYSTEMS, CACHE_DIR, System, build_systems, config_hash
+from benchmark.systems import (
+    ALL_SYSTEMS,
+    CACHE_DIR,
+    VARIANTS,
+    System,
+    build_systems,
+    config_hash,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "benchmark" / "results"
@@ -148,7 +155,10 @@ def _git_commit() -> str | None:
 
 
 def build_report(
-    records: list[ItemResult], systems: list[System], meta: dict[str, Any]
+    records: list[ItemResult],
+    systems: list[System],
+    meta: dict[str, Any],
+    difficulty: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     metrics = compute_metrics(records)
     by_split = {
@@ -167,6 +177,7 @@ def build_report(
         "metrics": metrics,
         "metrics_by_split": by_split,
         "headline": headline,
+        "analysis": analysis(records, metrics, difficulty),
         "records": [r.model_dump() for r in records],
     }  # fmt: skip
 
@@ -188,6 +199,45 @@ def _summary_table(metrics: dict[str, Any]) -> list[str]:
             f"{_fmt_cost(o['total_cost_usd'])} | {o['p50_latency_ms'] / 1000:.2f}s | "
             f"{o['p95_latency_ms'] / 1000:.2f}s | {o['escalated_pct']:.0f}% | {o['errors']} |"
         )
+    return lines
+
+
+def _analysis_lines(an: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    perfect = an.get("oracle")
+    if perfect:
+        lines += ["", "## Perfect router", "",
+                  "Cheapest fixed tier that answered each item correctly: "
+                  f"{100 * perfect['accuracy']:.1f}% at {_fmt_cost(perfect['avg_cost_usd'])} "
+                  "per query."]  # fmt: skip
+        for name, pct in (an.get("saving_captured_pct") or {}).items():
+            if pct is not None:
+                lines.append(f"- **{name}** captures {pct:.0f}% of its saving against fixed_large.")
+    for name, buckets in (an.get("calibration") or {}).items():
+        if not buckets:
+            continue
+        lines += ["", f"## Confidence vs correctness: {name}", "",
+                  "| Confidence | Answers | Correct |", "|---|---:|---:|"]  # fmt: skip
+        for b in buckets:
+            lines.append(
+                f"| {b['low']:.1f}-{b['high']:.1f} | {b['n']} | {100 * b['accuracy']:.0f}% |"
+            )
+    diff = an.get("by_difficulty") or {}
+    if diff:
+        systems = list(diff)
+        lines += ["", "## Accuracy and p50 latency by analyzer difficulty", "",
+                  "| Difficulty | " + " | ".join(systems) + " |",
+                  "|---|" + "---:|" * len(systems)]  # fmt: skip
+        levels = sorted({int(d) for groups in diff.values() for d in groups})
+        for level in levels:
+            cells = []
+            for s in systems:
+                g = diff[s].get(level) or diff[s].get(str(level))
+                cells.append(
+                    f"{100 * g['accuracy']:.0f}% · {g['p50_latency_ms'] / 1000:.1f}s (n={g['n']})"
+                    if g and g["n"] else "-"
+                )  # fmt: skip
+            lines.append(f"| {level} | " + " | ".join(cells) + " |")
     return lines
 
 
@@ -218,6 +268,7 @@ def render_markdown(report: dict[str, Any]) -> str:
             c = m["by_category"].get(cat)
             cells.append(f"{100 * c['accuracy']:.0f}% (n={c['n']})" if c and c["n"] else "-")
         lines.append(f"| {cat} | " + " | ".join(cells) + " |")
+    lines += _analysis_lines(report.get("analysis") or {})
     headline = {k: v for k, v in report["headline"].items() if v}
     if headline:
         lines += ["", "## NeuroRoute vs fixed pipelines", ""]
@@ -245,7 +296,7 @@ async def main_async(args: argparse.Namespace) -> Path:
     settings = get_settings()
     items = select_items(load_items(args.dataset), args.limit, args.categories, args.split)
     names = list(dict.fromkeys(args.systems))
-    systems, registry = build_systems(names, settings, args.modes)
+    systems, registry = build_systems(names, settings, args.modes, args.variants, args.thresholds)
     judge = Judge(
         registry.for_setting("model_verifier"),
         None if args.no_cache else CACHE_DIR / "judge.jsonl",
@@ -282,7 +333,10 @@ async def main_async(args: argparse.Namespace) -> Path:
             s.name: sum(r.cached for r in records if r.system == s.name) for s in systems
         },
     }
-    report = build_report(records, systems, meta)
+    from neuroroute.analyzer.heuristics import analyze
+
+    difficulty = {item.id: analyze(item.query).difficulty for item in items}
+    report = build_report(records, systems, meta, difficulty)
     json_path, md_path = write_report(report, args.out_dir, stamp)
     if not args.no_plots:
         from benchmark.plots import write_plots
@@ -303,6 +357,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--systems", type=_csv, default=list(ALL_SYSTEMS))
     parser.add_argument("--modes", type=_csv, default=["balanced"],
                         help="NeuroRoute modes to run (cheap,balanced,best)")  # fmt: skip
+    parser.add_argument("--variants", type=_csv, default=[],
+                        help="NeuroRoute ablations: " + ",".join(VARIANTS))  # fmt: skip
+    parser.add_argument("--thresholds", type=lambda v: [float(x) for x in _csv(v)], default=[],
+                        help="extra NeuroRoute confidence bars, e.g. 0.5,0.7")  # fmt: skip
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--categories", type=_csv, default=None)
     parser.add_argument("--split", choices=["train", "test"], default=None)

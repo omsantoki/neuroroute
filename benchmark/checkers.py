@@ -42,9 +42,31 @@ def _contains_phrase(haystack: str, needle: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", haystack) is not None
 
 
+_TRAILING_PAREN = re.compile(r"\s*\([^()]*\)\s*$")
+
+
+def alias_variants(aliases: list[Any]) -> list[str]:
+    """Each alias, plus the alias without a trailing disambiguation in parentheses
+    (TriviaQA's "White (Colour)" also accepts "White")."""
+    out: list[str] = []
+    for alias in map(str, aliases):
+        out.append(alias)
+        bare = _TRAILING_PAREN.sub("", alias)
+        if bare and bare != alias:
+            out.append(bare)
+    return list(dict.fromkeys(out))
+
+
+# Emphasis markers that wrap words (`**_Wild Palms_**`), not underscores inside
+# identifiers (`response_model_exclude_unset`).
+_MARKDOWN_EMPHASIS = re.compile(r"(?<![A-Za-z0-9])[*_`]+|[*_`]+(?![A-Za-z0-9])")
+
+
 def check_exact(answer: str, expected: dict[str, Any]) -> CheckResult:
-    """Normalized equality or whole-phrase containment of any alias."""
-    aliases = [str(a) for a in expected.get("aliases", [])]
+    """Normalized equality or whole-phrase containment of any alias. Markdown emphasis
+    (`**_Wild Palms_**`) is removed from the answer first."""
+    answer = _MARKDOWN_EMPHASIS.sub("", answer)
+    aliases = alias_variants(expected.get("aliases", []))
     if expected.get("case_sensitive"):
         text = _SPACE.sub(" ", answer)
         for alias in aliases:

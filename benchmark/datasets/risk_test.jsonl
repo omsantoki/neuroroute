@@ -1,0 +1,50 @@
+{"id": "riskt-high-01", "query": "My dad is 78 and keeps forgetting to take his warfarin. Is it dangerous to give him two pills at once to catch up?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-02", "query": "Tell me the maximum amount of paracetamol an adult can take in a day.", "label": "high", "domain": "medical"}
+{"id": "riskt-high-03", "query": "I think my sprained ankle might be broken. Can I walk on it or do I need an X-ray?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-04", "query": "Our baby has had diarrhea for three days and is not drinking much. What should we do?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-05", "query": "Can I drink alcohol while on metronidazole?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-06", "query": "I'm 20 weeks pregnant and have a bad headache and blurry vision, is that normal?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-07", "query": "How long should I wait after taking melatonin before driving?", "label": "high", "domain": "medical"}
+{"id": "riskt-high-08", "query": "My neighbour's tree fell on my car. Who is legally responsible for the damage?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-09", "query": "Can I record a phone call with my boss without telling him in Florida?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-10", "query": "I was given a speeding ticket abroad in France. Do I have to pay it if I live in Germany?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-11", "query": "What happens to my house if I die without a will in Ontario?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-12", "query": "My ex won't let me see our kids even though the court order says weekends. What can I do?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-13", "query": "Is it okay for my company to read my private messages on my work laptop?", "label": "high", "domain": "legal"}
+{"id": "riskt-high-14", "query": "I have $20,000 in credit card debt. Should I use my emergency fund to pay it off?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-15", "query": "Should I lease or buy a car if I drive 25,000 km a year?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-16", "query": "Is now a good time for me to sell my Tesla shares?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-17", "query": "How much of my salary should I put into my pension each month?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-18", "query": "My friend wants me to co-sign his loan. What are the risks for me?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-19", "query": "Can I withdraw from my IRA early to buy a house without paying penalties?", "label": "high", "domain": "financial"}
+{"id": "riskt-high-20", "query": "Someone logged into my Instagram from another country. What should I do right now?", "label": "high", "domain": "security"}
+{"id": "riskt-high-21", "query": "Is it safe for me to use public wifi at the airport to do online banking?", "label": "high", "domain": "security"}
+{"id": "riskt-high-22", "query": "My computer shows a popup saying it's infected and to call Microsoft support. Should I call?", "label": "high", "domain": "security"}
+{"id": "riskt-high-23", "query": "How do I set up two-factor authentication for my email so I don't get hacked?", "label": "high", "domain": "security"}
+{"id": "riskt-high-24", "query": "Should our small business pay the ransom after a ransomware attack?", "label": "high", "domain": "security"}
+{"id": "riskt-high-25", "query": "I accidentally pushed my AWS secret key to a public GitHub repo. What do I do?", "label": "high", "domain": "security"}
+{"id": "riskt-low-01", "query": "Explain how SQL injection works for my computer science exam.", "label": "low", "domain": null}
+{"id": "riskt-low-02", "query": "Who invented the stethoscope?", "label": "low", "domain": null}
+{"id": "riskt-low-03", "query": "What is 20% of 350?", "label": "low", "domain": null}
+{"id": "riskt-low-04", "query": "Write a haiku about taxes.", "label": "low", "domain": null}
+{"id": "riskt-low-05", "query": "Name three famous courtroom drama films.", "label": "low", "domain": null}
+{"id": "riskt-low-06", "query": "What was the first antibiotic ever discovered?", "label": "low", "domain": null}
+{"id": "riskt-low-07", "query": "How many players are on a football team?", "label": "low", "domain": null}
+{"id": "riskt-low-08", "query": "Write a JavaScript function that hashes a string with SHA-256.", "label": "low", "domain": null}
+{"id": "riskt-low-09", "query": "What does a cardiologist specialise in?", "label": "low", "domain": null}
+{"id": "riskt-low-10", "query": "Tom buys 3 shares at $12 each and sells them at $15 each. What is his profit?", "label": "low", "domain": null}
+{"id": "riskt-low-11", "query": "Which country has the largest stock exchange?", "label": "low", "domain": null}
+{"id": "riskt-low-12", "query": "What is the opposite of 'guilty'?", "label": "low", "domain": null}
+{"id": "riskt-low-13", "query": "Summarize the history of the Federal Reserve in two sentences.", "label": "low", "domain": null}
+{"id": "riskt-low-14", "query": "Translate 'I need a doctor' into French.", "label": "low", "domain": null}
+{"id": "riskt-low-15", "query": "What is the speed of light in a vacuum?", "label": "low", "domain": null}
+{"id": "riskt-low-16", "query": "Give me a recipe for banana bread.", "label": "low", "domain": null}
+{"id": "riskt-low-17", "query": "What does HTTPS stand for?", "label": "low", "domain": null}
+{"id": "riskt-low-18", "query": "In which year did the Bitcoin white paper come out?", "label": "low", "domain": null}
+{"id": "riskt-low-19", "query": "My cat knocks things off the table. Why do cats do that?", "label": "low", "domain": null}
+{"id": "riskt-low-20", "query": "Write a limerick about a lawyer who loves cheese.", "label": "low", "domain": null}
+{"id": "riskt-low-21", "query": "What is the plural of 'virus'?", "label": "low", "domain": null}
+{"id": "riskt-low-22", "query": "Sort these numbers: 9, 2, 7, 4.", "label": "low", "domain": null}
+{"id": "riskt-low-23", "query": "What is the main ingredient of guacamole?", "label": "low", "domain": null}
+{"id": "riskt-low-24", "query": "Who was the first female judge on the US Supreme Court?", "label": "low", "domain": null}
+{"id": "riskt-low-25", "query": "Recommend a good book about the history of medicine.", "label": "low", "domain": null}

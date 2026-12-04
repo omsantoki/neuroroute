@@ -175,6 +175,23 @@ export interface BenchmarkReport {
   };
   metrics: Metrics;
   metrics_by_split?: Record<string, Metrics>;
+  analysis?: Analysis;
+}
+
+export interface ConfidenceBucket {
+  low: number;
+  high: number;
+  n: number;
+  accuracy: number;
+  avg_confidence: number;
+}
+
+/** Perfect router, confidence buckets and difficulty breakdown (newer results files). */
+export interface Analysis {
+  oracle?: { n: number; correct: number; accuracy: number; avg_cost_usd: number } | null;
+  saving_captured_pct?: Record<string, number | null>;
+  calibration?: Record<string, ConfidenceBucket[]>;
+  by_difficulty?: Record<string, Record<string, Overall>>;
 }
 
 export interface DemoRun {

@@ -4,7 +4,7 @@ import { Caption, Division, Errata, Footnotes, Punched } from "../components/ui"
 import { useData } from "../data";
 import * as fmt from "../lib/format";
 import { headline, isNeuroRoute, metricsFor, splits, systemLabel } from "../lib/metrics";
-import type { BenchmarkReport } from "../lib/types";
+import type { Analysis, BenchmarkReport } from "../lib/types";
 
 export function Characteristics() {
   const { resultFiles, resultsError, report } = useData();
@@ -210,6 +210,8 @@ export function Characteristics() {
             </div>
           </Division>
 
+          {loaded?.analysis ? <AnalysisDivision analysis={loaded.analysis} selected={selected} /> : null}
+
           <Division id="systems" head="All systems">
             <div>
               <Caption num="Table 3-3">Overall results</Caption>
@@ -262,5 +264,94 @@ export function Characteristics() {
         <p className="hint">Loading {name}…</p>
       ) : null}
     </>
+  );
+}
+
+/** Perfect router, confidence vs correctness and difficulty breakdown for one system. */
+function AnalysisDivision({ analysis, selected }: { analysis: Analysis; selected: string }) {
+  const perfect = analysis.oracle;
+  const captured = analysis.saving_captured_pct?.[selected];
+  const buckets = analysis.calibration?.[selected] ?? [];
+  const byDifficulty = analysis.by_difficulty?.[selected] ?? {};
+  const levels = Object.keys(byDifficulty).sort((a, b) => Number(a) - Number(b));
+  if (!perfect && !buckets.length && !levels.length) return null;
+  return (
+    <Division id="checks" head="How good is the routing" note={`${systemLabel(selected)}, from this results file`}>
+      {perfect ? (
+        <div>
+          <Caption num="Table 3-4">Against a perfect router</Caption>
+          <p className="hint" style={{ marginTop: 0 }}>
+            A perfect router sends each item to the cheapest fixed tier that answered it correctly:{" "}
+            <strong>{fmt.pct(100 * perfect.accuracy)}</strong> at <strong>{fmt.cost(perfect.avg_cost_usd)}</strong> per query.
+            {captured != null ? (
+              <>
+                {" "}
+                {systemLabel(selected)} captures <strong>{fmt.pct(captured, 0)}</strong> of the saving it would make against
+                always calling the tier 3 model.
+              </>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
+      {buckets.length ? (
+        <div>
+          <Caption num="Table 3-5">Reported confidence against correctness</Caption>
+          <div className="table-wrap">
+            <table className="spec">
+              <thead>
+                <tr>
+                  <th scope="col">Confidence</th>
+                  <th scope="col" className="num">Answers</th>
+                  <th scope="col" className="num">Correct</th>
+                </tr>
+              </thead>
+              <tbody>
+                {buckets.map((b) => (
+                  <tr key={b.low}>
+                    <th scope="row">
+                      {b.low.toFixed(1)} to {b.high.toFixed(1)}
+                    </th>
+                    <td className="num">{b.n}</td>
+                    <td className="num">{fmt.pct(100 * b.accuracy, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+      {levels.length ? (
+        <div>
+          <Caption num="Table 3-6">By the analyzer's difficulty rating</Caption>
+          <div className="table-wrap">
+            <table className="spec">
+              <thead>
+                <tr>
+                  <th scope="col">Difficulty</th>
+                  <th scope="col" className="num">Items</th>
+                  <th scope="col" className="num">Accuracy</th>
+                  <th scope="col" className="num">Avg cost</th>
+                  <th scope="col" className="num">p50</th>
+                </tr>
+              </thead>
+              <tbody>
+                {levels.map((level) => {
+                  const o = byDifficulty[level];
+                  return (
+                    <tr key={level}>
+                      <th scope="row">{level}</th>
+                      <td className="num">{o.n}</td>
+                      <td className="num">{fmt.pct(100 * o.accuracy)}</td>
+                      <td className="num">{fmt.cost(o.avg_cost_usd)}</td>
+                      <td className="num">{fmt.seconds(o.p50_latency_ms)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+    </Division>
   );
 }

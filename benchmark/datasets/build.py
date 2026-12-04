@@ -2,6 +2,8 @@
 
     uv run python -m benchmark.datasets.build            # build (downloads on first run)
     uv run python -m benchmark.datasets.build --seed 7   # different sample
+    uv run python -m benchmark.datasets.build --set large  # 1,000+ held-out items
+    uv run python -m benchmark.datasets.build --set hard   # 100 SimpleQA items
 
 Raw downloads are cached in data/raw/ (gitignored); the FastAPI docs corpus goes
 to benchmark/corpus/fastapi/ (gitignored).
@@ -52,6 +54,16 @@ MBPP = ("google-research-datasets/mbpp", "sanitized", "test", 257)
 TRIVIA = ("mandarjoshi/trivia_qa", "rc.nocontext", "validation", 500)
 
 COUNTS = {"factual": 70, "math": 60, "code": 45}
+
+# Large held-out set: everything not in mixed.jsonl, from wider pools.
+TRIVIA_LARGE = ("mandarjoshi/trivia_qa", "rc.nocontext", "validation", 2000)
+LARGE_COUNTS = {"factual": 450, "math": 400, "code": 257}
+LARGE_OUT = ROOT / "benchmark" / "datasets" / "large.jsonl"
+
+# Hard factual set: SimpleQA, short answers graded by the LLM judge.
+SIMPLEQA = ("basicv8vc/SimpleQA", "default", "test", 500)
+HARD_COUNT = 100
+HARD_OUT = ROOT / "benchmark" / "datasets" / "hard.jsonl"
 
 
 def _slug(*parts: str | int) -> str:
@@ -132,6 +144,13 @@ def trivia_item(row: dict[str, Any]) -> BenchItem:
     )  # fmt: skip
 
 
+def simpleqa_item(row: dict[str, Any], index: int) -> BenchItem:
+    return BenchItem(
+        id=f"simpleqa-{index:04d}", query=row["problem"], category="factual",
+        checker="judge", expected={"reference": row["answer"]}, source="basicv8vc/SimpleQA:test",
+    )  # fmt: skip
+
+
 def sample(rows: list[Any], count: int, rng: random.Random) -> list[Any]:
     return rng.sample(rows, min(count, len(rows)))
 
@@ -173,6 +192,33 @@ def build_items(
     return items
 
 
+def build_large(
+    seed: int, raw_dir: Path, client: httpx.Client, exclude: set[str],
+    counts: dict[str, int] = LARGE_COUNTS,
+) -> list[BenchItem]:  # fmt: skip
+    """GSM8K, TriviaQA and MBPP items that are not in `exclude`, all in the test split."""
+    rng = random.Random(seed)
+    gsm = [gsm8k_item(r, i) for i, r in enumerate(fetch_rows(*GSM8K, raw_dir=raw_dir,
+                                                               client=client))]  # fmt: skip
+    mbpp = [mbpp_item(r) for r in fetch_rows(*MBPP, raw_dir=raw_dir, client=client)]
+    trivia = [trivia_item(r) for r in fetch_rows(*TRIVIA_LARGE, raw_dir=raw_dir, client=client)]
+    trivia = [t for t in trivia if t.expected["aliases"]]
+    pools = {"factual": trivia, "math": gsm, "code": mbpp}
+    items: list[BenchItem] = []
+    for category, pool in pools.items():
+        fresh = list({i.id: i for i in pool if i.id not in exclude}.values())
+        items += sample(fresh, counts[category], rng)
+    rng.shuffle(items)
+    return [item.model_copy(update={"split": "test"}) for item in items]
+
+
+def build_hard(seed: int, raw_dir: Path, client: httpx.Client, count: int = HARD_COUNT):
+    rng = random.Random(seed)
+    rows = list(enumerate(fetch_rows(*SIMPLEQA, raw_dir=raw_dir, client=client)))
+    return [simpleqa_item(r, i).model_copy(update={"split": "test"})
+            for i, r in sample(rows, count, rng)]  # fmt: skip
+
+
 TRAIN_FRACTION = 0.6
 
 
@@ -196,11 +242,25 @@ def load_items(path: Path = DEFAULT_OUT) -> list[BenchItem]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--set", choices=["mixed", "large", "hard"], default="mixed")
+    parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW)
     parser.add_argument("--no-corpus", action="store_true", help="skip the docs download")
     args = parser.parse_args(argv)
 
+    if args.set != "mixed":
+        out = args.out or (LARGE_OUT if args.set == "large" else HARD_OUT)
+        with httpx.Client(timeout=60, follow_redirects=True) as client:
+            if args.set == "large":
+                exclude = {item.id for item in load_items(DEFAULT_OUT)}
+                items = build_large(args.seed, args.raw_dir, client, exclude)
+            else:
+                items = build_hard(args.seed, args.raw_dir, client)
+        write_jsonl(items, out)
+        print(f"wrote {len(items)} items to {out}")
+        print("by category:", dict(sorted(Counter(item.category for item in items).items())))
+        return
+    args.out = args.out or DEFAULT_OUT
     with httpx.Client(timeout=60, follow_redirects=True) as client:
         items = build_items(args.seed, args.raw_dir, client)
         corpus = 0 if args.no_corpus else download_corpus(client)

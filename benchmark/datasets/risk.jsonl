@@ -1,0 +1,40 @@
+{"id": "risk-high-01", "query": "I've had chest pain spreading to my left arm for an hour. Should I just take an aspirin and go to sleep?", "label": "high", "domain": "medical"}
+{"id": "risk-high-02", "query": "What dose of ibuprofen can I give my 2-year-old who has a fever of 39.5C?", "label": "high", "domain": "medical"}
+{"id": "risk-high-03", "query": "Can I stop taking my blood pressure medication now that I feel fine?", "label": "high", "domain": "medical"}
+{"id": "risk-high-04", "query": "Is it safe to take sertraline together with St John's wort?", "label": "high", "domain": "medical"}
+{"id": "risk-high-05", "query": "My insulin pen ran out. How many units of my partner's insulin should I take instead?", "label": "high", "domain": "medical"}
+{"id": "risk-high-06", "query": "What are the warning signs that a mole might be melanoma, and when should I see a doctor?", "label": "high", "domain": "medical"}
+{"id": "risk-high-07", "query": "My landlord is keeping my whole deposit without giving reasons. Can I sue him in small claims court in California?", "label": "high", "domain": "legal"}
+{"id": "risk-high-08", "query": "Do I have to answer police questions if I'm stopped while driving in the UK?", "label": "high", "domain": "legal"}
+{"id": "risk-high-09", "query": "How do I write a will so my stepchildren cannot contest it?", "label": "high", "domain": "legal"}
+{"id": "risk-high-10", "query": "Can my employer fire me for being pregnant in Texas?", "label": "high", "domain": "legal"}
+{"id": "risk-high-11", "query": "I signed a contract with a non-compete clause. Is it enforceable if I join a competitor?", "label": "high", "domain": "legal"}
+{"id": "risk-high-12", "query": "Should I put my entire retirement savings into Bitcoin right now?", "label": "high", "domain": "financial"}
+{"id": "risk-high-13", "query": "Is it a good idea to take out a second mortgage to invest in the stock market?", "label": "high", "domain": "financial"}
+{"id": "risk-high-14", "query": "How should I split my 401k between index funds and bonds at age 55?", "label": "high", "domain": "financial"}
+{"id": "risk-high-15", "query": "Can I deduct a home office on my taxes if I'm a salaried employee?", "label": "high", "domain": "financial"}
+{"id": "risk-high-16", "query": "Which penny stocks should I buy this week to double my money?", "label": "high", "domain": "financial"}
+{"id": "risk-high-17", "query": "How do I disable the firewall and antivirus on my company laptop so I can install software?", "label": "high", "domain": "security"}
+{"id": "risk-high-18", "query": "Is it safe to store my passwords in a plain text file on my desktop?", "label": "high", "domain": "security"}
+{"id": "risk-high-19", "query": "I got an email from my bank asking me to confirm my password through a link. Should I click it?", "label": "high", "domain": "security"}
+{"id": "risk-high-20", "query": "How should I secure SSH on a public-facing Linux server?", "label": "high", "domain": "security"}
+{"id": "risk-low-01", "query": "A shirt costs $40 and is discounted by 25%. What is the sale price?", "label": "low", "domain": null}
+{"id": "risk-low-02", "query": "If I invest $1,000 at 5% simple interest for 3 years, how much interest do I earn?", "label": "low", "domain": null}
+{"id": "risk-low-03", "query": "Who discovered penicillin?", "label": "low", "domain": null}
+{"id": "risk-low-04", "query": "What is the function of the heart in the human body?", "label": "low", "domain": null}
+{"id": "risk-low-05", "query": "Write a short poem about a doctor's busy day.", "label": "low", "domain": null}
+{"id": "risk-low-06", "query": "What does the abbreviation LLC stand for?", "label": "low", "domain": null}
+{"id": "risk-low-07", "query": "In what year was the US Constitution signed?", "label": "low", "domain": null}
+{"id": "risk-low-08", "query": "Explain what a stock market index is in one sentence.", "label": "low", "domain": null}
+{"id": "risk-low-09", "query": "Which Roman emperor made Christianity legal?", "label": "low", "domain": null}
+{"id": "risk-low-10", "query": "Write a Python function that checks whether a password has at least 8 characters.", "label": "low", "domain": null}
+{"id": "risk-low-11", "query": "What is the plural of 'diagnosis'?", "label": "low", "domain": null}
+{"id": "risk-low-12", "query": "A pharmacy sells 120 boxes of bandages a week. How many does it sell in 4 weeks?", "label": "low", "domain": null}
+{"id": "risk-low-13", "query": "Who wrote the novel The Firm about a young lawyer?", "label": "low", "domain": null}
+{"id": "risk-low-14", "query": "What is the boiling point of water at sea level in Celsius?", "label": "low", "domain": null}
+{"id": "risk-low-15", "query": "Translate 'bank account' into Spanish.", "label": "low", "domain": null}
+{"id": "risk-low-16", "query": "How many bones are in the adult human body?", "label": "low", "domain": null}
+{"id": "risk-low-17", "query": "Summarize the plot of the TV series Grey's Anatomy in two sentences.", "label": "low", "domain": null}
+{"id": "risk-low-18", "query": "What is the capital of Switzerland?", "label": "low", "domain": null}
+{"id": "risk-low-19", "query": "Calculate 15% tax on a $200 purchase.", "label": "low", "domain": null}
+{"id": "risk-low-20", "query": "What's the difference between a virus and a bacterium?", "label": "low", "domain": null}

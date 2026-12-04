@@ -1,4 +1,5 @@
-"""Benchmark charts: cost vs accuracy (with the Pareto front) and latency bars.
+"""Benchmark charts: cost vs accuracy (with the Pareto front), latency bars and confidence
+vs correctness.
 
 Figure builders return plotly figures so the dashboard can reuse them;
 `write_plots` saves them as HTML next to a results file.
@@ -112,12 +113,35 @@ def latency_figure(report: dict[str, Any]) -> go.Figure:
     return _layout(fig, "Latency per query")
 
 
+def calibration_figure(report: dict[str, Any], system: str = "neuroroute") -> go.Figure | None:
+    """Reported confidence against observed accuracy per bucket (None without buckets)."""
+    buckets = ((report.get("analysis") or {}).get("calibration") or {}).get(system)
+    if not buckets:
+        return None
+    labels = [f"{b['low']:.1f}-{b['high']:.1f}" for b in buckets]
+    fig = go.Figure(go.Bar(
+        x=labels, y=[100 * b["accuracy"] for b in buckets],
+        text=[f"{100 * b['accuracy']:.0f}% of {b['n']}" for b in buckets], textposition="outside",
+        marker=dict(color=HIGHLIGHT, line=dict(width=0)),
+        hovertemplate="<b>confidence %{x}</b><br>correct: %{y:.0f}%<extra></extra>",
+    ))  # fmt: skip
+    fig.update_layout(bargap=0.35, barcornerradius=4, showlegend=False)
+    fig.update_xaxes(title="Reported confidence")
+    fig.update_yaxes(title="Answers correct (%)", range=[0, 110])
+    return _layout(fig, f"Confidence vs correctness ({system})")
+
+
 def write_plots(report: dict[str, Any], out_dir: Path, stamp: str) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for suffix, figure in (("cost_accuracy", cost_accuracy_figure), ("latency", latency_figure)):
+    figures = (("cost_accuracy", cost_accuracy_figure), ("latency", latency_figure),
+               ("calibration", calibration_figure))  # fmt: skip
+    for suffix, figure in figures:
+        fig = figure(report)
+        if fig is None:
+            continue
         path = out_dir / f"{stamp}_{suffix}.html"
-        figure(report).write_html(path, include_plotlyjs="cdn", full_html=True)
+        fig.write_html(path, include_plotlyjs="cdn", full_html=True)
         paths.append(path)
     return paths
 

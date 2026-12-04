@@ -123,3 +123,27 @@ async def test_refresh_reanswers_only_named_systems(tmp_path) -> None:
     assert not any(r.cached for r in records if r.system == "old" and r.status == "ok")
     assert all(r.cached for r in records if r.system == "base" and r.status == "ok")
     assert len(path.read_text().splitlines()) == 6  # the refreshed answers were cached again
+
+
+def test_oracle_takes_the_cheapest_correct_tier() -> None:
+    from benchmark.metrics import calibration, oracle, wilson_interval
+    from benchmark.schema import ItemResult
+
+    def row(system: str, item: str, correct: bool, cost: float, conf: float | None = None):
+        return ItemResult(system=system, item_id=item, category="math", split="test",
+                          status="ok", correct=correct, cost_usd=cost, confidence=conf)  # fmt: skip
+
+    records = [
+        row("fixed_small", "a", False, 0.001), row("fixed_mid", "a", True, 0.002),
+        row("fixed_large", "a", True, 0.01), row("fixed_small", "b", False, 0.001),
+        row("fixed_mid", "b", False, 0.002), row("fixed_large", "b", False, 0.01),
+    ]  # fmt: skip
+    perfect = oracle(records)
+    assert perfect is not None and perfect["correct"] == 1
+    assert perfect["avg_cost_usd"] == (0.002 + 0.001) / 2
+    buckets = calibration(
+        [row("neuroroute", "a", True, 0, 0.95), row("neuroroute", "b", False, 0, 0.3)]
+    )
+    assert [(b["n"], b["accuracy"]) for b in buckets] == [(1, 0.0), (1, 1.0)]
+    low, high = wilson_interval(90, 100)
+    assert low < 0.9 < high and high - low < 0.13
