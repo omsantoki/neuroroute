@@ -83,7 +83,7 @@ class FixedTierBaseline:
         return CompletionOptions(**self.policy.tiers[self.tier].options)
 
     def _system_prompt(self, query: str) -> str:
-        return self.policy.prompt(analyze(query).task_type)
+        return self.policy.prompt_for(analyze(query))
 
     async def _prepare(self, item: BenchItem, usage: Usage) -> str:
         """The query text, with image descriptions / transcripts added for media items."""

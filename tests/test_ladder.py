@@ -10,7 +10,13 @@ from neuroroute.telemetry.cost import ModelPrice, PriceTable
 from neuroroute.telemetry.store import MemoryTelemetryStore
 from neuroroute.types import NodeKind
 from tests.conftest import FAKE_KEY
-from tests.fakes import FakeAdapter, FakeAdapters, FakeEmbedder, mechanics_policy
+from tests.fakes import (
+    FakeAdapter,
+    FakeAdapters,
+    FakeEmbedder,
+    last_user_and_system,
+    mechanics_policy,
+)
 
 T1, T2, T3 = "openai:tier1-model", "openai:tier2-model", "openai:tier3-model"
 PRICES = PriceTable(
@@ -309,4 +315,49 @@ async def test_high_risk_starts_at_tier2_with_verifier() -> None:
     assert result.plan is not None and result.plan.risk == "high" and result.plan.verify_all
     assert result.attempts[0].tier == 2
     assert "t2_verify" in result.attempts[0].node_ids
+    assert fakes[T1].calls == []
+
+
+class FixedTier:
+    """Learned-router stand-in that always suggests one tier and records its calls."""
+
+    def __init__(self, tier: int) -> None:
+        self.tier = tier
+        self.calls: list[str] = []
+
+    async def suggest(self, query, profile, heuristic_tier, **kwargs):
+        self.calls.append(query)
+        return self.tier, "learned", []
+
+
+UNMATCHED = "Design a multi-region distributed rate limiter with exactly-once semantics"
+
+
+async def test_unmatched_query_goes_through_the_router_with_the_default_prompt() -> None:
+    fakes = adapters(["Use a token bucket per region.", "Use a token bucket per region."])
+    router = FixedTier(1)
+    ladder, _ = make_real_ladder(fakes, suggester=router)
+    result = await ladder.route(UNMATCHED)
+    assert router.calls == [UNMATCHED]
+    assert result.plan is not None and not result.plan.fast_lane
+    assert result.plan.budget_usd == ladder.policy.unmatched.min_budget_usd
+    system = last_user_and_system(fakes[T1].calls[0])["system"]
+    assert system == [ladder.policy.prompts["default"]]
+    assert all(o.reasoning_effort == "low" for o in fakes[T1].options)
+
+
+async def test_unmatched_query_can_escalate_to_tier3() -> None:
+    # Tier 1 and tier 2 disagree with themselves; the $0.04 floor leaves room for tier 3.
+    fakes = adapters(["Final answer: 1", "Final answer: 2"], ["Final answer: 3", "Final answer: 4"])
+    ladder, _ = make_real_ladder(fakes, suggester=FixedTier(1))
+    result = await ladder.route(UNMATCHED)
+    assert [a.tier for a in result.attempts] == [1, 2, 3]
+
+
+async def test_learned_tier3_is_not_stepped_down_on_an_easy_query() -> None:
+    fakes = adapters(["unused"], t3=["Final answer: 42"])
+    ladder, _ = make_real_ladder(fakes, suggester=FixedTier(3))
+    result = await ladder.route("What is 6 times 7?")
+    assert result.plan is not None and result.plan.start_tier == 3
+    assert [a.tier for a in result.attempts] == [3]
     assert fakes[T1].calls == []

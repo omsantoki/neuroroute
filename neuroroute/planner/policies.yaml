@@ -53,6 +53,15 @@ tasks:
     min_budget_usd: 0.04
     min_budget_ms: 30000
 
+# Typed "chat" only because no keyword matched and it is not a greeting ("Design a rate
+# limiter...", "Give me the DOI of..."). Not a fast-lane query: the learned router picks
+# the tier, the default prompt applies, and the floor leaves room for one tier-3 attempt.
+# On the hard set, 8 of 11 such queries stopped at tier 2 on the $0.006 difficulty-1 budget.
+unmatched:
+  prompt: default
+  min_budget_usd: 0.04
+  min_budget_ms: 30000
+
 # Context nodes run once, before the samples of the first attempt, and are reused when
 # the ladder escalates. Each is added only when the profile needs it and its handler exists.
 context:
@@ -74,6 +83,11 @@ budgets:
   # attempt (~$0.03); cheap tops out at tier 2 anyway.
   mode_scale: {cheap: 1.0, balanced: 1.0, best: 6.0}
   high_risk_scale: 2.0
+  # Floor for the planned start tier: a tier picked by the learned router is not stepped
+  # back down by the difficulty budget (one tier-3 attempt is ~$0.031 at 200 prompt tokens).
+  min_by_start_tier:
+    2: {usd: 0.010, ms: 22000}
+    3: {usd: 0.04, ms: 30000}
 
 # High-stakes requests (medical, legal, financial, security): start higher, verify every
 # attempt (tier 3 included) and require a higher confidence.

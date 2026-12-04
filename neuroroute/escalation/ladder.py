@@ -144,7 +144,7 @@ class EscalationLadder:
         return [t for t in plan.tiers() if t in self.policy.tiers]
 
     def _prompt_tokens(self, profile: QueryProfile, query: str, extra: list[dict[str, Any]]) -> int:
-        text = self.policy.prompt(profile.task_type) + query
+        text = self.policy.prompt_for(profile) + query
         text += "".join(str(m.get("content", "")) for m in extra)
         return count_tokens(text) + _MESSAGE_OVERHEAD_TOKENS * (2 + len(extra))
 
@@ -263,7 +263,7 @@ class EscalationLadder:
         spent = pre_cost
         extra: list[dict[str, Any]] = []
         context = self.context_for(profile)
-        task = self.policy.task(profile.task_type)
+        task = self.policy.task_for(profile)
         if task.skip_escalation_tiers:  # the starting tier always runs
             tiers = [tiers[0], *(t for t in tiers[1:] if t not in task.skip_escalation_tiers)]
         # An escalated attempt looks the facts up first when the task asks for it.

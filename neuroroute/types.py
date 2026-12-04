@@ -72,6 +72,8 @@ class QueryProfile(BaseModel):
     # High-stakes request (medical, legal, financial, security advice): verified harder.
     risk: Literal["low", "high"] = "low"
     risk_domains: list[str] = Field(default_factory=list)
+    # Typed chat only because nothing matched (not a greeting): planned as a normal request.
+    unmatched: bool = False
 
 
 class ExecutionNode(BaseModel):

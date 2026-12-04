@@ -145,3 +145,17 @@ def test_embedded_wh_question_is_factual() -> None:
 def test_word_problem_with_numbers_is_not_factual() -> None:
     query = "Of the 20 cars, 12 are automatic and 4 are manual. How many are semi-automatic?"
     assert analyze(query).task_type.value != "factual"
+
+
+def test_instruction_without_keywords_is_unmatched_chat() -> None:
+    profile = analyze("Design a multi-region distributed rate limiter with exactly-once semantics")
+    assert profile.task_type is TaskType.CHAT and profile.difficulty == 1
+    assert profile.unmatched
+
+
+def test_greetings_and_questions_are_not_unmatched() -> None:
+    assert not analyze("Hi there!").unmatched
+    assert not analyze("thanks").unmatched
+    factual = analyze("Who wrote Hamlet?")
+    assert factual.task_type is TaskType.FACTUAL and not factual.unmatched
+    assert not analyze("Calculate 15% of 240.").unmatched

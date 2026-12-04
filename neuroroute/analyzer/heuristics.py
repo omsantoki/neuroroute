@@ -315,4 +315,5 @@ def analyze(query: str, attachments: list[str] | None = None) -> QueryProfile:
         source="heuristic",
         risk=risk,  # type: ignore[arg-type]
         risk_domains=domains,
+        unmatched=task is TaskType.CHAT and not _is_greeting(features),
     )

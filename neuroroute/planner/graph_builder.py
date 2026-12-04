@@ -57,7 +57,7 @@ def build_attempt_graph(
     pre_ids = [node.id for node in pre]
     tier_policy = policy.tiers[tier]
     model = tier_model(tier, policy, settings)
-    system_prompt = policy.prompt(profile.task_type)
+    system_prompt = policy.prompt_for(profile)
     samples = [
         ExecutionNode(
             id=f"t{tier}_s{i}",

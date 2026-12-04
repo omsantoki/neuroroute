@@ -215,3 +215,47 @@ def test_task_minimum_raises_the_budget(policy) -> None:
 def test_task_minimum_never_exceeds_the_caps(policy) -> None:
     plan = select_route(profile(1, TaskType.FACTUAL), "balanced", policy, max_usd=0.01, max_ms=5000)
     assert (plan.budget_usd, plan.budget_ms) == (0.01, 5000)
+
+
+def unmatched(difficulty: int = 1, **kw) -> QueryProfile:
+    return QueryProfile(difficulty=difficulty, task_type=TaskType.CHAT, unmatched=True, **kw)
+
+
+def test_unmatched_query_skips_fast_lane_with_room_for_tier3(policy) -> None:
+    plan = select_route(unmatched(), "balanced", policy)
+    assert not plan.fast_lane
+    assert plan.budget_usd == policy.unmatched.min_budget_usd == 0.04
+    assert plan.budget_ms == policy.unmatched.min_budget_ms
+    greeting = select_route(profile(1), "balanced", policy)
+    assert greeting.fast_lane and greeting.budget_usd == 0.006
+
+
+def test_unmatched_query_uses_the_default_prompt(policy, settings: Settings) -> None:
+    assert policy.prompt_for(unmatched()) == policy.prompts["default"]
+    assert policy.prompt_for(profile(1)) == policy.prompts["chat"]
+    graph = build_attempt_graph(1, unmatched(), policy, settings)
+    sample = next(n for n in graph.nodes if n.id == "t1_s1")
+    assert sample.params["system_prompt"] == policy.prompts["default"]
+
+
+def test_unmatched_minimum_never_exceeds_the_caps(policy) -> None:
+    plan = select_route(unmatched(), "balanced", policy, max_usd=0.01, max_ms=5_000)
+    assert (plan.budget_usd, plan.budget_ms) == (0.01, 5_000)
+
+
+def test_learned_tier3_on_easy_query_gets_a_tier3_budget(policy) -> None:
+    plan = select_route(suggested(1, TaskType.MATH, 3), "balanced", policy)
+    floor = policy.budgets.min_by_start_tier[3]
+    assert plan.start_tier == 3
+    assert (plan.budget_usd, plan.budget_ms) == (floor.usd, floor.ms)
+    tier2 = select_route(suggested(1, TaskType.MATH, 2), "balanced", policy)
+    assert tier2.start_tier == 2 and tier2.budget_usd == policy.budgets.min_by_start_tier[2].usd
+
+
+def test_start_tier_floor_follows_the_mode_offset(policy) -> None:
+    # Cheap mode shifts a learned tier 3 down to tier 2: the tier-2 floor applies.
+    plan = select_route(suggested(1, TaskType.MATH, 3), "cheap", policy)
+    assert plan.start_tier == 2
+    assert plan.budget_usd == policy.budgets.min_by_start_tier[2].usd
+    capped = select_route(suggested(1, TaskType.MATH, 3), "balanced", policy, max_usd=0.02)
+    assert capped.budget_usd == 0.02

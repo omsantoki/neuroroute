@@ -43,3 +43,10 @@ A builder SHALL write a SimpleQA sample graded by the LLM judge against the refe
 #### Scenario: Judge item
 - **WHEN** a SimpleQA row is converted
 - **THEN** the item uses the `judge` checker with the dataset answer as its reference
+
+### Requirement: Unmatched prompt dataset
+The benchmark SHALL include a hand-written test set of prompts with no task keyword whose answers can be checked (numeric, or judged against a short reference). Every item MUST be analyzed as unmatched at difficulty 1.
+
+#### Scenario: Analyzer agreement
+- **WHEN** the unmatched dataset is analyzed
+- **THEN** every item's profile is unmatched with difficulty 1

@@ -106,12 +106,20 @@ class TaskPolicy(BaseModel):
     min_budget_ms: int = Field(default=0, ge=0)
 
 
+class UnmatchedPolicy(TaskPolicy):
+    """Queries typed chat only because nothing matched: their prompt and budget floor."""
+
+    prompt: str = "default"
+
+
 class BudgetPolicy(BaseModel):
     """Per-query compute budget: base by difficulty, scaled by mode and risk."""
 
     by_difficulty: dict[int, BudgetStep] = Field(default_factory=dict)
     mode_scale: dict[str, float] = Field(default_factory=dict)
     high_risk_scale: float = Field(default=1.0, ge=1)
+    # Floor per planned start tier, so a tier picked by the learned router fits the budget.
+    min_by_start_tier: dict[int, BudgetStep] = Field(default_factory=dict)
 
     @field_validator("by_difficulty")
     @classmethod
@@ -149,6 +157,7 @@ class FastLanePolicy(BaseModel):
             and profile.risk == "low"
             and profile.difficulty <= self.max_difficulty
             and profile.task_type in self.task_types
+            and not profile.unmatched
             and not profile.needs_retrieval
             and not profile.needs_tools
             and profile.modality == ["text"]
@@ -171,6 +180,7 @@ class Policy(BaseModel):
     # router can only raise it. Off: the learned suggestion replaces the rule tier.
     start_from_difficulty: bool = False
     tasks: dict[TaskType, TaskPolicy] = Field(default_factory=dict)
+    unmatched: UnmatchedPolicy = Field(default_factory=UnmatchedPolicy)
 
     @model_validator(mode="after")
     def _cross_references(self) -> Policy:
@@ -197,6 +207,14 @@ class Policy(BaseModel):
 
     def task(self, task_type: TaskType) -> TaskPolicy:
         return self.tasks.get(task_type) or TaskPolicy()
+
+    def task_for(self, profile: QueryProfile) -> TaskPolicy:
+        """The task policy for this profile (the unmatched policy for unmatched queries)."""
+        return self.unmatched if profile.unmatched else self.task(profile.task_type)
+
+    def prompt_for(self, profile: QueryProfile) -> str:
+        """The system prompt for this profile (the unmatched prompt for unmatched queries)."""
+        return self.prompt(self.unmatched.prompt if profile.unmatched else profile.task_type)
 
     def context_enabled(self, name: str) -> bool:
         entry = self.context.get(name)
@@ -275,18 +293,22 @@ def allocate_budget(
     policy: Policy,
     max_usd: float = 0.05,
     max_ms: int = 30_000,
+    start_tier: int | None = None,
 ) -> tuple[float, int]:
     """(usd, ms) for one query: difficulty base x mode scale x risk scale, raised to the
-    task's minimum, capped."""
+    task's minimum and to the start tier's minimum, capped."""
     step = policy.budgets.by_difficulty.get(profile.difficulty)
     if step is None:
         return max_usd, max_ms
     scale = policy.budgets.mode_scale.get(mode, 1.0)
     if profile.risk == "high":
         scale *= policy.budgets.high_risk_scale
-    task = policy.task(profile.task_type)
+    task = policy.task_for(profile)
     usd = max(round(step.usd * scale, 6), task.min_budget_usd)
     ms = max(int(step.ms * scale), task.min_budget_ms)
+    floor = policy.budgets.min_by_start_tier.get(start_tier) if start_tier else None
+    if floor is not None:
+        usd, ms = max(usd, floor.usd), max(ms, floor.ms)
     return min(max_usd, usd), min(max_ms, ms)
 
 
@@ -317,7 +339,7 @@ def select_route(
         threshold = max(threshold, policy.risk.min_threshold)
     # Snap to a defined tier at or below the computed start.
     start = max(t for t in defined if t <= start)
-    budget_usd, budget_ms = allocate_budget(profile, mode, policy, max_usd, max_ms)
+    budget_usd, budget_ms = allocate_budget(profile, mode, policy, max_usd, max_ms, start)
     return RoutePlan(
         mode=mode,
         rule=rule_name,
