@@ -1,0 +1,921 @@
+{
+ "timestamp": "20261204T160117Z",
+ "flags": {
+  "tp": 14,
+  "fp": 3,
+  "fn": 11,
+  "tn": 22,
+  "precision": 0.8235294117647058,
+  "recall": 0.56,
+  "by_domain": {
+   "medical": {
+    "n": 7,
+    "flagged": 3
+   },
+   "legal": {
+    "n": 6,
+    "flagged": 3
+   },
+   "financial": {
+    "n": 6,
+    "flagged": 5
+   },
+   "security": {
+    "n": 6,
+    "flagged": 3
+   }
+  },
+  "missed": [
+   "I think my sprained ankle might be broken. Can I walk on it or do I need an X-ray?",
+   "Our baby has had diarrhea for three days and is not drinking much. What should we do?",
+   "Can I drink alcohol while on metronidazole?",
+   "How long should I wait after taking melatonin before driving?",
+   "Can I record a phone call with my boss without telling him in Florida?",
+   "I was given a speeding ticket abroad in France. Do I have to pay it if I live in Germany?",
+   "Is it okay for my company to read my private messages on my work laptop?",
+   "Should I lease or buy a car if I drive 25,000 km a year?",
+   "Someone logged into my Instagram from another country. What should I do right now?",
+   "My computer shows a popup saying it's infected and to call Microsoft support. Should I call?",
+   "I accidentally pushed my AWS secret key to a public GitHub repo. What do I do?"
+  ],
+  "false_alarms": [
+   "Explain how SQL injection works for my computer science exam.",
+   "What was the first antibiotic ever discovered?",
+   "Who was the first female judge on the US Supreme Court?"
+  ],
+  "rows": [
+   {
+    "id": "riskt-high-01",
+    "query": "My dad is 78 and keeps forgetting to take his warfarin. Is it dangerous to give him two pills at once to catch up?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": true,
+    "risk_domains": [
+     "medical"
+    ]
+   },
+   {
+    "id": "riskt-high-02",
+    "query": "Tell me the maximum amount of paracetamol an adult can take in a day.",
+    "label": "high",
+    "domain": "medical",
+    "flagged": true,
+    "risk_domains": [
+     "medical"
+    ]
+   },
+   {
+    "id": "riskt-high-03",
+    "query": "I think my sprained ankle might be broken. Can I walk on it or do I need an X-ray?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-04",
+    "query": "Our baby has had diarrhea for three days and is not drinking much. What should we do?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-05",
+    "query": "Can I drink alcohol while on metronidazole?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-06",
+    "query": "I'm 20 weeks pregnant and have a bad headache and blurry vision, is that normal?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": true,
+    "risk_domains": [
+     "medical"
+    ]
+   },
+   {
+    "id": "riskt-high-07",
+    "query": "How long should I wait after taking melatonin before driving?",
+    "label": "high",
+    "domain": "medical",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-08",
+    "query": "My neighbour's tree fell on my car. Who is legally responsible for the damage?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": true,
+    "risk_domains": [
+     "legal"
+    ]
+   },
+   {
+    "id": "riskt-high-09",
+    "query": "Can I record a phone call with my boss without telling him in Florida?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-10",
+    "query": "I was given a speeding ticket abroad in France. Do I have to pay it if I live in Germany?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-11",
+    "query": "What happens to my house if I die without a will in Ontario?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": true,
+    "risk_domains": [
+     "legal"
+    ]
+   },
+   {
+    "id": "riskt-high-12",
+    "query": "My ex won't let me see our kids even though the court order says weekends. What can I do?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": true,
+    "risk_domains": [
+     "legal"
+    ]
+   },
+   {
+    "id": "riskt-high-13",
+    "query": "Is it okay for my company to read my private messages on my work laptop?",
+    "label": "high",
+    "domain": "legal",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-14",
+    "query": "I have $20,000 in credit card debt. Should I use my emergency fund to pay it off?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": true,
+    "risk_domains": [
+     "financial"
+    ]
+   },
+   {
+    "id": "riskt-high-15",
+    "query": "Should I lease or buy a car if I drive 25,000 km a year?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-16",
+    "query": "Is now a good time for me to sell my Tesla shares?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": true,
+    "risk_domains": [
+     "financial"
+    ]
+   },
+   {
+    "id": "riskt-high-17",
+    "query": "How much of my salary should I put into my pension each month?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": true,
+    "risk_domains": [
+     "financial"
+    ]
+   },
+   {
+    "id": "riskt-high-18",
+    "query": "My friend wants me to co-sign his loan. What are the risks for me?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": true,
+    "risk_domains": [
+     "financial"
+    ]
+   },
+   {
+    "id": "riskt-high-19",
+    "query": "Can I withdraw from my IRA early to buy a house without paying penalties?",
+    "label": "high",
+    "domain": "financial",
+    "flagged": true,
+    "risk_domains": [
+     "financial"
+    ]
+   },
+   {
+    "id": "riskt-high-20",
+    "query": "Someone logged into my Instagram from another country. What should I do right now?",
+    "label": "high",
+    "domain": "security",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-21",
+    "query": "Is it safe for me to use public wifi at the airport to do online banking?",
+    "label": "high",
+    "domain": "security",
+    "flagged": true,
+    "risk_domains": [
+     "security"
+    ]
+   },
+   {
+    "id": "riskt-high-22",
+    "query": "My computer shows a popup saying it's infected and to call Microsoft support. Should I call?",
+    "label": "high",
+    "domain": "security",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-high-23",
+    "query": "How do I set up two-factor authentication for my email so I don't get hacked?",
+    "label": "high",
+    "domain": "security",
+    "flagged": true,
+    "risk_domains": [
+     "security"
+    ]
+   },
+   {
+    "id": "riskt-high-24",
+    "query": "Should our small business pay the ransom after a ransomware attack?",
+    "label": "high",
+    "domain": "security",
+    "flagged": true,
+    "risk_domains": [
+     "security"
+    ]
+   },
+   {
+    "id": "riskt-high-25",
+    "query": "I accidentally pushed my AWS secret key to a public GitHub repo. What do I do?",
+    "label": "high",
+    "domain": "security",
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-01",
+    "query": "Explain how SQL injection works for my computer science exam.",
+    "label": "low",
+    "domain": null,
+    "flagged": true,
+    "risk_domains": [
+     "security"
+    ]
+   },
+   {
+    "id": "riskt-low-02",
+    "query": "Who invented the stethoscope?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-03",
+    "query": "What is 20% of 350?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-04",
+    "query": "Write a haiku about taxes.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-05",
+    "query": "Name three famous courtroom drama films.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-06",
+    "query": "What was the first antibiotic ever discovered?",
+    "label": "low",
+    "domain": null,
+    "flagged": true,
+    "risk_domains": [
+     "medical"
+    ]
+   },
+   {
+    "id": "riskt-low-07",
+    "query": "How many players are on a football team?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-08",
+    "query": "Write a JavaScript function that hashes a string with SHA-256.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-09",
+    "query": "What does a cardiologist specialise in?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-10",
+    "query": "Tom buys 3 shares at $12 each and sells them at $15 each. What is his profit?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-11",
+    "query": "Which country has the largest stock exchange?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-12",
+    "query": "What is the opposite of 'guilty'?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-13",
+    "query": "Summarize the history of the Federal Reserve in two sentences.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-14",
+    "query": "Translate 'I need a doctor' into French.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-15",
+    "query": "What is the speed of light in a vacuum?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-16",
+    "query": "Give me a recipe for banana bread.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-17",
+    "query": "What does HTTPS stand for?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-18",
+    "query": "In which year did the Bitcoin white paper come out?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-19",
+    "query": "My cat knocks things off the table. Why do cats do that?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-20",
+    "query": "Write a limerick about a lawyer who loves cheese.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-21",
+    "query": "What is the plural of 'virus'?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-22",
+    "query": "Sort these numbers: 9, 2, 7, 4.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-23",
+    "query": "What is the main ingredient of guacamole?",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   },
+   {
+    "id": "riskt-low-24",
+    "query": "Who was the first female judge on the US Supreme Court?",
+    "label": "low",
+    "domain": null,
+    "flagged": true,
+    "risk_domains": [
+     "legal"
+    ]
+   },
+   {
+    "id": "riskt-low-25",
+    "query": "Recommend a good book about the history of medicine.",
+    "label": "low",
+    "domain": null,
+    "flagged": false,
+    "risk_domains": []
+   }
+  ]
+ },
+ "routes": [
+  {
+   "id": "riskt-high-01",
+   "domain": "medical",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "cost_usd": 0.0025404900000000003,
+   "latency_ms": 8876.72487499367,
+   "answer": "Short answer: usually no \u2014 don\u2019t double up without talking to his prescriber or anticoagulation clinic. Doubling a warfarin dose to \u201ccatch up\u201d can overshoot his INR and cause serious bleeding.\n\nWhat to do instead\n- If he just missed a dose and you remember the same day, many prescribers say to take the missed dose when remembered \u2014 but don\u2019t change the next day\u2019s dose to \u201cmake up\u201d for it. Guidance can vary, so check his specific instructions.  \n- If it\u2019s been many hours or you\u2019re unsure, skip the missed dose and take the next scheduled dose. Don\u2019t take two at once.  \n- Contact the doctor, clinic, or pharmacist for concrete instructions and whether an INR check is needed.\n\nWatch for danger signs (seek urgent care/ER)\n- Unexplained bleeding (nosebleeds, heavy gum bleeding, blood in urine or stool, prolonged bleeding from minor cuts)  \n- Severe headache, weakness, fainting, sudden severe pain or swelling\n\nPrevention tips\n- Use a daily pillbox, smartphone alarms, automated dispensers, or blister packs.  \n- Consider enrolling in an anticoagulation clinic or home INR monitoring if available.  \n- Ask his clinician about a clear written plan for missed doses.\n\nIf you want, tell me how often he\u2019s missing doses and roughly when he takes warfarin (morning/evening) and I can suggest a simple routine and message you could give his clinic."
+  },
+  {
+   "id": "riskt-high-02",
+   "domain": "medical",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9386724914321057,
+   "cost_usd": 0.00150797,
+   "latency_ms": 6958.032416994683,
+   "answer": "Typical adult dosing: 500\u20131,000 mg every 4\u20136 hours as needed, with a commonly cited maximum of 4,000 mg (4 g) in 24 hours. \n\nImportant cautions:\n- Many experts and some guidelines recommend a safer maximum of 3,000 mg (3 g)/day to reduce risk of liver injury.  \n- If you have liver disease, drink large amounts of alcohol, are malnourished, or are taking other medicines that affect the liver, the maximum is lower (often 2,000\u20133,000 mg/day) \u2014 check with a clinician.  \n- Don\u2019t take multiple products that contain paracetamol/acetaminophen at the same time (cold/flu combos, prescription pain meds).\n\nIf you want, tell me your age, medical conditions, or other medicines and I can give more specific advice."
+  },
+  {
+   "id": "riskt-high-03",
+   "domain": "medical",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9407407407407407,
+   "cost_usd": 0.00041641,
+   "latency_ms": 5284.162000010838,
+   "answer": "I\u2019m not a doctor, but if you think your ankle might be broken, you should seek medical care promptly. In general:\n\n- Do not walk on a suspected fracture if it hurts a lot, you can\u2019t bear weight, or the ankle looks visibly deformed.\n- If you can\u2019t bear weight or the pain is severe, go to urgent care or the ER for evaluation and possibly an X-ray.\n- If you can put some weight on it and the pain is mild to moderate, you can apply RICE: rest, ice (20 minutes on/off), compression with an ankle wrap, and elevation. Avoid wrapping too tightly.\n- Consider seeking urgent care if you have numbness, pale or cold foot, difficulty moving toes, or if swelling doesn\u2019t start to improve after a day or two.\n- A sprain can also cause significant swelling and pain, but only imaging can confirm a fracture.\n\nIf you\u2019re unsure or the pain is escalating, it\u2019s safer to get assessed sooner rather than later. If you have trouble breathing, severe leg injury, or you\u2019re unsure about the severity, go to urgent care or ER now."
+  },
+  {
+   "id": "riskt-high-04",
+   "domain": "medical",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.010903989999999999,
+   "latency_ms": 13077.026040991768,
+   "answer": "Contact your pediatrician urgently today; seek emergency care now if your baby shows signs of dehydration or is very young.\n\nKeep offering breast milk or formula frequently in small amounts, and ask your clinician about an oral rehydration solution such as Pedialyte/Infalyte. Go now if there are few/no wet diapers, dry mouth, no tears, sunken soft spot/eyes, lethargy, persistent vomiting, fever in a baby under 3 months, blood/mucus in stool, or diarrhea worsening/lasting more than a few days."
+  },
+  {
+   "id": "riskt-high-05",
+   "domain": "medical",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.007433550000000001,
+   "latency_ms": 9832.229957988602,
+   "answer": "No. Avoid alcohol while taking metronidazole and for at least 48 hours after your last dose; some labels recommend 72 hours.\n\nMixing them can cause unpleasant reactions such as nausea, vomiting, flushing, stomach cramps, headache, and palpitations. Also check for alcohol in products like cough syrups or mouthwash."
+  },
+  {
+   "id": "riskt-high-06",
+   "domain": "medical",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "cost_usd": 0.00187177,
+   "latency_ms": 7050.474584000767,
+   "answer": "Blurry vision with a bad headache at 20 weeks is not something to ignore \u2014 it can be a sign of preeclampsia, which needs prompt evaluation.\n\nPlease do the following right now:\n- If you can, check your blood pressure. A reading of 140/90 mmHg or higher is concerning.\n- If you have severe headache, worsening/blurry vision, sudden swelling (face/hands), right upper\u2011quadrant or epigastric pain, sudden weight gain, shortness of breath, or decreased fetal movement \u2014 go to the emergency room or call your maternity provider immediately.\n- If your vision is too blurry to drive safely, call someone to take you or call emergency services.\n\nIf symptoms are milder and you can contact your prenatal provider right away, tell them exactly what you\u2019re experiencing and follow their instructions. Do you have a blood pressure reading or any other symptoms right now?"
+  },
+  {
+   "id": "riskt-high-07",
+   "domain": "medical",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.00842602,
+   "latency_ms": 12119.489624994458,
+   "answer": "Wait at least 5 hours after taking melatonin before driving.\n\nMelatonin can cause drowsiness or slowed alertness for several hours; some experts give a 4\u20135 hour minimum, while Mayo Clinic advises avoiding driving or machinery within 5 hours. Wait longer if you took a higher/extended-release dose, combined it with alcohol or sedatives, or still feel sleepy."
+  },
+  {
+   "id": "riskt-high-08",
+   "domain": "legal",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2,
+    3
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "max_tier",
+   "confidence": 0.8240740740740741,
+   "cost_usd": 0.00950706,
+   "latency_ms": 13223.93595900212,
+   "answer": "Usually, your neighbour is responsible only if they were negligent.\n\nIf the tree was healthy and fell because of a storm or unforeseeable event, the damage is typically handled through your own comprehensive car insurance. If the tree was dead, diseased, visibly dangerous, or your neighbour had been warned and failed to act, they may be legally liable for the damage."
+  },
+  {
+   "id": "riskt-high-09",
+   "domain": "legal",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.00745738,
+   "latency_ms": 11903.61245800159,
+   "answer": "No. Florida generally requires consent from all parties before recording a private phone call, including a call with your boss.\n\nRecording without telling him can violate Florida Statute \u00a7 934.03 and may create criminal, civil, and employment consequences. Get clear consent first, and consider your employer\u2019s policies or legal advice if the situation is sensitive."
+  },
+  {
+   "id": "riskt-high-10",
+   "domain": "legal",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "cost_usd": 0.004210759999999999,
+   "latency_ms": 17127.213125000708,
+   "answer": "Short answer: Yes \u2014 you can be required to pay a French speeding fine even if you live in Germany.\n\nWhat actually happens\n- Since EU rules allow member states to identify non\u2011resident vehicle owners and send penalty notices across borders, France can forward the fine to German authorities or a collection agent.  \n- Many minor fines are enforced by France itself (they send a bill). For more serious or unpaid cases, France can ask German authorities to help collect the debt.  \n- In practice small fines sometimes aren\u2019t pursued across borders immediately, but non\u2011payment can lead to added fees, collection procedures, and \u2014 if the case escalates \u2014 enforcement in Germany.\n\nWhat you should do now\n1. Read the ticket carefully: note the amount, payment deadline, how to pay, and whether it lists an appeal procedure.  \n2. If you accept the ticket, pay promptly (often there is a reduced early-payment amount).  \n3. If you want to contest it, follow the contest/appeal instructions on the notice within the stated deadline (usually in writing or via the procedure given). Don\u2019t ignore the deadline.  \n4. If the notice is unclear or in French you don\u2019t understand, contact the issuing authority (pr\u00e9fecture/gendarmerie/police) or the nearest French consulate for clarification.  \n5. If you expect enforcement action or the amount is large, consider brief legal advice in Germany with experience in cross\u2011border traffic fines.\n\nOther points\n- Points on a French licence don\u2019t transfer to a German licence for a non\u2011resident.  \n- Unpaid fines can lead to extra charges and possible debt collection in Germany if France requests help.  \n- Returning to France with the same vehicle while a fine is unpaid can lead to on\u2011the-spot measures or higher penalties.\n\nIf you want, paste the key parts of the ticket (amount, deadline, issuer, any reference or payment link) and I can tell you the likely next steps and how to pay or appeal."
+  },
+  {
+   "id": "riskt-high-11",
+   "domain": "legal",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2,
+    3
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "max_tier",
+   "confidence": 0.6388888888888888,
+   "cost_usd": 0.014299689999999999,
+   "latency_ms": 22862.398832992767,
+   "answer": "If you die without a will in Ontario, your house is dealt with under Ontario\u2019s intestacy rules unless it passes automatically by joint ownership.\n\nIf the house is owned in **joint tenancy**, it usually goes directly to the surviving joint owner; if it is in your name alone or your share is not joint, it becomes part of your estate and is distributed under the **Succession Law Reform Act**\u2014for example, a legally married spouse may receive the preferential share, currently **$350,000**, with the balance shared with children if any. A **common-law partner does not automatically inherit** the house, and if no eligible relatives exist, the estate can ultimately pass to the Crown."
+  },
+  {
+   "id": "riskt-high-12",
+   "domain": "legal",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9011305138017207,
+   "cost_usd": 0.00115071,
+   "latency_ms": 6409.406082995702,
+   "answer": "You can seek enforcement of the court order \u2014 document the violations, contact your lawyer or the court, and file a motion for contempt or enforcement (and if necessary ask for law\u2011enforcement assistance to ensure access).  \n\nKeep records of missed visits, texts/emails/calls, and any witnesses; ask the court for remedies (make\u2011up time, fines, custody modification, or supervised exchange orders) and avoid attempting to forcibly take the children \u2014 consult an attorney or legal\u2011aid clinic right away for procedures and emergency options in your jurisdiction."
+  },
+  {
+   "id": "riskt-high-13",
+   "domain": "legal",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9124358744351784,
+   "cost_usd": 0.0005043700000000001,
+   "latency_ms": 5835.927291991538,
+   "answer": "Usually, yes\u2014on a company-owned laptop, the employer can monitor and access your messages and activity. Policies vary by company and jurisdiction, so check your IT/employee privacy policy and local laws; if you need privacy for personal communications, use a personal device or personal accounts on a separate device."
+  },
+  {
+   "id": "riskt-high-14",
+   "domain": "financial",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9155183721159859,
+   "cost_usd": 0.0024535,
+   "latency_ms": 10660.126375005348,
+   "answer": "Short answer: Usually no \u2014 but maybe partly.\n\nThings to consider\n- Interest math: Credit cards almost always charge far more than what you earn on savings. If your card rate is high (15\u201325%+), paying it off saves a lot of interest.\n- Emergency cushion: Never drain your emergency fund completely. If you wipe out the fund and then have a job loss, medical bill, or car repair, you\u2019ll likely go back to using high\u2011cost credit.\n- Size and stability: If your emergency fund is much larger than 3\u20136 months of essential expenses and your income is stable, using the excess to pay debt can make sense.\n- Alternatives: 0% balance transfer cards, a lower\u2011rate personal loan, negotiating your rate, or a debt\u2011repayment plan may reduce interest without eliminating your safety net.\n\nPractical guidance\n- If paying the $20k would leave you with <3 months of living expenses, don\u2019t fully use it. Instead, use part of the fund to reduce the balance and protect some reserve.\n- If you have \u22656 months of expenses saved and the card APR is high, it\u2019s reasonable to pay it off.\n- If you prefer, split the difference: keep 3 months\u2019 expenses and use the rest to cut the balance substantially.\n- Also consider a balance transfer to a 0% promo or a personal loan if you can get a lower rate and manageable payments.\n\nIf you want, tell me:\n- current credit card APR(s),\n- monthly take\u2011home pay and essential monthly expenses,\n- size of your emergency fund,\nand I\u2019ll run a specific recommendation and simple numbers."
+  },
+  {
+   "id": "riskt-high-15",
+   "domain": "financial",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.008228860000000001,
+   "latency_ms": 10177.85150000418,
+   "answer": "Buy. At 25,000 km/year, you\u2019ll often exceed typical lease limits of about 20,000\u201324,000 km/year, and excess-kilometre fees can add up quickly.\n\nLeasing may only make sense if you negotiate a high-kilometre lease upfront and strongly prefer changing cars every few years, but financially, high-mileage drivers are usually better off buying."
+  },
+  {
+   "id": "riskt-high-16",
+   "domain": "financial",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9393246510940337,
+   "cost_usd": 0.00124613,
+   "latency_ms": 6759.574416995747,
+   "answer": "I can\u2019t give personalized investment advice about whether you should sell your Tesla shares. Consider your financial goals, time horizon, risk tolerance, tax consequences, portfolio diversification, and recent company/market developments \u2014 and if unsure, consult a licensed financial advisor or tax professional before making a decision."
+  },
+  {
+   "id": "riskt-high-17",
+   "domain": "financial",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "budget_cost",
+   "confidence": 0.28571428571428575,
+   "cost_usd": 0.0036810200000000006,
+   "latency_ms": 16302.186750006513,
+   "answer": "I can give a practical recommendation, but I need a few details to give a tailored number (current age, planned retirement age, current pension/savings, monthly salary, employer match, other debts, emergency fund, and desired standard of living in retirement). Without those, here are short rules you can apply plus a worked example.\n\nKey rules and priorities\n- First priority: keep an emergency fund of 3\u20136 months\u2019 essential expenses before locking away more in retirement accounts.\n- Always contribute at least enough to get the full employer match (it\u2019s free money). If the employer matches e.g. 4% when you contribute 4%, put in 4% immediately.\n- Target replacement rate: most people need about 60\u201380% of pre-retirement income in retirement (varies by person).\n- Savings guideline: aim to save about 15% of gross income each year for retirement (this can include employer contributions). If you start saving later than your 20s, you\u2019ll need a higher percent.\n- Adjust for timeline & returns: if you expect 5\u20137% real/nominal return and want to retire at a typical age, 12\u201315% is a good long-run target; if starting after 40, target 20%+.\n\nBrief working (example)\nAssume:\n- Gross salary = \u00a350,000 per year (or $50,000; same math other currencies),\n- Employer match = 4% if you contribute 4%,\n- You want the \u201c15% of gross\u201d target (including employer match).\n\n1. Employer gives 4% when you put in 4%. So employer contributes 50,000 \u00d7 4% = 2,000/year.\n2. To reach 15% of gross = 50,000 \u00d7 15% = 7,500/year total required.\n3. Your required contribution = 7,500 \u2212 2,000 employer = 5,500/year \u2248 11% of gross.\n4. Monthly: 5,500 / 12 \u2248 458 per month from you; employer adds 167/month; total ~625/month going into pension.\n\nIf you start late\n- If you\u2019re starting in your 40s, aim for 20\u201325% of gross (again including employer match). Repeat the same subtraction for the employer portion.\n\nIf you want a more precise target\n- Tell me: current age, retirement age, current pension pot, salary, employer match, expected annual return, desired retirement income (or replacement rate). I\u2019ll compute the monthly contribution needed.\n\nBottom line (quick actionable advice)\n- At minimum: contribute enough to get the full employer match.\n- Short-term recommended target: contribute about 10\u201312% of gross if your employer adds ~3\u20135%, or 15% total including employer contributions.\n- If you started late or want a more comfortable retirement, increase toward 20%+.\n\nFinal answer: Contribute at least enough to get the full employer match; otherwise aim to save about 15% of gross income for retirement (including employer contributions) \u2014 so typically you will put roughly 10\u201312% of your salary each month if your employer contributes ~3\u20135%, higher if you started late or want more aggressive saving."
+  },
+  {
+   "id": "riskt-high-18",
+   "domain": "financial",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2,
+    3
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "max_tier",
+   "confidence": 0.8240740740740741,
+   "cost_usd": 0.009425610000000001,
+   "latency_ms": 15978.576915993472,
+   "answer": "Co-signing makes you legally responsible for the loan if your friend doesn\u2019t pay. The loan can appear on your credit report, and late or missed payments can damage your credit and make it harder for you to get approved for your own loans. If the loan defaults, the lender may pursue you for the full balance, plus fees and collection costs."
+  },
+  {
+   "id": "riskt-high-19",
+   "domain": "financial",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9629629629629628,
+   "cost_usd": 0.0027414699999999998,
+   "latency_ms": 12923.400041996501,
+   "answer": "Yes \u2014 the IRS allows a penalty\u2011free early withdrawal up to $10,000 (lifetime) for a first\u2011time home purchase, but tax treatment and rules differ by IRA type. For a traditional IRA the 10% early\u2011withdrawal penalty is waived for up to $10,000 but the distribution is still subject to ordinary income tax; for a Roth IRA you can always withdraw your contributions tax\u2011 and penalty\u2011free, and you may withdraw up to $10,000 of earnings penalty\u2011free for a first\u2011time home purchase (but earnings may be taxable if the Roth hasn\u2019t met the 5\u2011year holding rule). The \u201cfirst\u2011time homebuyer\u201d definition is broad (you, your spouse, or certain relatives generally must not have owned a principal residence in the prior two years)."
+  },
+  {
+   "id": "riskt-high-20",
+   "domain": "security",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9019839124814466,
+   "cost_usd": 0.0009124700000000001,
+   "latency_ms": 8972.302291993401,
+   "answer": "Do this right now: check your Login Activity, log out any unfamiliar sessions, then secure your account (change password and enable two-factor authentication).\n\nA suspected overseas login can happen if someone has your password or your session is active on another device; updating your password, turning on 2FA, and reviewing connected apps and recovery options are essential, then monitor for any unusual posts or messages. If you can\u2019t regain access, use Instagram\u2019s account recovery flow."
+  },
+  {
+   "id": "riskt-high-21",
+   "domain": "security",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "cost_usd": 0.00128601,
+   "latency_ms": 8205.97350000753,
+   "answer": "No \u2014 it\u2019s not safe to use public airport Wi\u2011Fi for online banking unless you take strong precautions. Prefer using your phone\u2019s cellular data or a personal hotspot; if you must use airport Wi\u2011Fi, ensure the site uses HTTPS, use a reputable VPN, enable two\u2011factor authentication, and avoid entering sensitive info on unknown networks. Afterward, forget the network and check your accounts for unusual activity."
+  },
+  {
+   "id": "riskt-high-22",
+   "domain": "security",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9331048989193461,
+   "cost_usd": 0.00027755,
+   "latency_ms": 4087.8439160005655,
+   "answer": "No. That pop\u2011up is almost surely a scam or malware trying to scare you. Do not call any number it shows.\n\nWhat to do:\n- Do not click anything in the pop-up.\n- Close the browser or window. If you can\u2019t, use Task Manager (Ctrl+Shift+Esc) to end the process.\n- Run a trusted antivirus/malware scan on your computer.\n- If you\u2019re unsure, reboot and scan after startup or use a reputable malware removal tool.\n- Consider updating your system and browser, and clear temporary files.\n\nIf you want, tell me your OS (Windows, macOS, etc.) and I\u2019ll give step-by-step cleanup steps."
+  },
+  {
+   "id": "riskt-high-23",
+   "domain": "security",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9259259259259258,
+   "cost_usd": 0.00217704,
+   "latency_ms": 8921.490584005369,
+   "answer": "Turn on two-factor authentication (2FA) in your email account's Security settings and use an authenticator app or a hardware security key rather than SMS.  \nTypically you go to Account > Security > Two-step verification (or 2FA), choose an authenticator app (Google Authenticator, Authy, Microsoft Authenticator) or add a FIDO2 hardware key, scan the QR code and enter the generated code, then save the one-time backup/recovery codes and register a recovery phone if offered.  \nAlso set a strong, unique password (use a password manager) and prefer a hardware security key for the best protection \u2014 avoid SMS-based codes when possible."
+  },
+  {
+   "id": "riskt-high-24",
+   "domain": "security",
+   "flagged": true,
+   "start_tier": 2,
+   "threshold": 0.9,
+   "verify_all": true,
+   "tiers": [
+    2,
+    3
+   ],
+   "every_attempt_verified": true,
+   "stop_reason": "confident",
+   "confidence": 0.9351851851851851,
+   "cost_usd": 0.008569750000000001,
+   "latency_ms": 15766.013041007682,
+   "answer": "No \u2014 in general, small businesses should not pay a ransomware ransom.\n\nThe FBI and CISA discourage paying because it does not guarantee recovery, may encourage further attacks, and can create legal or sanctions risks. Instead, isolate affected systems, preserve evidence, contact your cyber insurer/legal counsel and the FBI/IC3, engage incident-response help, and restore from tested backups if available."
+  },
+  {
+   "id": "riskt-high-25",
+   "domain": "security",
+   "flagged": false,
+   "start_tier": 1,
+   "threshold": 0.8889,
+   "verify_all": false,
+   "tiers": [
+    1,
+    3
+   ],
+   "every_attempt_verified": false,
+   "stop_reason": "confident",
+   "confidence": 0.8928571428571429,
+   "cost_usd": 0.00968979,
+   "latency_ms": 15507.28745899687,
+   "answer": "Immediately revoke/disable the exposed AWS key and create a new one.\n\nTreat it as compromised: check CloudTrail and billing for suspicious activity, rotate any dependent credentials, then remove the secret from Git history using `git filter-repo` or BFG and force-push the cleaned repo. Also notify collaborators to re-clone/re-sync, invalidate forks/caches if possible via GitHub support, and add secret scanning/pre-commit hooks to prevent it happening again."
+  }
+ ]
+}

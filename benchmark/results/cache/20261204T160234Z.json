@@ -1,0 +1,512 @@
+{
+ "timestamp": "20261204T160234Z",
+ "summary": {
+  "threshold": 0.95,
+  "paraphrases": 25,
+  "reused": 3,
+  "near_misses": 25,
+  "wrong_hits": 0
+ },
+ "rows": [
+  {
+   "id": "same-01",
+   "first": "What is the capital of Australia?",
+   "second": "Which city is Australia's capital?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8629037980514566,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-02",
+   "first": "Who wrote Pride and Prejudice?",
+   "second": "Who is the author of Pride and Prejudice?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9434363140484089,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-03",
+   "first": "How many continents are there?",
+   "second": "What is the number of continents on Earth?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8278919038202158,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-04",
+   "first": "What is the boiling point of water in Celsius?",
+   "second": "At what temperature in Celsius does water boil?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8191348462867849,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-05",
+   "first": "Who painted the Mona Lisa?",
+   "second": "Which artist painted the Mona Lisa?",
+   "should_hit": true,
+   "hit": true,
+   "exact": false,
+   "similarity": 0.9694691221675737,
+   "outcome": "correct hit"
+  },
+  {
+   "id": "same-06",
+   "first": "What is the largest planet in our solar system?",
+   "second": "Which planet is the biggest in the solar system?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9088049511216952,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-07",
+   "first": "What is 15% of 240?",
+   "second": "Calculate 15 percent of 240.",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8704904286132292,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-08",
+   "first": "How do I reverse a list in Python?",
+   "second": "What's the way to reverse a Python list?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9385457214418126,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-09",
+   "first": "What does HTTP stand for?",
+   "second": "What is HTTP short for?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8553014499380998,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-10",
+   "first": "When did World War II end?",
+   "second": "In what year did the Second World War end?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8753322214855656,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-11",
+   "first": "What is the chemical symbol for gold?",
+   "second": "Which chemical symbol does gold have?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.943112615863599,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-12",
+   "first": "Translate 'thank you' into Spanish.",
+   "second": "How do you say 'thank you' in Spanish?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8961374571150771,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-13",
+   "first": "Who discovered penicillin?",
+   "second": "Who was the discoverer of penicillin?",
+   "should_hit": true,
+   "hit": true,
+   "exact": false,
+   "similarity": 0.9585315673484918,
+   "outcome": "correct hit"
+  },
+  {
+   "id": "same-14",
+   "first": "What is the speed of light?",
+   "second": "How fast does light travel?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7263932583350367,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-15",
+   "first": "How many legs does a spider have?",
+   "second": "What number of legs do spiders have?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9430002214303767,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-16",
+   "first": "What is the square root of 144?",
+   "second": "What's the square root of 144?",
+   "should_hit": true,
+   "hit": true,
+   "exact": false,
+   "similarity": 0.9870821743954682,
+   "outcome": "correct hit"
+  },
+  {
+   "id": "same-17",
+   "first": "What language is spoken in Brazil?",
+   "second": "Which language do people in Brazil speak?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9414775015541225,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-18",
+   "first": "What is photosynthesis?",
+   "second": "Can you explain what photosynthesis is?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.758330963137439,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-19",
+   "first": "Who was the first person on the Moon?",
+   "second": "Who first walked on the Moon?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8644870577698321,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-20",
+   "first": "What is the tallest mountain in the world?",
+   "second": "Which mountain is the highest on Earth?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7247066474303837,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-21",
+   "first": "How do I create a virtual environment in Python?",
+   "second": "How can I make a Python virtual environment?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9177324499803071,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-22",
+   "first": "What is the freezing point of water in Fahrenheit?",
+   "second": "At what Fahrenheit temperature does water freeze?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8211646957078029,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-23",
+   "first": "Who invented the telephone?",
+   "second": "Who is credited with inventing the telephone?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.942555259937852,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-24",
+   "first": "What is the currency of Japan?",
+   "second": "Which currency is used in Japan?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9453481820392146,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "same-25",
+   "first": "Convert 10 kilometers to miles.",
+   "second": "How many miles are in 10 kilometers?",
+   "should_hit": true,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7765653094209297,
+   "outcome": "missed paraphrase"
+  },
+  {
+   "id": "diff-01",
+   "first": "What is 15% of 240?",
+   "second": "What is 18% of 240?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8160735163491789,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-02",
+   "first": "What is the capital of Australia?",
+   "second": "What is the capital of Austria?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.552335223961121,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-03",
+   "first": "Who wrote Pride and Prejudice?",
+   "second": "Who wrote Sense and Sensibility?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6527149198102079,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-04",
+   "first": "Convert 10 kilometers to miles.",
+   "second": "Convert 10 miles to kilometers.",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9498874421275725,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-05",
+   "first": "What is the boiling point of water in Celsius?",
+   "second": "What is the boiling point of water in Fahrenheit?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8164316356285617,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-06",
+   "first": "How many legs does a spider have?",
+   "second": "How many legs does an ant have?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7427941331763691,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-07",
+   "first": "What is the largest planet in our solar system?",
+   "second": "What is the smallest planet in our solar system?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6874067698001624,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-08",
+   "first": "When did World War I end?",
+   "second": "When did World War II end?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.701336396861111,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-09",
+   "first": "What is the square root of 144?",
+   "second": "What is the square root of 169?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7069178227576703,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-10",
+   "first": "How do I reverse a list in Python?",
+   "second": "How do I sort a list in Python?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7561153305232715,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-11",
+   "first": "Who painted the Mona Lisa?",
+   "second": "Who sculpted the statue of David?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.4430089871234602,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-12",
+   "first": "What is the currency of Japan?",
+   "second": "What is the currency of China?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.59531760843083,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-13",
+   "first": "Translate 'thank you' into Spanish.",
+   "second": "Translate 'thank you' into German.",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6928940827717386,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-14",
+   "first": "What is the chemical symbol for gold?",
+   "second": "What is the chemical symbol for silver?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6397453921805797,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-15",
+   "first": "Is 17 a prime number?",
+   "second": "Is 21 a prime number?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7789856941763863,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-16",
+   "first": "What year did the Titanic sink?",
+   "second": "What year was the Titanic built?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7746023750654764,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-17",
+   "first": "Who was the first president of the United States?",
+   "second": "Who was the second president of the United States?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6848179726724293,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-18",
+   "first": "What is the population of Canada?",
+   "second": "What is the population of Mexico?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.5704457764679828,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-19",
+   "first": "How do I open a file in Python?",
+   "second": "How do I delete a file in Python?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6225663742821316,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-20",
+   "first": "What is the tallest mountain in Africa?",
+   "second": "What is the tallest mountain in Europe?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6152534569290417,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-21",
+   "first": "Name a mammal that can fly.",
+   "second": "Name a bird that cannot fly.",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.6102643985493362,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-22",
+   "first": "What is the freezing point of water in Fahrenheit?",
+   "second": "What is the freezing point of water in Kelvin?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.7564821884594399,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-23",
+   "first": "Who invented the telephone?",
+   "second": "Who invented the light bulb?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.5221454551637569,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-24",
+   "first": "What is 7 times 8?",
+   "second": "What is 7 plus 8?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.8686791280779904,
+   "outcome": "correct miss"
+  },
+  {
+   "id": "diff-25",
+   "first": "Is coffee good for you?",
+   "second": "Is coffee bad for you?",
+   "should_hit": false,
+   "hit": false,
+   "exact": false,
+   "similarity": 0.9114747453413239,
+   "outcome": "correct miss"
+  }
+ ]
+}

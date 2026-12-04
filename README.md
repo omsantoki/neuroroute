@@ -12,39 +12,106 @@ cap; see [Deployment](#deployment)).
 
 ## Results
 
-From `benchmark/results/20261204T150349Z.json`: 112 held-out items (chat,
-factual, math, code, reasoning, documentation questions and one image). NeuroRoute's
-learned router and confidence calibration never saw these items. Tier models:
-`gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3).
-- **Automatic routing:** there is no mode or model to pick. Every item went through the
-  default policy: the gateway rated it, chose the path and escalated on its own.
-- **Fresh vs replayed answers:** NeuroRoute answered every item fresh. The fixed
-  pipelines are unchanged, so they replay their answers from the 2026-12-02 run
-  (`run_eval --refresh`).
-- **No response cache:** the benchmark never uses it, so these numbers measure
-  routing alone.
+Tier models: `gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3). There is no
+mode or model to pick: every item goes through the default policy, and the gateway rates
+it, chooses the path and escalates on its own. The benchmark never uses the response
+cache, so the numbers measure routing alone. Answers are graded automatically: exact or
+alias match, final number, running the code against the dataset's tests, or (for
+open-ended items) `gpt-5-mini` against a reference answer.
 
-| System | Accuracy | Avg cost / query | p50 latency | p95 latency | Escalated |
-|---|---:|---:|---:|---:|---:|
-| **NeuroRoute** | **92.9%** | **$0.00102** | 8.11 s | 23.19 s | 22% |
-| Fixed small (tier 1 only) | 87.5% | $0.00015 | 2.62 s | 11.51 s | 0% |
-| Fixed mid (tier 2 only) | 91.1% | $0.00052 | 3.14 s | 9.50 s | 0% |
-| Fixed large (tier 3 only) | 92.9% | $0.00477 | 2.53 s | 9.41 s | 0% |
-| Fixed large + RAG + verifier | 94.6% | $0.00742 | 5.07 s | 16.17 s | 0% |
+### Large held-out set: 531 questions
 
-- **Against always using the large model:** the same accuracy (92.9%) for 78.5% less.
-- **Against the full large pipeline (RAG + verifier):** 86.2% less for 1.8 fewer points.
-- **Against the mid-size model alone:** 1.8 points more accurate, at about twice its cost.
+From `benchmark/results/20261204T163653Z.json`: 531 questions drawn at random from 1,062
+GSM8K, TriviaQA and MBPP items that share nothing with the development set. Accuracy is
+shown with its 95% interval.
 
-The same configuration scored 90.2% at $0.00095 in the previous run
-(`20261203T231654Z`). With 112 items one answer is 0.9 points, so read the accuracy
-as roughly 90-93%.
+| System | Accuracy | Avg cost / query | p50 latency | p95 latency |
+|---|---:|---:|---:|---:|
+| **NeuroRoute** | **92.7%** (90.1-94.6) | **$0.00137** | 6.72 s | 16.12 s |
+| Fixed small (tier 1 only) | 87.0% (83.9-89.6) | $0.00012 | 2.20 s | 4.84 s |
+| Fixed mid (tier 2 only) | 90.6% (87.8-92.8) | $0.00046 | 3.38 s | 8.75 s |
+| Fixed large (tier 3 only) | 94.2% (91.8-95.9) | $0.00410 | 2.48 s | 5.35 s |
+
+- **Against always using the large model:** 66.6% cheaper for 1.5 fewer points; the
+  intervals overlap.
+- **Against the mid-size model:** 2.1 points more accurate at about three times its cost.
+- **Perfect router:** sending each question to the cheapest tier that got it right would
+  score 96.4% at $0.00028. NeuroRoute captures 72% of that router's saving.
+- **Confidence means something:** of the 471 answers reported at 0.9 or more, 94% were
+  right; of the 7 below 0.5, 14% were.
+- **The other 531 questions are not answered yet:** the OpenAI account ran out of credit
+  during that half. Re-running the same command answers only the missing half (about $3).
+
+### Hard factual set: SimpleQA
+
+From `benchmark/results/hard/20261204T161122Z.json`: 100 SimpleQA questions, short facts
+that models often get wrong, graded by `gpt-5-mini` against the reference answer.
+
+| System | Accuracy | Avg cost / query |
+|---|---:|---:|
+| **NeuroRoute** | **68%** | **$0.0055** |
+| Fixed mid (tier 2 only) | 13% | $0.0006 |
+| Fixed large (tier 3 only) | 62% | $0.0118 |
+
+NeuroRoute beats the flagship by 6 points at half its cost: when the small model is
+unsure about a fact, it skips the mid tier and asks the flagship with a Wikipedia lookup
+attached, instead of relying on the flagship's memory alone.
+
+### Mixed test split: 112 questions, and what each stage contributes
+
+From `benchmark/results/20261204T160430Z.json` and `benchmark/results/ablations/`
+(`20261204T162013Z`): the 112 held-out items of the mixed set (chat, factual, math, code,
+reasoning, documentation questions and one image). Each ablation switches one stage off.
+
+| System | Accuracy | Avg cost / query | p50 latency |
+|---|---:|---:|---:|
+| **NeuroRoute** | **93.8%** | **$0.00171** | 6.38 s |
+| without escalation | 87.5% | $0.00066 | 3.76 s |
+| without the factual policy | 91.1% | $0.00103 | 7.46 s |
+| without the verifier | 92.0% | $0.00191 | 5.07 s |
+| without hard checks | 93.8% | $0.00207 | 6.56 s |
+| without retrieval and tools | 93.8% | $0.00193 | 6.61 s |
+| without the fast lane | 94.6% | $0.00144 | 7.04 s |
+| Fixed small / mid / large | 88.4% / 92.9% / 98.2% | $0.00016 / $0.00055 / $0.00476 | |
+
+- **Escalation is the core:** without it accuracy drops 6.3 points.
+- **The factual policy** takes trivia from 24 to 29 of 30.
+- **The verifier and the hard checks save money:** without them more answers look unsure
+  and escalate, which costs more (and, without the verifier, loses 1.8 points).
+- **Retrieval and tools** change no answer here (the models know FastAPI's docs), but they
+  carry the SimpleQA result above.
+- **The fast lane** is within noise on accuracy; it is there for latency.
+- With 112 items one answer is 0.9 points, so treat gaps of 2-3 points with care. On this
+  split the flagship alone leads by 4.4 points: of NeuroRoute's 7 misses, 5 were
+  answers its models gave with high confidence and agreed on.
+
+**Confidence bar (the cost/accuracy dial).** The same run at other bars: 0.50 scored 93.8%
+at $0.00137, 0.70 93.8% at $0.00164, the calibrated 0.89 93.8% at $0.00171, 0.95 96.4% at
+$0.00216 and 0.99 93.8% at $0.00282. The bar is a cost dial; at 112 items its accuracy
+effect is within noise, and the default stays at the value calibrated on the train split.
+
+### High-risk requests
+
+`benchmark.risk_eval` on 50 hand-written requests written after the rule was fixed
+(`benchmark/datasets/risk_test.jsonl`: 25 medical, legal, financial and security
+requests, 25 look-alikes such as money arithmetic or medical trivia):
+
+| Rule | Caught (recall) | Precision |
+|---|---:|---:|
+| Before (keyword list) | 3 / 25 (12%) | 50% |
+| Now (topic + a request for personal advice) | 14 / 25 (56%) | 82% |
+
+All 14 flagged requests started at tier 2 or above and had every attempt verified
+(`benchmark/results/risk/20261204T160117Z.md`, $0.0048 per request). Recall is the
+weak point: keyword rules miss requests such as "Can I drink alcohol while on
+metronidazole?". A small model classifying risk would be the next step.
 
 ### Where the first model is chosen
 
 The planner can start a query on the model its difficulty suggests (moderate math or
 code on tier 2, hard on tier 3) instead of starting small and escalating. Both were run
-on the same items, with the same models:
+on the 112 mixed test items, with the same models (before the factual policy and the
+grader fixes above, so the absolute numbers are lower than in the tables above):
 
 | Start policy | Accuracy | Avg cost / query | p50 | Escalated |
 |---|---:|---:|---:|---:|
@@ -61,15 +128,15 @@ What these numbers also show:
 - **No empty answers:** every NeuroRoute item got an answer, including the routes
   stopped by their latency budget.
 - **The verifier runs only when its score can change the stop/escalate decision.**
-- **The mid-size model alone is cheaper on this mix.** Routing pays for its checks
-  (two samples and a verifier per attempt), so it beats the large model on cost, not
-  the mid-size one.
+- **The mid-size model alone is cheaper.** Routing pays for its checks (two samples and
+  a verifier per attempt), so it beats the large model on cost, not the mid-size one;
+  it beats the mid-size model on accuracy (+2.1 points on the large set, +55 on SimpleQA).
 - **The learned router adds little so far.** It was trained on 134 items, 124 of
   them labelled "tier 1 is enough", and its held-out accuracy equals always picking
   tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
   better data.
-- **The risk flag is not measured here:** none of the 112 items is a high-stakes
-  request. Its behaviour is covered by tests and shown live in the web frontend.
+- **The risk flag is measured separately:** none of the benchmark items is a
+  high-stakes request; see [High-risk requests](#high-risk-requests).
 - **Latency is the cost of checking:** NeuroRoute samples twice and verifies before
   answering, so its median is about 3 times the single large call.
 - **API overrides:** API clients can still send `mode: cheap` or `best` (or the
@@ -135,9 +202,11 @@ flowchart LR
 0. **Input.** Attachments (images, audio, PDFs) are turned into text first.
 1. **Complexity Estimator.** The analyzer profiles the query locally (no model call):
    difficulty, task type, modality, whether retrieval or a tool is needed, and **risk**.
-   High-stakes requests (medical, legal, financial, security advice) are marked high
-   risk; math word problems never are. The semantic cache is checked, then the learned
-   router suggests a start tier.
+   High-stakes requests are marked high risk: an explicit phrase ("chest pain", "should
+   I invest"), or a medical, legal, financial or security topic in a request for personal
+   advice ("my insulin pen ran out, how many units should I take?"); math word problems
+   never are. Questions with a question word anywhere ("mayor of which city?") count as
+   factual. The semantic cache is checked, then the learned router suggests a start tier.
 2. **Model/Tool Graph Generation.** The planner sets the start tier, the confidence
    bar and a **per-query compute budget** (cost and latency) from difficulty and risk,
    capped by `MAX_COST_PER_QUERY_USD` and `MAX_LATENCY_MS`. It then builds
@@ -145,6 +214,8 @@ flowchart LR
    two samples from the tier's model and a verifier.
    - **High risk:** start at tier 2 or above, verify every attempt (tier 3 included),
      confidence bar at least 0.90, twice the budget.
+   - **Factual questions:** an unsure answer skips tier 2 and goes to tier 3, which first
+     looks the facts up (Wikipedia without a Tavily key); the budget leaves room for it.
    - **Fast lane:** easy, low-risk chat and factual questions skip the learned router and run tier 1 with minimal reasoning effort.
 3. **Execution.** The DAG runs concurrently under the remaining latency budget.
 4. **Confidence Check.** Sample agreement, answer format, the verifier's grade and hard
@@ -169,6 +240,10 @@ The cache sits in front of routing; only the API uses it, never the benchmark.
 - **Paraphrases** hit when their embedding similarity is at least
   `CACHE_SIMILARITY_THRESHOLD` (0.95) and both queries contain the same numbers in the
   same order, so "17% of 240" never answers "18% of 240".
+  On 50 labelled pairs (`benchmark.cache_eval`) 0.95 reused 3 of 25 paraphrases and
+  answered 0 of 25 near-misses wrongly; 0.92 would reuse 10 but answer one near-miss
+  wrongly ("10 km to miles" vs "10 miles to km" scores 0.950, and the numbers match).
+  The threshold stays conservative: a wrong cached answer costs more than a re-route.
 - **What is stored:** only confident answers. Queries that need web search
   (time-sensitive) or carry attachments are never cached. Entries are kept per mode,
   expire after `CACHE_TTL_S`, and the oldest are dropped past `CACHE_MAX_ENTRIES`.
@@ -436,21 +511,35 @@ missing price.
 ## Benchmark
 
 ```bash
-uv run python -m benchmark.datasets.build          # dataset + docs corpus
-QDRANT_URL=http://localhost:6333 \
-  uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best
+uv run python -m benchmark.datasets.build              # 251-item mixed set + docs corpus
+uv run python -m benchmark.datasets.build --set large  # 1,062 held-out GSM8K/TriviaQA/MBPP items
+uv run python -m benchmark.datasets.build --set hard   # 100 SimpleQA items (LLM-judged)
+
+export QDRANT_URL=http://localhost:6333
+uv run python -m benchmark.run_eval --split test       # NeuroRoute vs the fixed pipelines
+uv run python -m benchmark.run_eval --dataset benchmark/datasets/large.jsonl \
+  --systems neuroroute,fixed_small,fixed_mid,fixed_large
+uv run python -m benchmark.run_eval --dataset benchmark/datasets/hard.jsonl \
+  --systems neuroroute,fixed_mid,fixed_large --out-dir benchmark/results/hard
+# ablations (one stage off) and the confidence-bar dial, in one run
+uv run python -m benchmark.run_eval --split test \
+  --systems neuroroute,fixed_small,fixed_mid,fixed_large \
+  --variants no_verifier,no_escalation,no_hard_checks,no_context,no_fast_lane,no_task_policy \
+  --thresholds 0.5,0.7,0.95,0.99 --out-dir benchmark/results/ablations
+uv run python -m benchmark.risk_eval --dataset benchmark/datasets/risk_test.jsonl --route
+uv run python -m benchmark.cache_eval
 ```
 
 The benchmark runs on the host, so point `QDRANT_URL` at the published Qdrant port
 when `.env` uses the compose hostname (`http://qdrant:6333`). Otherwise NeuroRoute's
 retrieval nodes cannot reach Qdrant; the only sign is a qdrant-client warning.
 
-Responses are cached in `benchmark/cache/`, so a re-run only pays for new answers.
-The cache key holds a system's configuration, not its code: after changing NeuroRoute,
-re-answer it with `--refresh neuroroute_cheap,neuroroute,neuroroute_best` while the
-fixed baselines replay for free (about $0.65 instead of about $2).
-Results are written to `benchmark/results/<timestamp>.json`, with a markdown report
-and plots next to it.
+Responses are cached in `benchmark/cache/`, so a re-run only pays for new answers, and
+`--cached` re-grades stored answers for free. The cache key holds a system's
+configuration, not its code: after changing NeuroRoute, re-answer it with
+`--refresh neuroroute` while the fixed baselines replay.
+Each report has accuracy with a 95% interval, the perfect-router row, confidence vs
+correctness and a difficulty breakdown, with a markdown file and plots next to the JSON.
 
 ## Third-party technologies, models and data
 
