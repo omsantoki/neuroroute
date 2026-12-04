@@ -1,12 +1,12 @@
 {
-  "recorded_at": "2026-12-03T22:26:34+00:00",
+  "recorded_at": "2026-12-04T14:34:41+00:00",
   "runs": [
     {
       "query": "Luke ate 2 hot dogs. Thomas ate three times more hot dogs than Luke. John ate half the amount Thomas ate. How many more hot dogs did John eat than Luke?",
       "mode": "balanced",
       "result": {
-        "query_id": "53ec87a777464ad3bd93388052a1648e",
-        "answer": "Luke = 2 hot dogs.\nThomas = 3 \u00d7 Luke = 3 \u00d7 2 = 6 hot dogs.\nJohn = 1/2 \u00d7 Thomas = 1/2 \u00d7 6 = 3 hot dogs.\nDifference = John \u2212 Luke = 3 \u2212 2 = 1 hot dog.\n\nFinal answer: 1",
+        "query_id": "b8de961d159a4dc4838b569551f7b885",
+        "answer": "Luke = 2 hot dogs.\n\"Three times more than Luke\" means Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke = 4\u00d72 = 8.\nJohn = half of Thomas = 8 \u00f7 2 = 4.\nDifference John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
         "mode": "balanced",
         "profile": {
           "difficulty": 3,
@@ -47,12 +47,18 @@
             "attachment_modalities": []
           },
           "source": "llm",
-          "suggested_tier": 2
+          "suggested_tier": 1,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
           "router_tiebreak",
           "calculator",
+          "t1_s1",
+          "t1_s2",
+          "t1_check",
+          "t1_verify",
           "t2_s1",
           "t2_s2",
           "t2_check",
@@ -77,7 +83,7 @@
             "tokens_in": 36,
             "tokens_out": 0,
             "cost_usd": 7.2e-07,
-            "latency_ms": 469.78170900001714,
+            "latency_ms": 420.92311500005053,
             "confidence": null,
             "error": null
           },
@@ -85,18 +91,18 @@
             "node_id": "router_tiebreak",
             "kind": "router",
             "model": "openai:gpt-5-nano",
-            "output": "2",
+            "output": "1",
             "data": {
               "candidates": [
                 1,
                 2
               ],
-              "chosen": 2,
+              "chosen": 1,
               "note": null
             },
             "tokens_in": 143,
-            "tokens_out": 335,
-            "cost_usd": 0.00014115000000000002,
+            "tokens_out": 271,
+            "cost_usd": 0.00011555000000000002,
             "latency_ms": 0.0,
             "confidence": null,
             "error": null
@@ -116,15 +122,15 @@
             "tokens_in": 0,
             "tokens_out": 0,
             "cost_usd": 0.0,
-            "latency_ms": 9.911167000154819,
+            "latency_ms": 6.7527960000006715,
             "confidence": null,
             "error": null
           },
           {
-            "node_id": "t2_s1",
+            "node_id": "t1_s1",
             "kind": "llm",
-            "model": "openai:gpt-5-mini",
-            "output": "Luke = 2 hot dogs.\nThomas = 3 \u00d7 Luke = 3 \u00d7 2 = 6 hot dogs.\nJohn = 1/2 \u00d7 Thomas = 1/2 \u00d7 6 = 3 hot dogs.\nDifference = John \u2212 Luke = 3 \u2212 2 = 1 hot dog.\n\nFinal answer: 1",
+            "model": "openai:gpt-5-nano",
+            "output": "Luke ate 2 hot dogs.\nThomas ate three times more than Luke (interpreted as 4 \u00d7 Luke): 4 \u00d7 2 = 8.\nJohn ate half of Thomas: 8 \u00f7 2 = 4.\nDifference: John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -132,9 +138,128 @@
               "priced": true
             },
             "tokens_in": 71,
-            "tokens_out": 206,
-            "cost_usd": 0.00042975,
-            "latency_ms": 5181.885626999701,
+            "tokens_out": 462,
+            "cost_usd": 0.00018835000000000002,
+            "latency_ms": 3181.415453999989,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-nano",
+            "output": "Luke = 2\nThomas = 3 \u00d7 Luke = 6\nJohn = \u00bd \u00d7 Thomas = 3\nDifference = John \u2212 Luke = 3 \u2212 2 = 1\n\nFinal answer: 1",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 71,
+            "tokens_out": 310,
+            "cost_usd": 0.00012755,
+            "latency_ms": 2224.450041999944,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t1_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "Luke ate 2 hot dogs.\nThomas ate three times more than Luke (interpreted as 4 \u00d7 Luke): 4 \u00d7 2 = 8.\nJohn ate half of Thomas: 8 \u00f7 2 = 4.\nDifference: John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.7914339255311,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 112,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "math",
+                    "status": "pass",
+                    "detail": "3 arithmetic step(s) verified",
+                    "blocking": true
+                  }
+                ]
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 112,
+            "tokens_out": 0,
+            "cost_usd": 2.24e-06,
+            "latency_ms": 148.3075139999528,
+            "confidence": 0.6153846153846155,
+            "error": null
+          },
+          {
+            "node_id": "t1_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "Luke ate 2 hot dogs.\nThomas ate three times more than Luke (interpreted as 4 \u00d7 Luke): 4 \u00d7 2 = 8.\nJohn ate half of Thomas: 8 \u00f7 2 = 4.\nDifference: John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 0.0,
+              "agreement_rule": "numeric",
+              "similarity": 0.7914339255311,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 112,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 0.0,
+                "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [
+                  {
+                    "name": "math",
+                    "status": "pass",
+                    "detail": "3 arithmetic step(s) verified",
+                    "blocking": true
+                  }
+                ]
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_skipped": "not decisive: confidence would be 0.24-0.85 against the threshold 0.89, so the attempt escalates either way"
+            },
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.03749099982996995,
+            "confidence": 0.6153846153846155,
+            "error": null
+          },
+          {
+            "node_id": "t2_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "Luke = 2 hot dogs.\n\"Three times more than Luke\" means Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke = 4\u00d72 = 8.\nJohn = half of Thomas = 8 \u00f7 2 = 4.\nDifference John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 195,
+            "tokens_out": 209,
+            "cost_usd": 0.00046675,
+            "latency_ms": 7264.652461000196,
             "confidence": null,
             "error": null
           },
@@ -142,17 +267,17 @@
             "node_id": "t2_s2",
             "kind": "llm",
             "model": "openai:gpt-5-mini",
-            "output": "Luke ate 2.  \nThomas ate three times as many as Luke: 3 \u00d7 2 = 6.  \nJohn ate half of Thomas: 6 \u00f7 2 = 3.  \nDifference: 3 \u2212 2 = 1.\n\nFinal answer: 1",
+            "output": "Interpretation note: \"three times more than\" is ambiguous. Common intended meaning is \"three times as many\" (Thomas = 3 \u00d7 Luke). I'll give that solution first, then the alternative interpretation.\n\n1) If Thomas ate \"three times as many\" hot dogs as Luke:\n- Luke = 2.\n- Thomas = 3 \u00d7 2 = 6.\n- John = half of Thomas = 6 \u00f7 2 = 3.\n- Difference (John \u2212 Luke) = 3 \u2212 2 = 1.\n\n2) If \"three times more than\" is taken to mean \"three times more in addition\" (i.e., Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke):\n- Thomas = 4 \u00d7 2 = 8.\n- John = 8 \u00f7 2 = 4.\n- Difference = 4 \u2212 2 = 2.\n\nMost likely intended answer: 1.\n\nFinal answer: 1",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
               "usage_estimated": false,
               "priced": true
             },
-            "tokens_in": 71,
-            "tokens_out": 195,
-            "cost_usd": 0.00040775,
-            "latency_ms": 5275.197627000125,
+            "tokens_in": 195,
+            "tokens_out": 399,
+            "cost_usd": 0.00084675,
+            "latency_ms": 12616.346244999932,
             "confidence": null,
             "error": null
           },
@@ -160,20 +285,20 @@
             "node_id": "t2_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Luke = 2 hot dogs.\nThomas = 3 \u00d7 Luke = 3 \u00d7 2 = 6 hot dogs.\nJohn = 1/2 \u00d7 Thomas = 1/2 \u00d7 6 = 3 hot dogs.\nDifference = John \u2212 Luke = 3 \u2212 2 = 1 hot dog.\n\nFinal answer: 1",
+            "output": "Luke = 2 hot dogs.\n\"Three times more than Luke\" means Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke = 4\u00d72 = 8.\nJohn = half of Thomas = 8 \u00f7 2 = 4.\nDifference John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
             "data": {
               "chosen_index": 0,
-              "agreement": 1.0,
+              "agreement": 0.0,
               "agreement_rule": "numeric",
-              "similarity": 0.7888446316542272,
+              "similarity": 0.7531102921097821,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 127,
+              "embedding_tokens": 272,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 1.0,
+                "agreement": 0.0,
                 "prior": 0.65,
                 "format": 1.0,
                 "retrieval": null,
@@ -190,31 +315,31 @@
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 127,
+            "tokens_in": 272,
             "tokens_out": 0,
-            "cost_usd": 2.5400000000000002e-06,
-            "latency_ms": 488.59383399985745,
-            "confidence": 1.0,
+            "cost_usd": 5.4400000000000004e-06,
+            "latency_ms": 132.30435300010868,
+            "confidence": 0.6153846153846155,
             "error": null
           },
           {
             "node_id": "t2_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Luke = 2 hot dogs.\nThomas = 3 \u00d7 Luke = 3 \u00d7 2 = 6 hot dogs.\nJohn = 1/2 \u00d7 Thomas = 1/2 \u00d7 6 = 3 hot dogs.\nDifference = John \u2212 Luke = 3 \u2212 2 = 1 hot dog.\n\nFinal answer: 1",
+            "output": "Luke = 2 hot dogs.\n\"Three times more than Luke\" means Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke = 4\u00d72 = 8.\nJohn = half of Thomas = 8 \u00f7 2 = 4.\nDifference John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
             "data": {
               "chosen_index": 0,
-              "agreement": 1.0,
+              "agreement": 0.0,
               "agreement_rule": "numeric",
-              "similarity": 0.7888446316542272,
+              "similarity": 0.7531102921097821,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 127,
+              "embedding_tokens": 272,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 1.0,
+                "agreement": 0.0,
                 "prior": 0.65,
                 "format": 1.0,
                 "retrieval": null,
@@ -225,30 +350,29 @@
                     "detail": "3 arithmetic step(s) verified",
                     "blocking": true
                   }
-                ],
-                "verifier": 0.9
+                ]
               },
               "chosen_node": "t2_s1",
               "sample_errors": [],
               "context_text": "",
-              "verifier_reason": "Calculation is correct under the usual interpretation that 'three times more' means three times as many (Thomas = 6, John = 3, difference = 1)."
+              "verifier_skipped": "not decisive: confidence would be 0.24-0.85 against the threshold 0.89, so the attempt escalates either way"
             },
-            "tokens_in": 186,
-            "tokens_out": 184,
-            "cost_usd": 0.0004145,
-            "latency_ms": 4336.611044000165,
-            "confidence": 0.9393939393939393,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.03349500002514105,
+            "confidence": 0.6153846153846155,
             "error": null
           }
         ],
-        "confidence": 0.9393939393939393,
-        "escalations": 0,
-        "total_cost_usd": 0.00139641,
-        "total_latency_ms": 12963.96325500018,
+        "confidence": 0.6153846153846155,
+        "escalations": 1,
+        "total_cost_usd": 0.00175335,
+        "total_latency_ms": 18521.490239000057,
         "attempts": [
           {
-            "tier": 2,
-            "model": "openai:gpt-5-mini",
+            "tier": 1,
+            "model": "openai:gpt-5-nano",
             "graph": {
               "nodes": [
                 {
@@ -262,6 +386,89 @@
                   "depends_on": []
                 },
                 {
+                  "id": "t1_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t1_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-nano",
+                  "tier": 1,
+                  "params": {
+                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": [
+                    "calculator"
+                  ]
+                },
+                {
+                  "id": "t1_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 1,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "math",
+                    "prior": 0.5
+                  },
+                  "depends_on": [
+                    "calculator",
+                    "t1_s1",
+                    "t1_s2"
+                  ]
+                },
+                {
+                  "id": "t1_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 1,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t1_check"
+                  ]
+                }
+              ],
+              "output_node": "t1_verify"
+            },
+            "node_ids": [
+              "calculator",
+              "t1_s1",
+              "t1_s2",
+              "t1_check",
+              "t1_verify"
+            ],
+            "answer": "Luke ate 2 hot dogs.\nThomas ate three times more than Luke (interpreted as 4 \u00d7 Luke): 4 \u00d7 2 = 8.\nJohn ate half of Thomas: 8 \u00f7 2 = 4.\nDifference: John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
+            "confidence": 0.6153846153846155,
+            "cost_usd": 0.00031814,
+            "latency_ms": 3336.9212800000696,
+            "error": null
+          },
+          {
+            "tier": 2,
+            "model": "openai:gpt-5-mini",
+            "graph": {
+              "nodes": [
+                {
                   "id": "t2_s1",
                   "kind": "llm",
                   "model": "openai:gpt-5-mini",
@@ -274,9 +481,7 @@
                     },
                     "sample": 1
                   },
-                  "depends_on": [
-                    "calculator"
-                  ]
+                  "depends_on": []
                 },
                 {
                   "id": "t2_s2",
@@ -291,9 +496,7 @@
                     },
                     "sample": 2
                   },
-                  "depends_on": [
-                    "calculator"
-                  ]
+                  "depends_on": []
                 },
                 {
                   "id": "t2_check",
@@ -306,7 +509,6 @@
                     "prior": 0.65
                   },
                   "depends_on": [
-                    "calculator",
                     "t2_s1",
                     "t2_s2"
                   ]
@@ -327,31 +529,41 @@
               "output_node": "t2_verify"
             },
             "node_ids": [
-              "calculator",
               "t2_s1",
               "t2_s2",
               "t2_check",
               "t2_verify"
             ],
-            "answer": "Luke = 2 hot dogs.\nThomas = 3 \u00d7 Luke = 3 \u00d7 2 = 6 hot dogs.\nJohn = 1/2 \u00d7 Thomas = 1/2 \u00d7 6 = 3 hot dogs.\nDifference = John \u2212 Luke = 3 \u2212 2 = 1 hot dog.\n\nFinal answer: 1",
-            "confidence": 0.9393939393939393,
-            "cost_usd": 0.00125454,
-            "latency_ms": 10111.453879000237,
+            "answer": "Luke = 2 hot dogs.\n\"Three times more than Luke\" means Thomas = Luke + 3\u00d7Luke = 4\u00d7Luke = 4\u00d72 = 8.\nJohn = half of Thomas = 8 \u00f7 2 = 4.\nDifference John \u2212 Luke = 4 \u2212 2 = 2.\n\nFinal answer: 2",
+            "confidence": 0.6153846153846155,
+            "cost_usd": 0.00131894,
+            "latency_ms": 12749.020578,
             "error": null
           }
         ],
-        "stop_reason": "confident",
+        "stop_reason": "budget_cost",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "llm-suggestion",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.02,
+          "budget_ms": 26000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "What is the capital of Australia?",
       "mode": "balanced",
       "result": {
-        "query_id": "d527d691ef3347a6a5e544fd9cdc5b25",
-        "answer": "Canberra is the capital of Australia. It serves as the seat of government and is located in the Australian Capital Territory.",
+        "query_id": "4c88a3caa284422580d562f954095f68",
+        "answer": "The capital of Australia is Canberra. It is located in the Australian Capital Territory; the site was selected in 1908, officially named Canberra in 1913, and Australia\u2019s Parliament moved there in 1927.",
         "mode": "balanced",
         "profile": {
           "difficulty": 1,
@@ -386,44 +598,27 @@
             "attachments": [],
             "attachment_modalities": []
           },
-          "source": "learned",
-          "suggested_tier": 1
+          "source": "heuristic",
+          "suggested_tier": null,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
-          "router",
           "t1_s1",
           "t1_s2",
           "t1_check",
-          "t1_verify"
+          "t1_verify",
+          "t2_s1",
+          "t2_s2",
+          "t2_check",
+          "t2_verify"
         ],
         "nodes": [
-          {
-            "node_id": "router",
-            "kind": "router",
-            "model": "openai:text-embedding-3-small",
-            "output": "1",
-            "data": {
-              "learned_tier": 1,
-              "heuristic_tier": 1,
-              "probabilities": {
-                "1": 0.9253412485122681,
-                "2": 0.029161173850297928,
-                "3": 0.04549763724207878
-              },
-              "embedding_reused": false
-            },
-            "tokens_in": 7,
-            "tokens_out": 0,
-            "cost_usd": 1.4e-07,
-            "latency_ms": 385.52379100019607,
-            "confidence": null,
-            "error": null
-          },
           {
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Canberra is the capital of Australia. It serves as the seat of government and is located in the Australian Capital Territory.",
+            "output": "The capital of Australia is Canberra. It became the capital in 1913 and is located in the Australian Capital Territory.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -433,7 +628,7 @@
             "tokens_in": 41,
             "tokens_out": 97,
             "cost_usd": 4.0850000000000004e-05,
-            "latency_ms": 1637.219918000028,
+            "latency_ms": 1822.5120399999923,
             "confidence": null,
             "error": null
           },
@@ -441,7 +636,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Canberra. It is the capital city of Australia, located in the Australian Capital Territory between Sydney and Melbourne.",
+            "output": "Canberra. It is located in the Australian Capital Territory and serves as the seat of government.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -449,9 +644,9 @@
               "priced": true
             },
             "tokens_in": 41,
-            "tokens_out": 31,
-            "cost_usd": 1.445e-05,
-            "latency_ms": 1013.1847089996882,
+            "tokens_out": 28,
+            "cost_usd": 1.3250000000000002e-05,
+            "latency_ms": 1441.5212379999502,
             "confidence": null,
             "error": null
           },
@@ -459,20 +654,20 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Canberra is the capital of Australia. It serves as the seat of government and is located in the Australian Capital Territory.",
+            "output": "The capital of Australia is Canberra. It became the capital in 1913 and is located in the Australian Capital Territory.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.9377498023649232,
+              "agreement": 0.6588440111280617,
               "agreement_rule": "similarity",
-              "similarity": 0.8782124308277232,
+              "similarity": 0.7805954038948216,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 46,
+              "embedding_tokens": 43,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.9377498023649232,
+                "agreement": 0.6588440111280617,
                 "prior": 0.5,
                 "format": 1.0,
                 "retrieval": null,
@@ -482,54 +677,160 @@
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 46,
+            "tokens_in": 43,
             "tokens_out": 0,
-            "cost_usd": 9.200000000000001e-07,
-            "latency_ms": 295.001874999798,
-            "confidence": 0.9555355731178024,
+            "cost_usd": 8.6e-07,
+            "latency_ms": 134.55595499999617,
+            "confidence": 0.7563171508057585,
             "error": null
           },
           {
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Canberra is the capital of Australia. It serves as the seat of government and is located in the Australian Capital Territory.",
+            "output": "The capital of Australia is Canberra. It became the capital in 1913 and is located in the Australian Capital Territory.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.9377498023649232,
+              "agreement": 0.6588440111280617,
               "agreement_rule": "similarity",
-              "similarity": 0.8782124308277232,
+              "similarity": 0.7805954038948216,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 46,
+              "embedding_tokens": 43,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.9377498023649232,
+                "agreement": 0.6588440111280617,
                 "prior": 0.5,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": [],
+                "verifier": 0.9
+              },
+              "chosen_node": "t1_s1",
+              "sample_errors": [],
+              "context_text": "",
+              "verifier_reason": "Correct capital (Canberra) and location (ACT); the date is slightly misleading\u2014Canberra was named in 1913 but became the seat of government in 1927."
+            },
+            "tokens_in": 112,
+            "tokens_out": 250,
+            "cost_usd": 0.000528,
+            "latency_ms": 6254.561117999856,
+            "confidence": 0.8627488909496411,
+            "error": null
+          },
+          {
+            "node_id": "t2_s1",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "The capital of Australia is Canberra. It is located in the Australian Capital Territory; the site was selected in 1908, officially named Canberra in 1913, and Australia\u2019s Parliament moved there in 1927.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 121,
+            "tokens_out": 245,
+            "cost_usd": 0.00052025,
+            "latency_ms": 6214.545238000028,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_s2",
+            "kind": "llm",
+            "model": "openai:gpt-5-mini",
+            "output": "The capital of Australia is Canberra. It was selected as the national capital in 1908, officially named in 1913, and the federal Parliament relocated there in 1927; Canberra sits within the Australian Capital Territory.",
+            "data": {
+              "finish_reason": "stop",
+              "attempts": 1,
+              "usage_estimated": false,
+              "priced": true
+            },
+            "tokens_in": 121,
+            "tokens_out": 246,
+            "cost_usd": 0.00052225,
+            "latency_ms": 6130.8135439999205,
+            "confidence": null,
+            "error": null
+          },
+          {
+            "node_id": "t2_check",
+            "kind": "verifier",
+            "model": "openai:text-embedding-3-small",
+            "output": "The capital of Australia is Canberra. It is located in the Australian Capital Territory; the site was selected in 1908, officially named Canberra in 1913, and Australia\u2019s Parliament moved there in 1927.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "similarity",
+              "similarity": 0.9488285249608839,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 89,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.65,
+                "format": 1.0,
+                "retrieval": null,
+                "hard_checks": []
+              },
+              "chosen_node": "t2_s1",
+              "sample_errors": [],
+              "context_text": ""
+            },
+            "tokens_in": 89,
+            "tokens_out": 0,
+            "cost_usd": 1.7800000000000001e-06,
+            "latency_ms": 114.96246100000462,
+            "confidence": 1.0,
+            "error": null
+          },
+          {
+            "node_id": "t2_verify",
+            "kind": "verifier",
+            "model": "openai:gpt-5-mini",
+            "output": "The capital of Australia is Canberra. It is located in the Australian Capital Territory; the site was selected in 1908, officially named Canberra in 1913, and Australia\u2019s Parliament moved there in 1927.",
+            "data": {
+              "chosen_index": 0,
+              "agreement": 1.0,
+              "agreement_rule": "similarity",
+              "similarity": 0.9488285249608839,
+              "similarity_source": "embedding",
+              "format_score": 1.0,
+              "format_issues": [],
+              "usable_samples": 2,
+              "embedding_tokens": 89,
+              "embedding_model": "openai:text-embedding-3-small",
+              "components": {
+                "agreement": 1.0,
+                "prior": 0.65,
                 "format": 1.0,
                 "retrieval": null,
                 "hard_checks": [],
                 "verifier": 1.0
               },
-              "chosen_node": "t1_s1",
+              "chosen_node": "t2_s1",
               "sample_errors": [],
               "context_text": "",
-              "verifier_reason": "Correct and complete: Canberra is Australia's capital and is located in the Australian Capital Territory as the seat of government."
+              "verifier_reason": "Correct capital (Canberra) and the accompanying historical details (ACT, selection 1908, named 1913, Parliament moved 1927) are accurate and complete for the question."
             },
-            "tokens_in": 112,
-            "tokens_out": 42,
-            "cost_usd": 0.000112,
-            "latency_ms": 2207.3577510000177,
-            "confidence": 0.9884721856231339,
+            "tokens_in": 132,
+            "tokens_out": 124,
+            "cost_usd": 0.000281,
+            "latency_ms": 2983.978332000106,
+            "confidence": 1.0,
             "error": null
           }
         ],
-        "confidence": 0.9884721856231339,
-        "escalations": 0,
-        "total_cost_usd": 0.00016836000000000002,
-        "total_latency_ms": 4529.649418999725,
+        "confidence": 1.0,
+        "escalations": 1,
+        "total_cost_usd": 0.0019082400000000003,
+        "total_latency_ms": 17526.903129999937,
         "attempts": [
           {
             "tier": 1,
@@ -602,25 +903,113 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "Canberra is the capital of Australia. It serves as the seat of government and is located in the Australian Capital Territory.",
-            "confidence": 0.9884721856231339,
-            "cost_usd": 0.00016822,
-            "latency_ms": 4140.574377000121,
+            "answer": "The capital of Australia is Canberra. It became the capital in 1913 and is located in the Australian Capital Territory.",
+            "confidence": 0.8627488909496411,
+            "cost_usd": 0.0005829600000000001,
+            "latency_ms": 8211.95036999984,
+            "error": null
+          },
+          {
+            "tier": 2,
+            "model": "openai:gpt-5-mini",
+            "graph": {
+              "nodes": [
+                {
+                  "id": "t2_s1",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "Answer the factual question directly. Lead with the answer in a short sentence, then add at most two sentences of context.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 1
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t2_s2",
+                  "kind": "llm",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "system_prompt": "Answer the factual question directly. Lead with the answer in a short sentence, then add at most two sentences of context.",
+                    "options": {
+                      "reasoning_effort": "low",
+                      "max_output_tokens": 4096
+                    },
+                    "sample": 2
+                  },
+                  "depends_on": []
+                },
+                {
+                  "id": "t2_check",
+                  "kind": "verifier",
+                  "model": "openai:text-embedding-3-small",
+                  "tier": 2,
+                  "params": {
+                    "method": "self_consistency",
+                    "task_type": "factual",
+                    "prior": 0.65
+                  },
+                  "depends_on": [
+                    "t2_s1",
+                    "t2_s2"
+                  ]
+                },
+                {
+                  "id": "t2_verify",
+                  "kind": "verifier",
+                  "model": "openai:gpt-5-mini",
+                  "tier": 2,
+                  "params": {
+                    "method": "llm"
+                  },
+                  "depends_on": [
+                    "t2_check"
+                  ]
+                }
+              ],
+              "output_node": "t2_verify"
+            },
+            "node_ids": [
+              "t2_s1",
+              "t2_s2",
+              "t2_check",
+              "t2_verify"
+            ],
+            "answer": "The capital of Australia is Canberra. It is located in the Australian Capital Territory; the site was selected in 1908, officially named Canberra in 1913, and Australia\u2019s Parliament moved there in 1927.",
+            "confidence": 1.0,
+            "cost_usd": 0.00132528,
+            "latency_ms": 9313.814314999945,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "easy",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.006,
+          "budget_ms": 18000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": true
+        }
       }
     },
     {
       "query": "What is 15% of 240?",
       "mode": "balanced",
       "result": {
-        "query_id": "10bde37bbea042bda9e39570c9092373",
-        "answer": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+        "query_id": "381070b4a47a49269566d6eef0563f9b",
+        "answer": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
         "mode": "balanced",
         "profile": {
           "difficulty": 2,
@@ -660,7 +1049,9 @@
             "attachment_modalities": []
           },
           "source": "learned",
-          "suggested_tier": 1
+          "suggested_tier": 1,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
@@ -680,16 +1071,16 @@
               "learned_tier": 1,
               "heuristic_tier": 1,
               "probabilities": {
-                "1": 0.9448347091674805,
-                "2": 0.02374030463397503,
-                "3": 0.03142501786351204
+                "1": 0.9448345899581909,
+                "2": 0.02374023012816906,
+                "3": 0.03142515569925308
               },
               "embedding_reused": false
             },
             "tokens_in": 9,
             "tokens_out": 0,
             "cost_usd": 1.8e-07,
-            "latency_ms": 277.80087500013906,
+            "latency_ms": 113.52800200006641,
             "confidence": null,
             "error": null
           },
@@ -708,7 +1099,7 @@
             "tokens_in": 0,
             "tokens_out": 0,
             "cost_usd": 0.0,
-            "latency_ms": 0.35020800032725674,
+            "latency_ms": 0.11522499994498503,
             "confidence": null,
             "error": null
           },
@@ -716,7 +1107,7 @@
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "output": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -724,9 +1115,9 @@
               "priced": true
             },
             "tokens_in": 62,
-            "tokens_out": 35,
-            "cost_usd": 1.7100000000000002e-05,
-            "latency_ms": 1197.0177510002031,
+            "tokens_out": 95,
+            "cost_usd": 4.11e-05,
+            "latency_ms": 1114.9339010000858,
             "confidence": null,
             "error": null
           },
@@ -734,7 +1125,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Brief working: 15% of 240 = (15/100) * 240 = 0.15 * 240 = 36\n\nFinal answer: 36",
+            "output": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -742,9 +1133,9 @@
               "priced": true
             },
             "tokens_in": 62,
-            "tokens_out": 108,
-            "cost_usd": 4.630000000000001e-05,
-            "latency_ms": 1373.305916999925,
+            "tokens_out": 95,
+            "cost_usd": 4.11e-05,
+            "latency_ms": 2269.561536000083,
             "confidence": null,
             "error": null
           },
@@ -752,17 +1143,17 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "output": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "numeric",
-              "similarity": 0.9607276565420481,
+              "similarity": 1.0,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 61,
+              "embedding_tokens": 44,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
@@ -782,10 +1173,10 @@
               "sample_errors": [],
               "context_text": "Calculator: 15% of 240 = 36"
             },
-            "tokens_in": 61,
+            "tokens_in": 44,
             "tokens_out": 0,
-            "cost_usd": 1.22e-06,
-            "latency_ms": 335.88429200017345,
+            "cost_usd": 8.8e-07,
+            "latency_ms": 119.38540200003445,
             "confidence": 1.0,
             "error": null
           },
@@ -793,17 +1184,17 @@
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "output": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "numeric",
-              "similarity": 0.9607276565420481,
+              "similarity": 1.0,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 61,
+              "embedding_tokens": 44,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
@@ -823,20 +1214,20 @@
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "Calculator: 15% of 240 = 36",
-              "verifier_reason": "Calculation is correct: 15% of 240 equals 0.15\u00d7240 = 36 and the answer is complete."
+              "verifier_reason": "The calculation 0.15 \u00d7 240 = 36 is correct and fully answers the question."
             },
-            "tokens_in": 131,
-            "tokens_out": 48,
-            "cost_usd": 0.00012875,
-            "latency_ms": 2171.684626000115,
+            "tokens_in": 127,
+            "tokens_out": 40,
+            "cost_usd": 0.00011175,
+            "latency_ms": 1965.0072580000142,
             "confidence": 1.0,
             "error": null
           }
         ],
         "confidence": 1.0,
         "escalations": 0,
-        "total_cost_usd": 0.00019355000000000002,
-        "total_latency_ms": 4163.571626999783,
+        "total_cost_usd": 0.00019501,
+        "total_latency_ms": 4469.610988000113,
         "attempts": [
           {
             "tier": 1,
@@ -925,25 +1316,36 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "Brief working: 15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
+            "answer": "15% of 240 = 0.15 \u00d7 240 = 36.\n\nFinal answer: 36",
             "confidence": 1.0,
-            "cost_usd": 0.00019337000000000003,
-            "latency_ms": 3882.325376999688,
+            "cost_usd": 0.00019483,
+            "latency_ms": 4354.508000999886,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "learned-suggestion",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.01,
+          "budget_ms": 22000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "A train travels 300 km in 2.5 hours and then 180 km in 1.5 hours. What is its average speed for the whole trip?",
       "mode": "balanced",
       "result": {
-        "query_id": "e6fb2e9b2efb4f3b86cd74162efa0edc",
-        "answer": "Work:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 hours\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
+        "query_id": "b20bd75aca5c4e82a2b41b6e6f6b53f3",
+        "answer": "Work:\n- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
         "mode": "balanced",
         "profile": {
           "difficulty": 3,
@@ -983,7 +1385,9 @@
             "attachment_modalities": []
           },
           "source": "llm",
-          "suggested_tier": 1
+          "suggested_tier": 1,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
@@ -1013,7 +1417,7 @@
             "tokens_in": 34,
             "tokens_out": 0,
             "cost_usd": 6.800000000000001e-07,
-            "latency_ms": 254.76437599991186,
+            "latency_ms": 109.58980500004145,
             "confidence": null,
             "error": null
           },
@@ -1031,8 +1435,8 @@
               "note": null
             },
             "tokens_in": 141,
-            "tokens_out": 143,
-            "cost_usd": 6.425e-05,
+            "tokens_out": 79,
+            "cost_usd": 3.8650000000000004e-05,
             "latency_ms": 0.0,
             "confidence": null,
             "error": null
@@ -1052,7 +1456,7 @@
             "tokens_in": 0,
             "tokens_out": 0,
             "cost_usd": 0.0,
-            "latency_ms": 5.267292000098678,
+            "latency_ms": 2.26007500009473,
             "confidence": null,
             "error": null
           },
@@ -1060,7 +1464,7 @@
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Work:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 hours\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
+            "output": "Work:\n- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1068,9 +1472,9 @@
               "priced": true
             },
             "tokens_in": 69,
-            "tokens_out": 137,
-            "cost_usd": 5.8250000000000006e-05,
-            "latency_ms": 1367.8876670001046,
+            "tokens_out": 141,
+            "cost_usd": 5.985000000000001e-05,
+            "latency_ms": 1572.0065919999797,
             "confidence": null,
             "error": null
           },
@@ -1078,7 +1482,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 km / 4 h = 120 km/h\n\nFinal answer: 120 km/h",
+            "output": "Brief working:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1086,9 +1490,9 @@
               "priced": true
             },
             "tokens_in": 69,
-            "tokens_out": 205,
-            "cost_usd": 8.545e-05,
-            "latency_ms": 1870.5501259996709,
+            "tokens_out": 138,
+            "cost_usd": 5.865e-05,
+            "latency_ms": 1568.9263070000834,
             "confidence": null,
             "error": null
           },
@@ -1096,17 +1500,17 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Work:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 hours\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
+            "output": "Work:\n- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "numeric",
-              "similarity": 0.9332711820567545,
+              "similarity": 0.9231669782278907,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 132,
+              "embedding_tokens": 133,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
@@ -1117,7 +1521,7 @@
                   {
                     "name": "math",
                     "status": "pass",
-                    "detail": "3 arithmetic step(s) verified",
+                    "detail": "1 arithmetic step(s) verified",
                     "blocking": true
                   }
                 ]
@@ -1126,10 +1530,10 @@
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 132,
+            "tokens_in": 133,
             "tokens_out": 0,
-            "cost_usd": 2.64e-06,
-            "latency_ms": 434.5747509996727,
+            "cost_usd": 2.66e-06,
+            "latency_ms": 120.61105400016459,
             "confidence": 1.0,
             "error": null
           },
@@ -1137,17 +1541,17 @@
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Work:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 hours\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
+            "output": "Work:\n- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "numeric",
-              "similarity": 0.9332711820567545,
+              "similarity": 0.9231669782278907,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 132,
+              "embedding_tokens": 133,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
@@ -1158,7 +1562,7 @@
                   {
                     "name": "math",
                     "status": "pass",
-                    "detail": "3 arithmetic step(s) verified",
+                    "detail": "1 arithmetic step(s) verified",
                     "blocking": true
                   }
                 ],
@@ -1167,20 +1571,20 @@
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "",
-              "verifier_reason": "Calculations are correct: total distance 480 km over 4 hours gives average speed 120 km/h."
+              "verifier_reason": "All computations are correct and the average speed 120 km/h is accurate and complete."
             },
-            "tokens_in": 179,
-            "tokens_out": 108,
-            "cost_usd": 0.00026075,
-            "latency_ms": 2495.3710839999985,
+            "tokens_in": 183,
+            "tokens_out": 103,
+            "cost_usd": 0.00025175,
+            "latency_ms": 2171.0267870000735,
             "confidence": 1.0,
             "error": null
           }
         ],
         "confidence": 1.0,
         "escalations": 0,
-        "total_cost_usd": 0.00047202,
-        "total_latency_ms": 6302.162670000143,
+        "total_cost_usd": 0.0004122400000000001,
+        "total_latency_ms": 5084.679947000041,
         "attempts": [
           {
             "tier": 1,
@@ -1269,25 +1673,36 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "Work:\n- Total distance = 300 + 180 = 480 km\n- Total time = 2.5 + 1.5 = 4.0 hours\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
+            "answer": "Work:\n- Total distance = 300 km + 180 km = 480 km\n- Total time = 2.5 h + 1.5 h = 4.0 h\n- Average speed = total distance / total time = 480 / 4 = 120 km/h\n\nFinal answer: 120 km/h",
             "confidence": 1.0,
-            "cost_usd": 0.00040709000000000003,
-            "latency_ms": 4806.998669000222,
+            "cost_usd": 0.00037291000000000006,
+            "latency_ms": 3866.302646999884,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "llm-suggestion",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.02,
+          "budget_ms": 26000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "Write a Python function is_palindrome(s) that ignores case and spaces.",
       "mode": "balanced",
       "result": {
-        "query_id": "539744fd8e7d4425ac6e0b3966a5c6e3",
-        "answer": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    cleaned = \"\".join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\n# Example usage\nif __name__ == \"__main__\":\n    tests = [\n        \"A man a plan a canal Panama\",\n        \"Race car\",\n        \"Hello\",\n        \"Was it a car or a cat I saw\"\n    ]\n    for t in tests:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- Converts characters to lowercase and removes whitespace (any whitespace character via isspace()).\n- Compares the cleaned string to its reverse to determine palindrome status.",
+        "query_id": "505c92733e16414a9c265714e7b474c3",
+        "answer": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the string is a palindrome, ignoring case and spaces.\n    Other characters (like punctuation) are considered as-is.\n    \"\"\"\n    if s is None:\n        raise ValueError(\"Input must be a string\")\n    # Remove all whitespace and convert to lowercase\n    normalized = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return normalized == normalized[::-1]\n\n\n# Example usage:\n# is_palindrome(\"A man a plan a canal Panama\") -> True\n# is_palindrome(\"Hello World\") -> False\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters (spaces, tabs, newlines, etc.) using a generator expression.\n- It then checks whether the cleaned string equals its reverse, returning a boolean.",
         "mode": "balanced",
         "profile": {
           "difficulty": 2,
@@ -1326,7 +1741,9 @@
             "attachment_modalities": []
           },
           "source": "learned",
-          "suggested_tier": 1
+          "suggested_tier": 1,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
@@ -1345,16 +1762,16 @@
               "learned_tier": 1,
               "heuristic_tier": 1,
               "probabilities": {
-                "1": 0.9279927611351013,
-                "2": 0.029710140079259872,
-                "3": 0.04229717701673508
+                "1": 0.9279923439025879,
+                "2": 0.029710320755839348,
+                "3": 0.0422973670065403
               },
               "embedding_reused": false
             },
             "tokens_in": 15,
             "tokens_out": 0,
             "cost_usd": 3e-07,
-            "latency_ms": 399.4237090000752,
+            "latency_ms": 113.84330199985015,
             "confidence": null,
             "error": null
           },
@@ -1362,7 +1779,7 @@
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    cleaned = \"\".join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\n# Example usage\nif __name__ == \"__main__\":\n    tests = [\n        \"A man a plan a canal Panama\",\n        \"Race car\",\n        \"Hello\",\n        \"Was it a car or a cat I saw\"\n    ]\n    for t in tests:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- Converts characters to lowercase and removes whitespace (any whitespace character via isspace()).\n- Compares the cleaned string to its reverse to determine palindrome status.",
+            "output": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the string is a palindrome, ignoring case and spaces.\n    Other characters (like punctuation) are considered as-is.\n    \"\"\"\n    if s is None:\n        raise ValueError(\"Input must be a string\")\n    # Remove all whitespace and convert to lowercase\n    normalized = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return normalized == normalized[::-1]\n\n\n# Example usage:\n# is_palindrome(\"A man a plan a canal Panama\") -> True\n# is_palindrome(\"Hello World\") -> False\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters (spaces, tabs, newlines, etc.) using a generator expression.\n- It then checks whether the cleaned string equals its reverse, returning a boolean.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1370,9 +1787,9 @@
               "priced": true
             },
             "tokens_in": 47,
-            "tokens_out": 427,
-            "cost_usd": 0.00017315,
-            "latency_ms": 2727.8942930001904,
+            "tokens_out": 442,
+            "cost_usd": 0.00017915000000000002,
+            "latency_ms": 3590.9482039999148,
             "confidence": null,
             "error": null
           },
@@ -1380,7 +1797,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the input string is a palindrome, ignoring case and all whitespace.\n\n    Parameters:\n        s (str): Input string.\n\n    Returns:\n        bool: True if s is a palindrome when spaces are ignored (case-insensitive), else False.\n    \"\"\"\n    # Normalize: convert to string, remove all whitespace, and lowercase\n    cleaned = ''.join(str(s).split()).lower()\n    return cleaned == cleaned[::-1]\n```\n\nExplanation:\n- Converts the input to a string, removes all whitespace (spaces, tabs, etc.) using split/join, and converts to lowercase.\n- Compares the cleaned string to its reverse; if they match, it\u2019s a palindrome under the given rules.",
+            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string is a palindrome, ignoring case and spaces.\n\n    Parameters:\n        s (str): The input string to check.\n\n    Returns:\n        bool: True if the string is a palindrome when spaces and case are ignored, False otherwise.\n    \"\"\"\n    if not isinstance(s, str):\n        s = str(s)\n\n    # Remove spaces and convert to lowercase\n    processed = [ch.lower() for ch in s if ch != ' ']\n\n    # Compare to its reverse\n    return processed == processed[::-1]\n```\n\nExplanation:\n- Converts the input to string if needed.\n- Removes spaces and lowercases all characters.\n- Compares the resulting sequence to its reverse to determine palindrome status.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1388,9 +1805,9 @@
               "priced": true
             },
             "tokens_in": 47,
-            "tokens_out": 360,
-            "cost_usd": 0.00014635,
-            "latency_ms": 2386.263917999713,
+            "tokens_out": 293,
+            "cost_usd": 0.00011954999999999999,
+            "latency_ms": 2046.6127679999317,
             "confidence": null,
             "error": null
           },
@@ -1398,20 +1815,20 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    cleaned = \"\".join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\n# Example usage\nif __name__ == \"__main__\":\n    tests = [\n        \"A man a plan a canal Panama\",\n        \"Race car\",\n        \"Hello\",\n        \"Was it a car or a cat I saw\"\n    ]\n    for t in tests:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- Converts characters to lowercase and removes whitespace (any whitespace character via isspace()).\n- Compares the cleaned string to its reverse to determine palindrome status.",
+            "output": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the string is a palindrome, ignoring case and spaces.\n    Other characters (like punctuation) are considered as-is.\n    \"\"\"\n    if s is None:\n        raise ValueError(\"Input must be a string\")\n    # Remove all whitespace and convert to lowercase\n    normalized = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return normalized == normalized[::-1]\n\n\n# Example usage:\n# is_palindrome(\"A man a plan a canal Panama\") -> True\n# is_palindrome(\"Hello World\") -> False\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters (spaces, tabs, newlines, etc.) using a generator expression.\n- It then checks whether the cleaned string equals its reverse, returning a boolean.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.928115073442374,
+              "agreement": 0.9125451959859509,
               "agreement_rule": "similarity",
-              "similarity": 0.8748402757048309,
+              "similarity": 0.8693908185950828,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 320,
+              "embedding_tokens": 331,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.928115073442374,
+                "agreement": 0.9125451959859509,
                 "prior": 0.5,
                 "format": 1.0,
                 "retrieval": null,
@@ -1428,31 +1845,31 @@
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 320,
+            "tokens_in": 331,
             "tokens_out": 0,
-            "cost_usd": 6.4000000000000006e-06,
-            "latency_ms": 269.7046660000524,
-            "confidence": 0.97235195132399,
+            "cost_usd": 6.62e-06,
+            "latency_ms": 122.46441299998878,
+            "confidence": 0.9663635369176735,
             "error": null
           },
           {
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    cleaned = \"\".join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\n# Example usage\nif __name__ == \"__main__\":\n    tests = [\n        \"A man a plan a canal Panama\",\n        \"Race car\",\n        \"Hello\",\n        \"Was it a car or a cat I saw\"\n    ]\n    for t in tests:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- Converts characters to lowercase and removes whitespace (any whitespace character via isspace()).\n- Compares the cleaned string to its reverse to determine palindrome status.",
+            "output": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the string is a palindrome, ignoring case and spaces.\n    Other characters (like punctuation) are considered as-is.\n    \"\"\"\n    if s is None:\n        raise ValueError(\"Input must be a string\")\n    # Remove all whitespace and convert to lowercase\n    normalized = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return normalized == normalized[::-1]\n\n\n# Example usage:\n# is_palindrome(\"A man a plan a canal Panama\") -> True\n# is_palindrome(\"Hello World\") -> False\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters (spaces, tabs, newlines, etc.) using a generator expression.\n- It then checks whether the cleaned string equals its reverse, returning a boolean.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.928115073442374,
+              "agreement": 0.9125451959859509,
               "agreement_rule": "similarity",
-              "similarity": 0.8748402757048309,
+              "similarity": 0.8693908185950828,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 320,
+              "embedding_tokens": 331,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.928115073442374,
+                "agreement": 0.9125451959859509,
                 "prior": 0.5,
                 "format": 1.0,
                 "retrieval": null,
@@ -1464,25 +1881,25 @@
                     "blocking": true
                   }
                 ],
-                "verifier": 1.0
+                "verifier": 0.95
               },
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "",
-              "verifier_reason": "The function correctly lowercases and removes all whitespace then compares to the reverse, matching the requirement to ignore case and spaces."
+              "verifier_reason": "Correct implementation that lowercases and removes whitespace before comparing to its reverse; only minor issue is it checks None specifically rather than validating all non-string inputs."
             },
-            "tokens_in": 258,
-            "tokens_out": 110,
-            "cost_usd": 0.0002845,
-            "latency_ms": 2475.082709999697,
-            "confidence": 0.9891083444609657,
+            "tokens_in": 273,
+            "tokens_out": 180,
+            "cost_usd": 0.00042825,
+            "latency_ms": 3015.000420999968,
+            "confidence": 0.9564462418160531,
             "error": null
           }
         ],
-        "confidence": 0.9891083444609657,
+        "confidence": 0.9564462418160531,
         "escalations": 0,
-        "total_cost_usd": 0.0006106999999999999,
-        "total_latency_ms": 5877.536836000218,
+        "total_cost_usd": 0.00073387,
+        "total_latency_ms": 6844.44257500013,
         "attempts": [
           {
             "tier": 1,
@@ -1555,25 +1972,36 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "```python\ndef is_palindrome(s):\n    \"\"\"\n    Check if the input string s is a palindrome, ignoring case and whitespace.\n    \"\"\"\n    cleaned = \"\".join(ch.lower() for ch in s if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\n# Example usage\nif __name__ == \"__main__\":\n    tests = [\n        \"A man a plan a canal Panama\",\n        \"Race car\",\n        \"Hello\",\n        \"Was it a car or a cat I saw\"\n    ]\n    for t in tests:\n        print(f\"{t!r} -> {is_palindrome(t)}\")\n```\n\nExplanation:\n- Converts characters to lowercase and removes whitespace (any whitespace character via isspace()).\n- Compares the cleaned string to its reverse to determine palindrome status.",
-            "confidence": 0.9891083444609657,
-            "cost_usd": 0.0006104,
-            "latency_ms": 5473.56879400013,
+            "answer": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Check if the string is a palindrome, ignoring case and spaces.\n    Other characters (like punctuation) are considered as-is.\n    \"\"\"\n    if s is None:\n        raise ValueError(\"Input must be a string\")\n    # Remove all whitespace and convert to lowercase\n    normalized = ''.join(ch.lower() for ch in s if not ch.isspace())\n    return normalized == normalized[::-1]\n\n\n# Example usage:\n# is_palindrome(\"A man a plan a canal Panama\") -> True\n# is_palindrome(\"Hello World\") -> False\n```\n\nExplanation:\n- The function converts the input to lowercase and removes all whitespace characters (spaces, tabs, newlines, etc.) using a generator expression.\n- It then checks whether the cleaned string equals its reverse, returning a boolean.",
+            "confidence": 0.9564462418160531,
+            "cost_usd": 0.00073357,
+            "latency_ms": 6728.775721000147,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "learned-suggestion",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.01,
+          "budget_ms": 22000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "According to the FastAPI docs, how do I run a background task after returning a response?",
       "mode": "balanced",
       "result": {
-        "query_id": "9991d17e55364a769c7d34ef7eb83f09",
-        "answer": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, define the background task function (sync or async), and schedule it to run after the response is sent. FastAPI will create the BackgroundTasks object for you and run the task after returning the response [3][4][1][2].\n\nWhat the docs excerpts show\n- Declare a path operation parameter typed as BackgroundTasks; FastAPI will create and pass it for you [3].\n- Create a task function (can be def or async def) to perform the background work (e.g., sending email, writing a file) [4].\n- Background tasks let you run work after returning the response (useful for email, slow processing, etc.) [1][2].\n\nAdditional detail (not shown in the excerpts)\n- Use background_tasks.add_task(your_func, *args, **kwargs) to schedule the task to run after the response is returned.\n\nMinimal example (conceptual)\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(name: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, f\"Created item: {name}\")\n    return {\"message\": \"Item received\"}\n\nThis uses the docs' approach (BackgroundTasks parameter + a task function) and schedules the task to run after the response is returned.",
+        "query_id": "e564c48019514a819ba44556f7ef721e",
+        "answer": "Direct answer: Add a BackgroundTasks parameter to your path operation, create a function for the work to do, and schedule that function to run as a background task \u2014 FastAPI will run it after sending the response. [1][3][4]\n\nWhat the docs excerpts show\n- Use FastAPI\u2019s BackgroundTasks for operations you want to run after returning a response (e.g., send email, process file). [1]\n- In your path operation, declare a parameter typed BackgroundTasks; FastAPI will create the BackgroundTasks object and pass it in. [3]\n- Create a separate task function (can be def or async def) that performs the background work; FastAPI will handle running it appropriately. [4]\n\nThe excerpts do not show the exact scheduling call, so from the FastAPI docs in general\n- Inside the path operation, call background_tasks.add_task(your_task_func, arg1, arg2, ...) to schedule the task to run after the response is returned.\n\nMinimal example (from general FastAPI usage)\n- Define the task:\n  def write_log(message: str):\n      with open(\"log.txt\", \"a\") as f:\n          f.write(message + \"\\n\")\n- Use BackgroundTasks in a path:\n  from fastapi import BackgroundTasks, FastAPI\n  app = FastAPI()\n  @app.post(\"/items/\")\n  def create_item(item: dict, background_tasks: BackgroundTasks):\n      background_tasks.add_task(write_log, \"item created\")\n      return {\"status\": \"accepted\"}\n\nReferences: excerpts [1], [3], [4] (scheduling call shown above is from the wider FastAPI docs, not included in the provided excerpts).",
         "mode": "balanced",
         "profile": {
           "difficulty": 2,
@@ -1611,7 +2039,9 @@
             "attachment_modalities": []
           },
           "source": "learned",
-          "suggested_tier": 1
+          "suggested_tier": 1,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
@@ -1635,16 +2065,16 @@
               "learned_tier": 1,
               "heuristic_tier": 1,
               "probabilities": {
-                "1": 0.886370062828064,
-                "2": 0.03841268643736839,
-                "3": 0.07521721720695496
+                "1": 0.8863708972930908,
+                "2": 0.03841250762343407,
+                "3": 0.07521652430295944
               },
               "embedding_reused": false
             },
             "tokens_in": 19,
             "tokens_out": 0,
             "cost_usd": 3.8e-07,
-            "latency_ms": 344.2456669999956,
+            "latency_ms": 111.85856099996272,
             "confidence": null,
             "error": null
           },
@@ -1658,31 +2088,31 @@
                 {
                   "source": "background-tasks.md",
                   "text": "# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.",
-                  "score": 0.6731504
+                  "score": 0.673241
                 },
                 {
                   "source": "background-tasks.md",
                   "text": "But if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.",
-                  "score": 0.60867953
+                  "score": 0.6086526
                 },
                 {
                   "source": "background-tasks.md",
                   "text": "## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.",
-                  "score": 0.5542647
+                  "score": 0.55531085
                 },
                 {
                   "source": "background-tasks.md",
                   "text": "## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
-                  "score": 0.55268586
+                  "score": 0.553103
                 }
               ],
-              "top_score": 0.6731504,
+              "top_score": 0.673241,
               "context_label": "Documentation excerpts"
             },
             "tokens_in": 19,
             "tokens_out": 0,
             "cost_usd": 3.8e-07,
-            "latency_ms": 335.200917000293,
+            "latency_ms": 111.91045999999005,
             "confidence": null,
             "error": null
           },
@@ -1690,7 +2120,7 @@
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Direct answer: Use FastAPI\u2019s BackgroundTasks. Include a parameter of type BackgroundTasks in your path operation, define the background task function, and FastAPI will run it after it has sent the response.\n\n- Import and declare a path operation parameter: background_tasks: BackgroundTasks. FastAPI will create and supply this object for you. [3]\n- Define a separate task function (could be sync or async). [4]\n- Use BackgroundTasks to run that function after the response is returned (the task runs in the background). [1], [2], [4]\n\nIn short: declare BackgroundTasks in your endpoint, define the task function, and FastAPI will execute it after returning the response. [3][4][1][2]",
+            "output": "Direct answer:\n- You can run a background task after returning a response by using FastAPI\u2019s BackgroundTasks feature. Define a BackgroundTasks parameter in your path operation function, implement a separate task function, and FastAPI will run it after sending the response. [1] [3] [4]\n\nSteps based on the docs:\n- In your path operation, add a parameter of type BackgroundTasks. FastAPI will create and pass this object for you. [3]\n- Define a separate task function (it can be async or normal def). This is the code that will run in the background after the response is returned. [4]\n- The idea is to schedule or trigger that background task so it executes after the response is sent. The docs introduce this as a pattern for operations that don\u2019t require the client to wait. [1] [2]",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1698,9 +2128,9 @@
               "priced": true
             },
             "tokens_in": 526,
-            "tokens_out": 800,
-            "cost_usd": 0.0003463,
-            "latency_ms": 3755.8107930003644,
+            "tokens_out": 437,
+            "cost_usd": 0.0002011,
+            "latency_ms": 2831.8592310001804,
             "confidence": null,
             "error": null
           },
@@ -1708,7 +2138,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Direct answer: Use FastAPI\u2019s BackgroundTasks to run a task after returning the response. You define a BackgroundTasks parameter in your path operation and schedule your task with add_task so it runs after the response is sent. [1] [2] [3]\n\nHow to do it (summary from the docs):\n- Import and use BackgroundTasks in your path operation function by adding a parameter annotated as BackgroundTasks. FastAPI will provide this object for you. [3]\n- Create a separate function that will be the background task. It can be a normal def or an async def. [4]\n- Schedule the task by calling background_tasks.add_task(your_task, ...args) inside the path operation. The task will execute after the response is returned. [1] [3]\n\nReferences:\n- Background tasks concept: run after returning a response. [1]\n- Using BackgroundTasks and its integration with FastAPI. [2] [3]\n- Task function can be async or def. [4]",
+            "output": "Use FastAPI\u2019s BackgroundTasks.\n\n- Import BackgroundTasks and add it as a parameter to your path operation function. FastAPI will create it for you and pass it in. This makes it possible to run a task after the response is sent. [3]\n- Define a separate function that performs the background work (e.g., sending an email, processing data). It can be a normal def or an async def. [4] Also, BackgroundTasks is intended for small tasks after the response. [2]\n- Then schedule your task to run in the background after you return the response (the mechanism is provided by BackgroundTasks in FastAPI). The overall concept is to run a background task after returning the response. [1]\n\nIn short: use BackgroundTasks, declare it in your endpoint, and define a separate function for the background work to be executed after the response is sent. [3][1][2][4]",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -1716,9 +2146,9 @@
               "priced": true
             },
             "tokens_in": 526,
-            "tokens_out": 341,
-            "cost_usd": 0.00016270000000000002,
-            "latency_ms": 2032.058750000033,
+            "tokens_out": 516,
+            "cost_usd": 0.00023270000000000002,
+            "latency_ms": 3201.9830909998745,
             "confidence": null,
             "error": null
           },
@@ -1726,101 +2156,87 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Direct answer: Use FastAPI\u2019s BackgroundTasks. Include a parameter of type BackgroundTasks in your path operation, define the background task function, and FastAPI will run it after it has sent the response.\n\n- Import and declare a path operation parameter: background_tasks: BackgroundTasks. FastAPI will create and supply this object for you. [3]\n- Define a separate task function (could be sync or async). [4]\n- Use BackgroundTasks to run that function after the response is returned (the task runs in the background). [1], [2], [4]\n\nIn short: declare BackgroundTasks in your endpoint, define the task function, and FastAPI will execute it after returning the response. [3][4][1][2]",
+            "output": "Direct answer:\n- You can run a background task after returning a response by using FastAPI\u2019s BackgroundTasks feature. Define a BackgroundTasks parameter in your path operation function, implement a separate task function, and FastAPI will run it after sending the response. [1] [3] [4]\n\nSteps based on the docs:\n- In your path operation, add a parameter of type BackgroundTasks. FastAPI will create and pass this object for you. [3]\n- Define a separate task function (it can be async or normal def). This is the code that will run in the background after the response is returned. [4]\n- The idea is to schedule or trigger that background task so it executes after the response is sent. The docs introduce this as a pattern for operations that don\u2019t require the client to wait. [1] [2]",
             "data": {
               "chosen_index": 0,
-              "agreement": 1.0,
+              "agreement": 0.9398912978451252,
               "agreement_rule": "similarity",
-              "similarity": 0.9210753388799443,
+              "similarity": 0.8789619542457938,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 355,
+              "embedding_tokens": 359,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 1.0,
+                "agreement": 0.9398912978451252,
                 "prior": 0.5,
                 "format": 1.0,
-                "retrieval": 0.6731504,
-                "hard_checks": [
-                  {
-                    "name": "grounding",
-                    "status": "pass",
-                    "detail": "1/2 key terms in excerpts",
-                    "blocking": false
-                  }
-                ]
+                "retrieval": 0.673241,
+                "hard_checks": []
               },
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```"
             },
-            "tokens_in": 355,
+            "tokens_in": 359,
             "tokens_out": 0,
-            "cost_usd": 7.100000000000001e-06,
-            "latency_ms": 315.2066249999734,
-            "confidence": 1.0,
+            "cost_usd": 7.18e-06,
+            "latency_ms": 112.91223399985029,
+            "confidence": 0.957065212746518,
             "error": null
           },
           {
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Direct answer: Use FastAPI\u2019s BackgroundTasks. Include a parameter of type BackgroundTasks in your path operation, define the background task function, and FastAPI will run it after it has sent the response.\n\n- Import and declare a path operation parameter: background_tasks: BackgroundTasks. FastAPI will create and supply this object for you. [3]\n- Define a separate task function (could be sync or async). [4]\n- Use BackgroundTasks to run that function after the response is returned (the task runs in the background). [1], [2], [4]\n\nIn short: declare BackgroundTasks in your endpoint, define the task function, and FastAPI will execute it after returning the response. [3][4][1][2]",
+            "output": "Direct answer:\n- You can run a background task after returning a response by using FastAPI\u2019s BackgroundTasks feature. Define a BackgroundTasks parameter in your path operation function, implement a separate task function, and FastAPI will run it after sending the response. [1] [3] [4]\n\nSteps based on the docs:\n- In your path operation, add a parameter of type BackgroundTasks. FastAPI will create and pass this object for you. [3]\n- Define a separate task function (it can be async or normal def). This is the code that will run in the background after the response is returned. [4]\n- The idea is to schedule or trigger that background task so it executes after the response is sent. The docs introduce this as a pattern for operations that don\u2019t require the client to wait. [1] [2]",
             "data": {
               "chosen_index": 0,
-              "agreement": 1.0,
+              "agreement": 0.9398912978451252,
               "agreement_rule": "similarity",
-              "similarity": 0.9210753388799443,
+              "similarity": 0.8789619542457938,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 355,
+              "embedding_tokens": 359,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 1.0,
+                "agreement": 0.9398912978451252,
                 "prior": 0.5,
                 "format": 1.0,
-                "retrieval": 0.6731504,
-                "hard_checks": [
-                  {
-                    "name": "grounding",
-                    "status": "pass",
-                    "detail": "1/2 key terms in excerpts",
-                    "blocking": false
-                  }
-                ],
-                "verifier": 0.7
+                "retrieval": 0.673241,
+                "hard_checks": [],
+                "verifier": 0.8
               },
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
-              "verifier_reason": "Correct description but missing the crucial detail to schedule a task (use background_tasks.add_task(...))."
+              "verifier_reason": "Correct explanation of using BackgroundTasks and task functions, but it omits the key detail of calling background_tasks.add_task(...) to schedule the task."
             },
-            "tokens_in": 693,
-            "tokens_out": 105,
-            "cost_usd": 0.00038325,
-            "latency_ms": 2324.9997929997335,
-            "confidence": 0.818181818181818,
+            "tokens_in": 714,
+            "tokens_out": 115,
+            "cost_usd": 0.0004085,
+            "latency_ms": 2656.1696530000063,
+            "confidence": 0.8407206107120602,
             "error": null
           },
           {
             "node_id": "t2_s1",
             "kind": "llm",
             "model": "openai:gpt-5-mini",
-            "output": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, define the background task function (sync or async), and schedule it to run after the response is sent. FastAPI will create the BackgroundTasks object for you and run the task after returning the response [3][4][1][2].\n\nWhat the docs excerpts show\n- Declare a path operation parameter typed as BackgroundTasks; FastAPI will create and pass it for you [3].\n- Create a task function (can be def or async def) to perform the background work (e.g., sending email, writing a file) [4].\n- Background tasks let you run work after returning the response (useful for email, slow processing, etc.) [1][2].\n\nAdditional detail (not shown in the excerpts)\n- Use background_tasks.add_task(your_func, *args, **kwargs) to schedule the task to run after the response is returned.\n\nMinimal example (conceptual)\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(name: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, f\"Created item: {name}\")\n    return {\"message\": \"Item received\"}\n\nThis uses the docs' approach (BackgroundTasks parameter + a task function) and schedules the task to run after the response is returned.",
+            "output": "Direct answer: Add a BackgroundTasks parameter to your path operation, create a function for the work to do, and schedule that function to run as a background task \u2014 FastAPI will run it after sending the response. [1][3][4]\n\nWhat the docs excerpts show\n- Use FastAPI\u2019s BackgroundTasks for operations you want to run after returning a response (e.g., send email, process file). [1]\n- In your path operation, declare a parameter typed BackgroundTasks; FastAPI will create the BackgroundTasks object and pass it in. [3]\n- Create a separate task function (can be def or async def) that performs the background work; FastAPI will handle running it appropriately. [4]\n\nThe excerpts do not show the exact scheduling call, so from the FastAPI docs in general\n- Inside the path operation, call background_tasks.add_task(your_task_func, arg1, arg2, ...) to schedule the task to run after the response is returned.\n\nMinimal example (from general FastAPI usage)\n- Define the task:\n  def write_log(message: str):\n      with open(\"log.txt\", \"a\") as f:\n          f.write(message + \"\\n\")\n- Use BackgroundTasks in a path:\n  from fastapi import BackgroundTasks, FastAPI\n  app = FastAPI()\n  @app.post(\"/items/\")\n  def create_item(item: dict, background_tasks: BackgroundTasks):\n      background_tasks.add_task(write_log, \"item created\")\n      return {\"status\": \"accepted\"}\n\nReferences: excerpts [1], [3], [4] (scheduling call shown above is from the wider FastAPI docs, not included in the provided excerpts).",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
               "usage_estimated": false,
               "priced": true
             },
-            "tokens_in": 733,
-            "tokens_out": 508,
-            "cost_usd": 0.00119925,
-            "latency_ms": 8355.577045000246,
+            "tokens_in": 754,
+            "tokens_out": 671,
+            "cost_usd": 0.0015305,
+            "latency_ms": 8849.941997000087,
             "confidence": null,
             "error": null
           },
@@ -1828,17 +2244,17 @@
             "node_id": "t2_s2",
             "kind": "llm",
             "model": "openai:gpt-5-mini",
-            "output": "Direct answer: Use FastAPI\u2019s BackgroundTasks. Declare a parameter of type BackgroundTasks in your path operation, register your task with background_tasks.add_task(...), and return the response \u2014 FastAPI will run the task after sending the response.\n\nWhat the provided docs say:\n- FastAPI will create and pass a BackgroundTasks object if you declare a parameter of that type in your path operation [3].\n- Create a task function (sync def or async def) to perform the background work; FastAPI will handle either kind correctly [4].\n- Background tasks are intended to run after returning a response (e.g., sending email or long processing) [1], and BackgroundTasks is recommended for small tasks or when you need access to app variables/objects [2].\n\nExtra detail (not shown in the supplied excerpts):\n- Register the task with background_tasks.add_task(callable, *args, **kwargs). Example:\n\n```python\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(item: dict, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, \"Created item\")\n    return {\"status\": \"accepted\"}\n```\n\nThis returns the response immediately and runs write_log in the background after the response is sent.",
+            "output": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, create a function to do the work, and schedule that function to run with BackgroundTasks so FastAPI will execute it after sending the response. [1] [3] [4]\n\nNotes from the provided docs:\n- Background tasks are for work you want to run after returning a response (e.g., send email, process a file) [1].\n- Add a parameter typed as BackgroundTasks to your path operation; FastAPI will create and pass it for you [3].\n- Create the task function (can be def or async def) that performs the background work [4].\n\nThe provided excerpts do not show how to schedule the function on the BackgroundTasks object, so below is the usual FastAPI usage (from general FastAPI docs / common usage):\n\nExample:\n- import BackgroundTasks and define a path operation parameter:\n  background_tasks: BackgroundTasks\n- define a task function:\n  def write_notification(email, message): ...\n- schedule it inside the path operation:\n  background_tasks.add_task(write_notification, email, message)\n- return the response immediately (FastAPI will run the scheduled tasks after sending the response).\n\nMinimal example (illustrative):\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_notification(email: str, message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(f\"notification to {email}: {message}\\n\")\n\n@app.post(\"/send/\")\ndef send_email(background_tasks: BackgroundTasks, email: str, msg: str):\n    background_tasks.add_task(write_notification, email, msg)\n    return {\"message\": \"Request received. Notification will be sent in background.\"}\n\nThis causes write_notification to run after the response is returned.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
               "usage_estimated": false,
               "priced": true
             },
-            "tokens_in": 733,
-            "tokens_out": 424,
-            "cost_usd": 0.00103125,
-            "latency_ms": 7952.083961999961,
+            "tokens_in": 754,
+            "tokens_out": 500,
+            "cost_usd": 0.0011885,
+            "latency_ms": 6589.515062000146,
             "confidence": null,
             "error": null
           },
@@ -1846,28 +2262,28 @@
             "node_id": "t2_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, define the background task function (sync or async), and schedule it to run after the response is sent. FastAPI will create the BackgroundTasks object for you and run the task after returning the response [3][4][1][2].\n\nWhat the docs excerpts show\n- Declare a path operation parameter typed as BackgroundTasks; FastAPI will create and pass it for you [3].\n- Create a task function (can be def or async def) to perform the background work (e.g., sending email, writing a file) [4].\n- Background tasks let you run work after returning the response (useful for email, slow processing, etc.) [1][2].\n\nAdditional detail (not shown in the excerpts)\n- Use background_tasks.add_task(your_func, *args, **kwargs) to schedule the task to run after the response is returned.\n\nMinimal example (conceptual)\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(name: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, f\"Created item: {name}\")\n    return {\"message\": \"Item received\"}\n\nThis uses the docs' approach (BackgroundTasks parameter + a task function) and schedules the task to run after the response is returned.",
+            "output": "Direct answer: Add a BackgroundTasks parameter to your path operation, create a function for the work to do, and schedule that function to run as a background task \u2014 FastAPI will run it after sending the response. [1][3][4]\n\nWhat the docs excerpts show\n- Use FastAPI\u2019s BackgroundTasks for operations you want to run after returning a response (e.g., send email, process file). [1]\n- In your path operation, declare a parameter typed BackgroundTasks; FastAPI will create the BackgroundTasks object and pass it in. [3]\n- Create a separate task function (can be def or async def) that performs the background work; FastAPI will handle running it appropriately. [4]\n\nThe excerpts do not show the exact scheduling call, so from the FastAPI docs in general\n- Inside the path operation, call background_tasks.add_task(your_task_func, arg1, arg2, ...) to schedule the task to run after the response is returned.\n\nMinimal example (from general FastAPI usage)\n- Define the task:\n  def write_log(message: str):\n      with open(\"log.txt\", \"a\") as f:\n          f.write(message + \"\\n\")\n- Use BackgroundTasks in a path:\n  from fastapi import BackgroundTasks, FastAPI\n  app = FastAPI()\n  @app.post(\"/items/\")\n  def create_item(item: dict, background_tasks: BackgroundTasks):\n      background_tasks.add_task(write_log, \"item created\")\n      return {\"status\": \"accepted\"}\n\nReferences: excerpts [1], [3], [4] (scheduling call shown above is from the wider FastAPI docs, not included in the provided excerpts).",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "similarity",
-              "similarity": 0.9291004675366327,
+              "similarity": 0.932656713418275,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 594,
+              "embedding_tokens": 705,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
                 "prior": 0.65,
                 "format": 1.0,
-                "retrieval": 0.6731504,
+                "retrieval": 0.673241,
                 "hard_checks": [
                   {
                     "name": "grounding",
                     "status": "pass",
-                    "detail": "16/19 key terms in excerpts",
+                    "detail": "13/17 key terms in excerpts",
                     "blocking": false
                   }
                 ]
@@ -1876,10 +2292,10 @@
               "sample_errors": [],
               "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```"
             },
-            "tokens_in": 594,
+            "tokens_in": 705,
             "tokens_out": 0,
-            "cost_usd": 1.1880000000000001e-05,
-            "latency_ms": 484.22237499971743,
+            "cost_usd": 1.4099999999999999e-05,
+            "latency_ms": 120.23847000000387,
             "confidence": 1.0,
             "error": null
           },
@@ -1887,50 +2303,50 @@
             "node_id": "t2_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, define the background task function (sync or async), and schedule it to run after the response is sent. FastAPI will create the BackgroundTasks object for you and run the task after returning the response [3][4][1][2].\n\nWhat the docs excerpts show\n- Declare a path operation parameter typed as BackgroundTasks; FastAPI will create and pass it for you [3].\n- Create a task function (can be def or async def) to perform the background work (e.g., sending email, writing a file) [4].\n- Background tasks let you run work after returning the response (useful for email, slow processing, etc.) [1][2].\n\nAdditional detail (not shown in the excerpts)\n- Use background_tasks.add_task(your_func, *args, **kwargs) to schedule the task to run after the response is returned.\n\nMinimal example (conceptual)\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(name: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, f\"Created item: {name}\")\n    return {\"message\": \"Item received\"}\n\nThis uses the docs' approach (BackgroundTasks parameter + a task function) and schedules the task to run after the response is returned.",
+            "output": "Direct answer: Add a BackgroundTasks parameter to your path operation, create a function for the work to do, and schedule that function to run as a background task \u2014 FastAPI will run it after sending the response. [1][3][4]\n\nWhat the docs excerpts show\n- Use FastAPI\u2019s BackgroundTasks for operations you want to run after returning a response (e.g., send email, process file). [1]\n- In your path operation, declare a parameter typed BackgroundTasks; FastAPI will create the BackgroundTasks object and pass it in. [3]\n- Create a separate task function (can be def or async def) that performs the background work; FastAPI will handle running it appropriately. [4]\n\nThe excerpts do not show the exact scheduling call, so from the FastAPI docs in general\n- Inside the path operation, call background_tasks.add_task(your_task_func, arg1, arg2, ...) to schedule the task to run after the response is returned.\n\nMinimal example (from general FastAPI usage)\n- Define the task:\n  def write_log(message: str):\n      with open(\"log.txt\", \"a\") as f:\n          f.write(message + \"\\n\")\n- Use BackgroundTasks in a path:\n  from fastapi import BackgroundTasks, FastAPI\n  app = FastAPI()\n  @app.post(\"/items/\")\n  def create_item(item: dict, background_tasks: BackgroundTasks):\n      background_tasks.add_task(write_log, \"item created\")\n      return {\"status\": \"accepted\"}\n\nReferences: excerpts [1], [3], [4] (scheduling call shown above is from the wider FastAPI docs, not included in the provided excerpts).",
             "data": {
               "chosen_index": 0,
               "agreement": 1.0,
               "agreement_rule": "similarity",
-              "similarity": 0.9291004675366327,
+              "similarity": 0.932656713418275,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 594,
+              "embedding_tokens": 705,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
                 "agreement": 1.0,
                 "prior": 0.65,
                 "format": 1.0,
-                "retrieval": 0.6731504,
+                "retrieval": 0.673241,
                 "hard_checks": [
                   {
                     "name": "grounding",
                     "status": "pass",
-                    "detail": "16/19 key terms in excerpts",
+                    "detail": "13/17 key terms in excerpts",
                     "blocking": false
                   }
                 ],
-                "verifier": 0.98
+                "verifier": 1.0
               },
               "chosen_node": "t2_s1",
               "sample_errors": [],
               "context_text": "[1] (source: background-tasks.md)\n# Background Tasks\n\nYou can define background tasks to be run *after* returning a response.\n\nThis is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response.\n\nThis includes, for example:\n\n* Email notifications sent after performing an action:\n    * As connecting to an email server and sending an email tends to be \"slow\" (several seconds), you can return the response right away and send the email notification in the background.\n* Processing data:\n    * For example, let's say you receive a file that must go through a slow process, you can return a response of \"Accepted\" (HTTP 202) and process the file in the background.\n\n[2] (source: background-tasks.md)\nBut if you need to access variables and objects from the same **FastAPI** app, or you need to perform small background tasks (like sending an email notification), you can simply just use `BackgroundTasks`.\n\n[3] (source: background-tasks.md)\n## Using `BackgroundTasks`\n\nFirst, import `BackgroundTasks` and define a parameter in your *path operation function* with a type declaration of `BackgroundTasks`:\n\n```Python hl_lines=\"1  13\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```\n\n**FastAPI** will create the object of type `BackgroundTasks` for you and pass it as that parameter.\n\n[4] (source: background-tasks.md)\n## Create a task function\n\nCreate a function to be run as the background task.\n\nIt is just a standard function that can receive parameters.\n\nIt can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly.\n\nIn this case, the task function will write to a file (simulating sending an email).\n\nAnd as the write operation doesn't use `async` and `await`, we define the function with normal `def`:\n\n```Python hl_lines=\"6-9\"\n{!../../../docs_src/background_tasks/tutorial001.py!}\n```",
-              "verifier_reason": "The answer correctly and completely describes using a BackgroundTasks parameter, defining a task function (sync or async), and scheduling it with background_tasks.add_task to run after the response."
+              "verifier_reason": "Correct and complete: it accurately explains using a BackgroundTasks parameter, creating a task function, and scheduling it with background_tasks.add_task to run after the response."
             },
-            "tokens_in": 849,
-            "tokens_out": 57,
-            "cost_usd": 0.00032625,
-            "latency_ms": 2804.5936680000523,
-            "confidence": 0.9878787878787879,
+            "tokens_in": 884,
+            "tokens_out": 118,
+            "cost_usd": 0.000457,
+            "latency_ms": 2466.6447019999396,
+            "confidence": 1.0,
             "error": null
           }
         ],
-        "confidence": 0.9878787878787879,
+        "confidence": 1.0,
         "escalations": 1,
-        "total_cost_usd": 0.00346874,
-        "total_latency_ms": 18727.604549999796,
+        "total_cost_usd": 0.00404034,
+        "total_latency_ms": 17634.8102569998,
         "attempts": [
           {
             "tier": 1,
@@ -2017,10 +2433,10 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "Direct answer: Use FastAPI\u2019s BackgroundTasks. Include a parameter of type BackgroundTasks in your path operation, define the background task function, and FastAPI will run it after it has sent the response.\n\n- Import and declare a path operation parameter: background_tasks: BackgroundTasks. FastAPI will create and supply this object for you. [3]\n- Define a separate task function (could be sync or async). [4]\n- Use BackgroundTasks to run that function after the response is returned (the task runs in the background). [1], [2], [4]\n\nIn short: declare BackgroundTasks in your endpoint, define the task function, and FastAPI will execute it after returning the response. [3][4][1][2]",
-            "confidence": 0.818181818181818,
-            "cost_usd": 0.0008997300000000001,
-            "latency_ms": 6732.337252999969,
+            "answer": "Direct answer:\n- You can run a background task after returning a response by using FastAPI\u2019s BackgroundTasks feature. Define a BackgroundTasks parameter in your path operation function, implement a separate task function, and FastAPI will run it after sending the response. [1] [3] [4]\n\nSteps based on the docs:\n- In your path operation, add a parameter of type BackgroundTasks. FastAPI will create and pass this object for you. [3]\n- Define a separate task function (it can be async or normal def). This is the code that will run in the background after the response is returned. [4]\n- The idea is to schedule or trigger that background task so it executes after the response is sent. The docs introduce this as a pattern for operations that don\u2019t require the client to wait. [1] [2]",
+            "confidence": 0.8407206107120602,
+            "cost_usd": 0.00084986,
+            "latency_ms": 6083.452995000016,
             "error": null
           },
           {
@@ -2094,25 +2510,36 @@
               "t2_check",
               "t2_verify"
             ],
-            "answer": "Direct answer: Add a parameter of type BackgroundTasks to your path operation, define the background task function (sync or async), and schedule it to run after the response is sent. FastAPI will create the BackgroundTasks object for you and run the task after returning the response [3][4][1][2].\n\nWhat the docs excerpts show\n- Declare a path operation parameter typed as BackgroundTasks; FastAPI will create and pass it for you [3].\n- Create a task function (can be def or async def) to perform the background work (e.g., sending email, writing a file) [4].\n- Background tasks let you run work after returning the response (useful for email, slow processing, etc.) [1][2].\n\nAdditional detail (not shown in the excerpts)\n- Use background_tasks.add_task(your_func, *args, **kwargs) to schedule the task to run after the response is returned.\n\nMinimal example (conceptual)\nfrom fastapi import FastAPI, BackgroundTasks\n\napp = FastAPI()\n\ndef write_log(message: str):\n    with open(\"log.txt\", \"a\") as f:\n        f.write(message + \"\\n\")\n\n@app.post(\"/items/\")\ndef create_item(name: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(write_log, f\"Created item: {name}\")\n    return {\"message\": \"Item received\"}\n\nThis uses the docs' approach (BackgroundTasks parameter + a task function) and schedules the task to run after the response is returned.",
-            "confidence": 0.9878787878787879,
-            "cost_usd": 0.00256863,
-            "latency_ms": 11645.268796999972,
+            "answer": "Direct answer: Add a BackgroundTasks parameter to your path operation, create a function for the work to do, and schedule that function to run as a background task \u2014 FastAPI will run it after sending the response. [1][3][4]\n\nWhat the docs excerpts show\n- Use FastAPI\u2019s BackgroundTasks for operations you want to run after returning a response (e.g., send email, process file). [1]\n- In your path operation, declare a parameter typed BackgroundTasks; FastAPI will create the BackgroundTasks object and pass it in. [3]\n- Create a separate task function (can be def or async def) that performs the background work; FastAPI will handle running it appropriately. [4]\n\nThe excerpts do not show the exact scheduling call, so from the FastAPI docs in general\n- Inside the path operation, call background_tasks.add_task(your_task_func, arg1, arg2, ...) to schedule the task to run after the response is returned.\n\nMinimal example (from general FastAPI usage)\n- Define the task:\n  def write_log(message: str):\n      with open(\"log.txt\", \"a\") as f:\n          f.write(message + \"\\n\")\n- Use BackgroundTasks in a path:\n  from fastapi import BackgroundTasks, FastAPI\n  app = FastAPI()\n  @app.post(\"/items/\")\n  def create_item(item: dict, background_tasks: BackgroundTasks):\n      background_tasks.add_task(write_log, \"item created\")\n      return {\"status\": \"accepted\"}\n\nReferences: excerpts [1], [3], [4] (scheduling call shown above is from the wider FastAPI docs, not included in the provided excerpts).",
+            "confidence": 1.0,
+            "cost_usd": 0.0031901,
+            "latency_ms": 11437.17962400001,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "learned-suggestion",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.01,
+          "budget_ms": 22000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "Prove that there are infinitely many prime numbers.",
       "mode": "balanced",
       "result": {
-        "query_id": "4732ab36f14646f79dab1fc00597b58e",
-        "answer": "Assume, for contradiction, that there are only finitely many primes: p1, p2, ..., pn.\n\nConsider N = p1 p2 ... pn + 1. N is greater than 1, so it has a prime divisor q. None of p1, p2, ..., pn can divide N, because dividing N by any pi leaves remainder 1. Hence q is a prime not in the list, contradicting the assumption that p1, ..., pn are all the primes.\n\nTherefore there are infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
+        "query_id": "47f24906a63b4f62a97ef380b051ce81",
+        "answer": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow consider the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), the product \\(p_1p_2\\cdots p_n\\) is divisible by \\(p_i\\), so\n\n\\[\nN = p_1p_2\\cdots p_n + 1\n\\]\n\nleaves remainder \\(1\\) when divided by \\(p_i\\). Therefore, none of the primes \\(p_1, p_2, \\dots, p_n\\) divides \\(N\\).\n\nBut every integer greater than \\(1\\) has at least one prime divisor. Since \\(N > 1\\), it must have a prime divisor, and that prime is not in our list. This contradicts the assumption that the list contained all primes.\n\nTherefore, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
         "mode": "balanced",
         "profile": {
           "difficulty": 5,
@@ -2150,15 +2577,15 @@
             "attachment_modalities": []
           },
           "source": "llm",
-          "suggested_tier": 1
+          "suggested_tier": 3,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
           "router",
           "router_tiebreak",
-          "t1_s1",
-          "t1_s2",
-          "t1_check",
-          "t1_verify"
+          "t3_s1",
+          "t3_check"
         ],
         "nodes": [
           {
@@ -2170,16 +2597,16 @@
               "learned_tier": 1,
               "heuristic_tier": 3,
               "probabilities": {
-                "1": 0.940792977809906,
-                "2": 0.025494858622550964,
-                "3": 0.033712077885866165
+                "1": 0.9407933950424194,
+                "2": 0.025494704023003578,
+                "3": 0.03371192514896393
               },
               "embedding_reused": false
             },
             "tokens_in": 10,
             "tokens_out": 0,
             "cost_usd": 2.0000000000000002e-07,
-            "latency_ms": 308.08974999990824,
+            "latency_ms": 102.8973859999951,
             "confidence": null,
             "error": null
           },
@@ -2187,27 +2614,27 @@
             "node_id": "router_tiebreak",
             "kind": "router",
             "model": "openai:gpt-5-nano",
-            "output": "1",
+            "output": "3",
             "data": {
               "candidates": [
                 1,
                 3
               ],
-              "chosen": 1,
+              "chosen": 3,
               "note": null
             },
             "tokens_in": 117,
-            "tokens_out": 143,
-            "cost_usd": 6.305e-05,
+            "tokens_out": 207,
+            "cost_usd": 8.865e-05,
             "latency_ms": 0.0,
             "confidence": null,
             "error": null
           },
           {
-            "node_id": "t1_s1",
+            "node_id": "t3_s1",
             "kind": "llm",
-            "model": "openai:gpt-5-nano",
-            "output": "Assume, for contradiction, that there are only finitely many primes: p1, p2, ..., pn.\n\nConsider N = p1 p2 ... pn + 1. N is greater than 1, so it has a prime divisor q. None of p1, p2, ..., pn can divide N, because dividing N by any pi leaves remainder 1. Hence q is a prime not in the list, contradicting the assumption that p1, ..., pn are all the primes.\n\nTherefore there are infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
+            "model": "openai:gpt-5.5",
+            "output": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow consider the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), the product \\(p_1p_2\\cdots p_n\\) is divisible by \\(p_i\\), so\n\n\\[\nN = p_1p_2\\cdots p_n + 1\n\\]\n\nleaves remainder \\(1\\) when divided by \\(p_i\\). Therefore, none of the primes \\(p_1, p_2, \\dots, p_n\\) divides \\(N\\).\n\nBut every integer greater than \\(1\\) has at least one prime divisor. Since \\(N > 1\\), it must have a prime divisor, and that prime is not in our list. This contradicts the assumption that the list contained all primes.\n\nTherefore, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -2215,196 +2642,123 @@
               "priced": true
             },
             "tokens_in": 45,
-            "tokens_out": 192,
-            "cost_usd": 7.905000000000001e-05,
-            "latency_ms": 2407.3032510000303,
+            "tokens_out": 253,
+            "cost_usd": 0.007815,
+            "latency_ms": 3372.969193000017,
             "confidence": null,
             "error": null
           },
           {
-            "node_id": "t1_s2",
-            "kind": "llm",
-            "model": "openai:gpt-5-nano",
-            "output": "Brief working:\nAssume only finitely many primes p1, p2, ..., pn. Let N = p1 p2 ... pn + 1. Then N is not divisible by any pi, since dividing by pi leaves remainder 1. Hence any prime divisor of N is not among p1,...,pn, contradicting the assumption that those are all primes. Therefore there must be infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
-            "data": {
-              "finish_reason": "stop",
-              "attempts": 1,
-              "usage_estimated": false,
-              "priced": true
-            },
-            "tokens_in": 45,
-            "tokens_out": 230,
-            "cost_usd": 9.425e-05,
-            "latency_ms": 1823.0168750001212,
-            "confidence": null,
-            "error": null
-          },
-          {
-            "node_id": "t1_check",
+            "node_id": "t3_check",
             "kind": "verifier",
-            "model": "openai:text-embedding-3-small",
-            "output": "Assume, for contradiction, that there are only finitely many primes: p1, p2, ..., pn.\n\nConsider N = p1 p2 ... pn + 1. N is greater than 1, so it has a prime divisor q. None of p1, p2, ..., pn can divide N, because dividing N by any pi leaves remainder 1. Hence q is a prime not in the list, contradicting the assumption that p1, ..., pn are all the primes.\n\nTherefore there are infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
+            "model": null,
+            "output": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow consider the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), the product \\(p_1p_2\\cdots p_n\\) is divisible by \\(p_i\\), so\n\n\\[\nN = p_1p_2\\cdots p_n + 1\n\\]\n\nleaves remainder \\(1\\) when divided by \\(p_i\\). Therefore, none of the primes \\(p_1, p_2, \\dots, p_n\\) divides \\(N\\).\n\nBut every integer greater than \\(1\\) has at least one prime divisor. Since \\(N > 1\\), it must have a prime divisor, and that prime is not in our list. This contradicts the assumption that the list contained all primes.\n\nTherefore, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
             "data": {
               "chosen_index": 0,
-              "agreement": 1.0,
-              "agreement_rule": "similarity",
-              "similarity": 0.9364229678557019,
-              "similarity_source": "embedding",
+              "agreement": null,
+              "agreement_rule": null,
+              "similarity": null,
+              "similarity_source": null,
               "format_score": 1.0,
               "format_issues": [],
-              "usable_samples": 2,
-              "embedding_tokens": 214,
-              "embedding_model": "openai:text-embedding-3-small",
+              "usable_samples": 1,
+              "embedding_tokens": 0,
+              "embedding_model": null,
               "components": {
-                "agreement": 1.0,
-                "prior": 0.5,
+                "agreement": null,
+                "prior": 0.85,
                 "format": 1.0,
                 "retrieval": null,
                 "hard_checks": []
               },
-              "chosen_node": "t1_s1",
+              "chosen_node": "t3_s1",
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 214,
+            "tokens_in": 0,
             "tokens_out": 0,
-            "cost_usd": 4.2800000000000005e-06,
-            "latency_ms": 268.4857919998649,
-            "confidence": 1.0,
-            "error": null
-          },
-          {
-            "node_id": "t1_verify",
-            "kind": "verifier",
-            "model": "openai:gpt-5-mini",
-            "output": "Assume, for contradiction, that there are only finitely many primes: p1, p2, ..., pn.\n\nConsider N = p1 p2 ... pn + 1. N is greater than 1, so it has a prime divisor q. None of p1, p2, ..., pn can divide N, because dividing N by any pi leaves remainder 1. Hence q is a prime not in the list, contradicting the assumption that p1, ..., pn are all the primes.\n\nTherefore there are infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
-            "data": {
-              "chosen_index": 0,
-              "agreement": 1.0,
-              "agreement_rule": "similarity",
-              "similarity": 0.9364229678557019,
-              "similarity_source": "embedding",
-              "format_score": 1.0,
-              "format_issues": [],
-              "usable_samples": 2,
-              "embedding_tokens": 214,
-              "embedding_model": "openai:text-embedding-3-small",
-              "components": {
-                "agreement": 1.0,
-                "prior": 0.5,
-                "format": 1.0,
-                "retrieval": null,
-                "hard_checks": [],
-                "verifier": 1.0
-              },
-              "chosen_node": "t1_s1",
-              "sample_errors": [],
-              "context_text": "",
-              "verifier_reason": "Correct standard Euclid proof: constructing N = product + 1 yields a prime divisor not in the assumed finite list, so the answer is complete and correct."
-            },
-            "tokens_in": 210,
-            "tokens_out": 54,
-            "cost_usd": 0.0001605,
-            "latency_ms": 2994.7675019998314,
-            "confidence": 1.0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.18473800014362496,
+            "confidence": 0.8928571428571429,
             "error": null
           }
         ],
-        "confidence": 1.0,
+        "confidence": 0.8928571428571429,
         "escalations": 0,
-        "total_cost_usd": 0.00040133000000000004,
-        "total_latency_ms": 7171.362711000256,
+        "total_cost_usd": 0.00790385,
+        "total_latency_ms": 5172.432043000072,
         "attempts": [
           {
-            "tier": 1,
-            "model": "openai:gpt-5-nano",
+            "tier": 3,
+            "model": "openai:gpt-5.5",
             "graph": {
               "nodes": [
                 {
-                  "id": "t1_s1",
+                  "id": "t3_s1",
                   "kind": "llm",
-                  "model": "openai:gpt-5-nano",
-                  "tier": 1,
+                  "model": "openai:gpt-5.5",
+                  "tier": 3,
                   "params": {
                     "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
                     "options": {
                       "reasoning_effort": "low",
-                      "max_output_tokens": 4096
+                      "max_output_tokens": 8192
                     },
                     "sample": 1
                   },
                   "depends_on": []
                 },
                 {
-                  "id": "t1_s2",
-                  "kind": "llm",
-                  "model": "openai:gpt-5-nano",
-                  "tier": 1,
-                  "params": {
-                    "system_prompt": "Solve the problem carefully. Show brief working, then end with a final line of the form \"Final answer: <answer>\".",
-                    "options": {
-                      "reasoning_effort": "low",
-                      "max_output_tokens": 4096
-                    },
-                    "sample": 2
-                  },
-                  "depends_on": []
-                },
-                {
-                  "id": "t1_check",
+                  "id": "t3_check",
                   "kind": "verifier",
                   "model": "openai:text-embedding-3-small",
-                  "tier": 1,
+                  "tier": 3,
                   "params": {
                     "method": "self_consistency",
                     "task_type": "math",
-                    "prior": 0.5
+                    "prior": 0.85
                   },
                   "depends_on": [
-                    "t1_s1",
-                    "t1_s2"
-                  ]
-                },
-                {
-                  "id": "t1_verify",
-                  "kind": "verifier",
-                  "model": "openai:gpt-5-mini",
-                  "tier": 1,
-                  "params": {
-                    "method": "llm"
-                  },
-                  "depends_on": [
-                    "t1_check"
+                    "t3_s1"
                   ]
                 }
               ],
-              "output_node": "t1_verify"
+              "output_node": "t3_check"
             },
             "node_ids": [
-              "t1_s1",
-              "t1_s2",
-              "t1_check",
-              "t1_verify"
+              "t3_s1",
+              "t3_check"
             ],
-            "answer": "Assume, for contradiction, that there are only finitely many primes: p1, p2, ..., pn.\n\nConsider N = p1 p2 ... pn + 1. N is greater than 1, so it has a prime divisor q. None of p1, p2, ..., pn can divide N, because dividing N by any pi leaves remainder 1. Hence q is a prime not in the list, contradicting the assumption that p1, ..., pn are all the primes.\n\nTherefore there are infinitely many primes.\n\nFinal answer: There are infinitely many prime numbers.",
-            "confidence": 1.0,
-            "cost_usd": 0.00033808000000000004,
-            "latency_ms": 5671.345086000201,
+            "answer": "Assume, for contradiction, that there are only finitely many prime numbers. List them as\n\n\\[\np_1, p_2, \\dots, p_n.\n\\]\n\nNow consider the number\n\n\\[\nN = p_1p_2\\cdots p_n + 1.\n\\]\n\nFor each prime \\(p_i\\), the product \\(p_1p_2\\cdots p_n\\) is divisible by \\(p_i\\), so\n\n\\[\nN = p_1p_2\\cdots p_n + 1\n\\]\n\nleaves remainder \\(1\\) when divided by \\(p_i\\). Therefore, none of the primes \\(p_1, p_2, \\dots, p_n\\) divides \\(N\\).\n\nBut every integer greater than \\(1\\) has at least one prime divisor. Since \\(N > 1\\), it must have a prime divisor, and that prime is not in our list. This contradicts the assumption that the list contained all primes.\n\nTherefore, there must be infinitely many prime numbers.\n\nFinal answer: There are infinitely many prime numbers.",
+            "confidence": 0.8928571428571429,
+            "cost_usd": 0.007815,
+            "latency_ms": 3373.365281000133,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "llm-suggestion",
+          "start_tier": 3,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.05,
+          "budget_ms": 30000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": false
+        }
       }
     },
     {
       "query": "Hi! What can you help me with?",
       "mode": "balanced",
       "result": {
-        "query_id": "107890da4ae04419b9ce9611acefe8fb",
-        "answer": "Hi! I can help with things like:\n\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, prompts)\n- Brainstorming ideas and planning (projects, trips, study plans)\n- Coding help and debugging\n- Math, science, and language help\n- Summaries, translations, and explanations of articles\n\nTell me what you\u2019re working on and any details or constraints, and I\u2019ll tailor it.",
+        "query_id": "0ca15e2ed4da4c009e91b5d3676edb4c",
+        "answer": "Hi! I can help with:\n- Answering questions and explanations\n- Writing and editing (emails, essays, reports)\n- Generating ideas and outlines\n- Coding help and debugging\n- Math and problem solving\n- Planning, schedules, and reminders\n- Summarizing text or articles\n- Language practice and translations\n\nTell me what you\u2019re working on.",
         "mode": "balanced",
         "profile": {
           "difficulty": 1,
@@ -2441,11 +2795,12 @@
             "attachments": [],
             "attachment_modalities": []
           },
-          "source": "learned",
-          "suggested_tier": 1
+          "source": "heuristic",
+          "suggested_tier": null,
+          "risk": "low",
+          "risk_domains": []
         },
         "path": [
-          "router",
           "t1_s1",
           "t1_s2",
           "t1_check",
@@ -2453,32 +2808,10 @@
         ],
         "nodes": [
           {
-            "node_id": "router",
-            "kind": "router",
-            "model": "openai:text-embedding-3-small",
-            "output": "1",
-            "data": {
-              "learned_tier": 1,
-              "heuristic_tier": 1,
-              "probabilities": {
-                "1": 0.9250878691673279,
-                "2": 0.03043440729379654,
-                "3": 0.04447774589061737
-              },
-              "embedding_reused": false
-            },
-            "tokens_in": 9,
-            "tokens_out": 0,
-            "cost_usd": 1.8e-07,
-            "latency_ms": 272.3705000003065,
-            "confidence": null,
-            "error": null
-          },
-          {
             "node_id": "t1_s1",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Hi! I can help with things like:\n\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, prompts)\n- Brainstorming ideas and planning (projects, trips, study plans)\n- Coding help and debugging\n- Math, science, and language help\n- Summaries, translations, and explanations of articles\n\nTell me what you\u2019re working on and any details or constraints, and I\u2019ll tailor it.",
+            "output": "Hi! I can help with:\n- Answering questions and explanations\n- Writing and editing (emails, essays, reports)\n- Generating ideas and outlines\n- Coding help and debugging\n- Math and problem solving\n- Planning, schedules, and reminders\n- Summarizing text or articles\n- Language practice and translations\n\nTell me what you\u2019re working on.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -2486,9 +2819,9 @@
               "priced": true
             },
             "tokens_in": 32,
-            "tokens_out": 163,
-            "cost_usd": 6.68e-05,
-            "latency_ms": 1314.6805430001223,
+            "tokens_out": 83,
+            "cost_usd": 3.4800000000000006e-05,
+            "latency_ms": 1266.8167080000785,
             "confidence": null,
             "error": null
           },
@@ -2496,7 +2829,7 @@
             "node_id": "t1_s2",
             "kind": "llm",
             "model": "openai:gpt-5-nano",
-            "output": "Hi! I can help with a lot\u2014questions and explanations, writing and editing, brainstorming ideas, coding help, math and science problems, translations, planning and organizing, quick calculations, and more. What would you like to do today? Here are a few examples:\n- Explain a concept in simple terms\n- Draft an email or message\n- Review or improve a piece of writing\n- Help with code or debugging\n- Solve a math problem\n- Plan a trip or project\n\nTell me what you need.",
+            "output": "Hi! I can help with:\n\n- Answering questions and explaining topics\n- Writing and editing (emails, essays, resumes, etc.)\n- Brainstorming ideas and planning\n- Summarizing articles or documents\n- Coding help and debugging\n- Quick math, unit conversions\n- Learning tips and study plans\n\nTell me what you\u2019re working on.",
             "data": {
               "finish_reason": "stop",
               "attempts": 1,
@@ -2504,9 +2837,9 @@
               "priced": true
             },
             "tokens_in": 32,
-            "tokens_out": 113,
-            "cost_usd": 4.6800000000000006e-05,
-            "latency_ms": 1650.3215009997803,
+            "tokens_out": 81,
+            "cost_usd": 3.4e-05,
+            "latency_ms": 1269.1128740000295,
             "confidence": null,
             "error": null
           },
@@ -2514,20 +2847,20 @@
             "node_id": "t1_check",
             "kind": "verifier",
             "model": "openai:text-embedding-3-small",
-            "output": "Hi! I can help with things like:\n\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, prompts)\n- Brainstorming ideas and planning (projects, trips, study plans)\n- Coding help and debugging\n- Math, science, and language help\n- Summaries, translations, and explanations of articles\n\nTell me what you\u2019re working on and any details or constraints, and I\u2019ll tailor it.",
+            "output": "Hi! I can help with:\n- Answering questions and explanations\n- Writing and editing (emails, essays, reports)\n- Generating ideas and outlines\n- Coding help and debugging\n- Math and problem solving\n- Planning, schedules, and reminders\n- Summarizing text or articles\n- Language practice and translations\n\nTell me what you\u2019re working on.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.8677788734673452,
+              "agreement": 1.0,
               "agreement_rule": "similarity",
-              "similarity": 0.8537226057135708,
+              "similarity": 0.945877383740662,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 195,
+              "embedding_tokens": 145,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.8677788734673452,
+                "agreement": 1.0,
                 "prior": 0.5,
                 "format": 1.0,
                 "retrieval": null,
@@ -2537,31 +2870,31 @@
               "sample_errors": [],
               "context_text": ""
             },
-            "tokens_in": 195,
+            "tokens_in": 145,
             "tokens_out": 0,
-            "cost_usd": 3.9e-06,
-            "latency_ms": 275.03645800015875,
-            "confidence": 0.9055563381909609,
+            "cost_usd": 2.8999999999999998e-06,
+            "latency_ms": 117.74754899988693,
+            "confidence": 1.0,
             "error": null
           },
           {
             "node_id": "t1_verify",
             "kind": "verifier",
             "model": "openai:gpt-5-mini",
-            "output": "Hi! I can help with things like:\n\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, prompts)\n- Brainstorming ideas and planning (projects, trips, study plans)\n- Coding help and debugging\n- Math, science, and language help\n- Summaries, translations, and explanations of articles\n\nTell me what you\u2019re working on and any details or constraints, and I\u2019ll tailor it.",
+            "output": "Hi! I can help with:\n- Answering questions and explanations\n- Writing and editing (emails, essays, reports)\n- Generating ideas and outlines\n- Coding help and debugging\n- Math and problem solving\n- Planning, schedules, and reminders\n- Summarizing text or articles\n- Language practice and translations\n\nTell me what you\u2019re working on.",
             "data": {
               "chosen_index": 0,
-              "agreement": 0.8677788734673452,
+              "agreement": 1.0,
               "agreement_rule": "similarity",
-              "similarity": 0.8537226057135708,
+              "similarity": 0.945877383740662,
               "similarity_source": "embedding",
               "format_score": 1.0,
               "format_issues": [],
               "usable_samples": 2,
-              "embedding_tokens": 195,
+              "embedding_tokens": 145,
               "embedding_model": "openai:text-embedding-3-small",
               "components": {
-                "agreement": 0.8677788734673452,
+                "agreement": 1.0,
                 "prior": 0.5,
                 "format": 1.0,
                 "retrieval": null,
@@ -2571,20 +2904,20 @@
               "chosen_node": "t1_s1",
               "sample_errors": [],
               "context_text": "",
-              "verifier_reason": "The answer accurately and helpfully lists common capabilities and invites user details, though it omits some other possible services and limitations."
+              "verifier_reason": "The answer accurately and helpfully lists common capabilities of the assistant, though it omits some features (e.g., image analysis, data extraction) and is brief."
             },
-            "tokens_in": 180,
-            "tokens_out": 111,
-            "cost_usd": 0.000267,
-            "latency_ms": 3951.3226270000814,
-            "confidence": 0.9014405321235823,
+            "tokens_in": 164,
+            "tokens_out": 55,
+            "cost_usd": 0.000151,
+            "latency_ms": 1328.9870110002084,
+            "confidence": 0.9259259259259258,
             "error": null
           }
         ],
-        "confidence": 0.9014405321235823,
+        "confidence": 0.9259259259259258,
         "escalations": 0,
-        "total_cost_usd": 0.00038468,
-        "total_latency_ms": 6153.734336999605,
+        "total_cost_usd": 0.00022270000000000002,
+        "total_latency_ms": 2717.065408000053,
         "attempts": [
           {
             "tier": 1,
@@ -2599,7 +2932,7 @@
                   "params": {
                     "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
                     "options": {
-                      "reasoning_effort": "low",
+                      "reasoning_effort": "minimal",
                       "max_output_tokens": 4096
                     },
                     "sample": 1
@@ -2614,7 +2947,7 @@
                   "params": {
                     "system_prompt": "You are a friendly, concise assistant. Reply briefly and naturally.",
                     "options": {
-                      "reasoning_effort": "low",
+                      "reasoning_effort": "minimal",
                       "max_output_tokens": 4096
                     },
                     "sample": 2
@@ -2642,7 +2975,8 @@
                   "model": "openai:gpt-5-mini",
                   "tier": 1,
                   "params": {
-                    "method": "llm"
+                    "method": "llm",
+                    "reasoning_effort": "minimal"
                   },
                   "depends_on": [
                     "t1_check"
@@ -2657,17 +2991,28 @@
               "t1_check",
               "t1_verify"
             ],
-            "answer": "Hi! I can help with things like:\n\n- Answering questions and explaining concepts\n- Writing and editing (emails, essays, resumes, prompts)\n- Brainstorming ideas and planning (projects, trips, study plans)\n- Coding help and debugging\n- Math, science, and language help\n- Summaries, translations, and explanations of articles\n\nTell me what you\u2019re working on and any details or constraints, and I\u2019ll tailor it.",
-            "confidence": 0.9014405321235823,
-            "cost_usd": 0.00038449999999999997,
-            "latency_ms": 5877.539795000303,
+            "answer": "Hi! I can help with:\n- Answering questions and explanations\n- Writing and editing (emails, essays, reports)\n- Generating ideas and outlines\n- Coding help and debugging\n- Math and problem solving\n- Planning, schedules, and reminders\n- Summarizing text or articles\n- Language practice and translations\n\nTell me what you\u2019re working on.",
+            "confidence": 0.9259259259259258,
+            "cost_usd": 0.00022270000000000002,
+            "latency_ms": 2716.1947219999547,
             "error": null
           }
         ],
         "stop_reason": "confident",
         "notes": [],
         "cache_hit": false,
-        "cached_from": null
+        "cached_from": null,
+        "plan": {
+          "rule": "easy",
+          "start_tier": 1,
+          "max_tier": 3,
+          "threshold": 0.8889,
+          "budget_usd": 0.006,
+          "budget_ms": 18000,
+          "risk": "low",
+          "verify_all": false,
+          "fast_lane": true
+        }
       }
     }
   ]
