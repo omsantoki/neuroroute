@@ -44,7 +44,7 @@ export function Ladder({ result, health, prices }: { result: RouteResult; health
     <div>
       {bar !== null ? (
         <p className="meta-line" style={{ marginBottom: 8 }}>
-          An attempt answers when its confidence clears the {result.mode} bar of <strong>{bar.toFixed(2)}</strong>; below it the
+          An attempt answers when its confidence clears the bar of <strong>{bar.toFixed(2)}</strong>; below it the
           route climbs one tier.
         </p>
       ) : null}

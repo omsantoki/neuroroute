@@ -3,8 +3,8 @@ import { modelName, useData } from "../data";
 
 const ENDPOINTS: [string, string, string][] = [
   ["GET", "/health", "Liveness, version, configured model per tier, enabled providers"],
-  ["POST", "/route", "{query, mode, use_cache} → answer, path, per-node cost, latency and confidence, escalations"],
-  ["POST", "/route/upload", "Multipart: query, mode, files (image, audio or PDF); never cached"],
+  ["POST", "/route", "{query, use_cache, mode?} → answer, path, per-node cost, latency and confidence, escalations"],
+  ["POST", "/route/upload", "Multipart: query, files (image, audio or PDF), mode?; never cached"],
   ["POST", "/v1/chat/completions", "OpenAI-compatible chat completions, plain and streaming"],
   ["GET", "/v1/models", "neuroroute, neuroroute-cheap, neuroroute-balanced, neuroroute-best"],
   ["POST", "/feedback", "{query_id, correct, comment?}; a wrong answer is evicted from the cache"],
@@ -16,7 +16,7 @@ const PYTHON = `from openai import OpenAI
 
 client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
 reply = client.chat.completions.create(
-    model="neuroroute-cheap",
+    model="neuroroute",
     messages=[{"role": "user", "content": "What is the capital of Australia?"}],
 )
 print(reply.choices[0].message.content)
@@ -24,7 +24,7 @@ print(reply.model_extra["neuroroute"]["cost_usd"])`;
 
 const CURL = `curl -s http://localhost:8000/route \\
   -H 'Content-Type: application/json' \\
-  -d '{"query": "What is 15% of 240?", "mode": "balanced"}'`;
+  -d '{"query": "What is 15% of 240?"}'`;
 
 export function Appendix() {
   const { health } = useData();
@@ -49,7 +49,7 @@ export function Appendix() {
         <p className="lede hero__text">How to reach the gateway from code, what it is configured with, and the limits it enforces.</p>
       </section>
 
-      <Division id="client" head="From an OpenAI client" note="The model name picks the mode.">
+      <Division id="client" head="From an OpenAI client" note="Send the query; the router picks the path.">
         <div className="span-2">
           <Caption num="Listing 5-1">Python, any OpenAI SDK</Caption>
           <pre className="code-block">
@@ -62,8 +62,9 @@ export function Appendix() {
             <code>{CURL}</code>
           </pre>
           <p className="hint" style={{ marginTop: 14 }}>
-            <code>neuroroute</code> and any other model name mean balanced. Sampling options are ignored because the router chooses
-            the models; tool calling and <code>n &gt; 1</code> return 400. Each response carries a <code>neuroroute</code> field
+            Use <code>neuroroute</code>: the gateway rates each query and picks the models, tools and checks itself. The optional{" "}
+            <code>mode</code> field and the <code>neuroroute-cheap</code> / <code>-best</code> names remain for existing clients
+            that want a different cost/quality bar. Sampling options are ignored because the router chooses the models; tool calling and <code>n &gt; 1</code> return 400. Each response carries a <code>neuroroute</code> field
             with the query id, cost, confidence, escalations and path.
           </p>
         </div>

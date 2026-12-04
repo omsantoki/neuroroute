@@ -71,6 +71,7 @@ export function systemMode(system: string): string | null {
 }
 
 export function systemLabel(system: string): string {
+  if (system === "neuroroute") return "NeuroRoute"; // automatic routing, the default policy
   const mode = systemMode(system);
   if (mode) return `NeuroRoute ${mode}`;
   const fixed: Record<string, string> = {

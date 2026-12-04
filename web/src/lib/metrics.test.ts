@@ -40,6 +40,8 @@ describe("system names", () => {
     expect(systemMode("neuroroute_best")).toBe("best");
     expect(systemMode("fixed_mid")).toBeNull();
     expect(systemLabel("fixed_large_full")).toBe("Fixed large + RAG + verifier");
+    expect(systemLabel("neuroroute")).toBe("NeuroRoute");
+    expect(systemLabel("neuroroute_best")).toBe("NeuroRoute best");
   });
 });
 

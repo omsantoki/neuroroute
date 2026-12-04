@@ -3,32 +3,31 @@ import { marked } from "marked";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pipeline } from "../components/Pipeline";
 import { RouteDiagram } from "../components/RouteDiagram";
-import { Arrow, Caption, Check, Division, Errata, Punched } from "../components/ui";
+import { Arrow, Caption, Check, Division, Errata } from "../components/ui";
 import { modelName, useData } from "../data";
 import { api, ApiError } from "../lib/api";
 import * as fmt from "../lib/format";
 import { headline } from "../lib/metrics";
 import { nodeTier } from "../lib/routeDag";
-import { MODES, type Mode, type RouteResult } from "../lib/types";
+import { type Mode, type RouteResult } from "../lib/types";
 
 const LATENCY_CAP_MS = 30_000; // MAX_LATENCY_MS default
 const ACCEPT = "image/png,image/jpeg,image/gif,image/webp,audio/*,.mp3,.wav,.m4a,.ogg,.flac,application/pdf";
-const SYSTEM_FOR: Record<Mode, string> = { cheap: "neuroroute_cheap", balanced: "neuroroute", best: "neuroroute_best" };
+// The gateway decides each route; the bench always sends the default policy.
+const ROUTE_MODE: Mode = "balanced";
 
 interface BenchState {
   query: string;
-  mode: Mode;
   useCache: boolean;
   files: File[];
   result: RouteResult | null;
   error: string | null;
-  pending: { startedAt: number; mode: Mode; uploads: boolean } | null;
+  pending: { startedAt: number; uploads: boolean } | null;
   feedback: Record<string, string>;
 }
 
 const initial: BenchState = {
   query: "",
-  mode: "balanced",
   useCache: true,
   files: [],
   result: null,
@@ -125,7 +124,7 @@ function Result({ result }: { result: RouteResult }) {
         <Pipeline result={result} />
       </Division>
 
-      <Division id="readings" head="Readings" note={`${result.mode} mode · query ${fmt.shortId(result.query_id)}`}>
+      <Division id="readings" head="Readings" note={`Automatic routing · query ${fmt.shortId(result.query_id)}`}>
         <dl className="readings">
           <div>
             <dt>Confidence</dt>
@@ -283,11 +282,7 @@ export function TestBench() {
   const runs = demo?.runs ?? [];
   const recorded = runs.find((r) => r.query === state.query);
 
-  const modeNote = (mode: Mode) => {
-    const h = latest ? headline(latest.metrics, SYSTEM_FOR[mode]) : null;
-    if (!h) return undefined;
-    return `Benchmark: ${fmt.pct(h.accuracy)} accurate, ${fmt.cost(h.avg_cost_usd)} per query, ${fmt.pct(h.escalated_pct, 0)} escalated`;
-  };
+  const benchmark = latest ? headline(latest.metrics, "neuroroute") : null;
 
   const run = async () => {
     const query = state.query.trim();
@@ -299,9 +294,9 @@ export function TestBench() {
     setEmpty(false);
     const c = new AbortController();
     setController(c);
-    update({ pending: { startedAt: Date.now(), mode: state.mode, uploads: state.files.length > 0 }, error: null, result: null });
+    update({ pending: { startedAt: Date.now(), uploads: state.files.length > 0 }, error: null, result: null });
     try {
-      const result = await api.route(query, state.mode, state.useCache, state.files, c.signal);
+      const result = await api.route(query, ROUTE_MODE, state.useCache, state.files, c.signal);
       update({ result, pending: null });
     } catch (e) {
       if (c.signal.aborted) update({ pending: null, error: null });
@@ -388,13 +383,18 @@ export function TestBench() {
             ) : null}
           </div>
           <div style={{ gridColumn: "1 / span 3" }}>
-            <Punched
-              legend="Mode"
-              stack
-              value={state.mode}
-              onChange={(mode) => update({ mode })}
-              options={MODES.map((m) => ({ value: m, name: m, note: modeNote(m) }))}
-            />
+            <span className="label">Routing</span>
+            <p className="hint" style={{ marginTop: 0 }}>
+              Automatic. The gateway rates the query's difficulty and risk, picks the model, tools and checks, and moves
+              up a tier only when it is not confident.
+              {benchmark ? (
+                <>
+                  {" "}
+                  Benchmark: {fmt.pct(benchmark.accuracy)} accurate, {fmt.cost(benchmark.avg_cost_usd)} per query,{" "}
+                  {fmt.pct(benchmark.escalated_pct, 0)} escalated.
+                </>
+              ) : null}
+            </p>
           </div>
           <div style={{ gridColumn: "4 / -1", alignSelf: "end" }}>
             <Check
@@ -463,7 +463,7 @@ export function TestBench() {
       </Division>
 
       {state.pending ? (
-        <Division id="readings" head="Readings" note={`${state.pending.mode} mode`}>
+        <Division id="readings" head="Readings" note="Automatic routing">
           <div className="slip is-pending" role="status" aria-label="Routing in progress">
             <p className="label" style={{ margin: "0 0 6px" }}>
               Routing…

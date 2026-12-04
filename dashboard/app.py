@@ -19,7 +19,8 @@ from benchmark.plots import cost_accuracy_figure, latency_figure  # noqa: E402
 from dashboard import charts, data  # noqa: E402
 from dashboard.graph_view import build_route_dag, dag_figure  # noqa: E402
 
-MODES = ["cheap", "balanced", "best"]
+# The gateway decides the path; the live view always uses the default policy.
+ROUTE_MODE = "balanced"
 UPLOAD_TYPES = ["png", "jpg", "jpeg", "gif", "webp", "mp3", "wav", "m4a", "ogg", "flac", "pdf"]
 STOP_REASONS = {
     "confident": "confident",
@@ -85,14 +86,17 @@ def live_tab() -> None:
             "Demo queries (preloaded in the cache by `scripts/demo_seed.py load`)",
             ["", *examples], format_func=lambda q: q or "Type your own query",
         )  # fmt: skip
+    st.caption(
+        "Routing is automatic: the gateway rates each query's difficulty and risk, picks the "
+        "model, tools and checks, and moves up a tier only when it is not confident."
+    )
     with st.form("route"):
         query = st.text_area(
             "Query", value=example, height=110, placeholder="Ask anything...",
             key=f"query_{examples.index(example) if example else 'own'}",
         )  # fmt: skip
-        left, middle, right = st.columns([2, 1, 3])
-        mode = left.radio("Mode", MODES, index=1, horizontal=True)
-        use_cache = middle.checkbox(
+        left, right = st.columns([1, 3])
+        use_cache = left.checkbox(
             "Use cache", value=True, help="Uploads are never cached."
         )  # fmt: skip
         uploads = right.file_uploader(
@@ -107,7 +111,7 @@ def live_tab() -> None:
             with st.spinner("Routing..."):
                 try:
                     st.session_state["last_route"] = client().route(
-                        query, mode, files, use_cache=use_cache
+                        query, ROUTE_MODE, files, use_cache=use_cache
                     )
                     st.session_state.pop("route_error", None)
                 except data.ApiError as exc:
@@ -217,7 +221,7 @@ def benchmark_tab() -> None:
         st.warning("This results file has no NeuroRoute run.")
         return
     default = systems.index("neuroroute") if "neuroroute" in systems else 0
-    system = top[2].selectbox("NeuroRoute mode", systems, index=default)
+    system = top[2].selectbox("NeuroRoute run", systems, index=default)
     meta = report["meta"]
     n = next(iter(metrics.values()))["overall"]["n"]
     st.caption(f"{n} items · run {meta.get('timestamp')} · commit `{meta.get('commit') or 'n/a'}`")

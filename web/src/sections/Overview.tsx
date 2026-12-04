@@ -28,7 +28,7 @@ export function Overview() {
   const run = runs[index];
 
   const metrics = latest?.metrics;
-  // The lede quotes the default mode; every mode is in Table 1-1.
+  // The lede quotes automatic routing (the default policy); older runs' modes stay in Table 1-1.
   const lead = metrics ? headline(metrics, "neuroroute") : null;
   const bestFull = metrics ? headline(metrics, "neuroroute_best", "fixed_large_full") : null;
   const cheap = metrics ? headline(metrics, "neuroroute_cheap") : null;
@@ -71,13 +71,13 @@ export function Overview() {
             {lead && items ? (
               <>
                 {" "}
-                On {items} held-out items, {claim(lead, "the default balanced mode", `always calling ${tier3}`)}.
+                On {items} held-out items, {claim(lead, "automatic routing", `always calling ${tier3}`)}.
               </>
             ) : null}
           </p>
           {lead && fixedLarge ? (
             <p className="hint" style={{ maxWidth: "62ch" }}>
-              The price of checking is latency: balanced mode's median is {fmt.seconds(fixedLarge.lead_p50)} against{" "}
+              The price of checking is latency: NeuroRoute's median is {fmt.seconds(fixedLarge.lead_p50)} against{" "}
               {fmt.seconds(fixedLarge.large_p50)} for a single large call. Run-to-run noise is a few points;{" "}
               <a className="xref" href="#glance">
                 every caveat is under Table 1-1
@@ -102,7 +102,7 @@ export function Overview() {
               options={runs.map((r, i) => ({
                 value: String(i),
                 name: <span className="punched__query">{r.query.length > 96 ? `${r.query.slice(0, 96)}…` : r.query}</span>,
-                note: `${r.mode} · ${r.result.escalations ? `escalated ${r.result.escalations}×` : `answered at tier ${r.result.attempts.at(-1)?.tier ?? "–"}`} · ${fmt.cost(r.result.total_cost_usd)}`,
+                note: `${r.result.escalations ? `escalated ${r.result.escalations}×` : `answered at tier ${r.result.attempts.at(-1)?.tier ?? "–"}`} · ${fmt.cost(r.result.total_cost_usd)}`,
               }))}
             />
           ) : null}
@@ -116,7 +116,7 @@ export function Overview() {
               <p className="hint">
                 Recorded{demo?.recorded_at ? ` ${fmt.clock(demo.recorded_at)}` : ""} with <code>scripts/demo_seed.py record</code>{" "}
                 and replayed here; no model is called. Confidence is scored from sample agreement, the verifier and hard
-                checks; below the mode's bar the ladder climbs one tier.
+                checks; below the confidence bar the ladder climbs one tier.
               </p>
             </>
           ) : (
@@ -185,7 +185,7 @@ export function Overview() {
                 <>The learned router was trained on few items, most labelled “tier 1 is enough”, so it adds little so far.</>,
                 <>
                   With {items} items one answer moves accuracy by {(100 / (items || 1)).toFixed(1)} points, and run-to-run noise is a
-                  few points. Latency is the cost of checking: balanced and best sample twice and verify before answering.
+                  few points. Latency is the cost of checking: NeuroRoute samples twice and verifies before answering.
                 </>,
               ].filter(Boolean)}
             />
@@ -196,7 +196,7 @@ export function Overview() {
           <div className="empty">
             <p>{resultsError ? `The results could not be read: ${resultsError}` : "No benchmark results yet."}</p>
             <p className="hint">
-              Run <code>uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best</code> to write{" "}
+              Run <code>uv run python -m benchmark.run_eval --split test</code> to write{" "}
               <code>benchmark/results/&lt;timestamp&gt;.json</code>.
             </p>
           </div>
@@ -215,7 +215,7 @@ export function Overview() {
             </li>
             <li>
               <strong>Model/Tool Graph Generation.</strong> The plan sets the start tier, the confidence bar and this
-              query's compute budget (cost and latency, from difficulty, mode and risk), then builds the graph:
+              query's compute budget (cost and latency, from difficulty and risk), then builds the graph:
               retrieval, calculator or web lookup when needed, two samples and a verifier. High-risk queries start at
               tier 2 and verify every attempt; easy chat and facts take the fast lane.
             </li>

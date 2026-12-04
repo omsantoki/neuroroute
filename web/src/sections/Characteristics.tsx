@@ -3,7 +3,7 @@ import { CategoryTable, CostAccuracy, EscalationBars, LatencyRange } from "../co
 import { Caption, Division, Errata, Footnotes, Punched } from "../components/ui";
 import { useData } from "../data";
 import * as fmt from "../lib/format";
-import { headline, isNeuroRoute, metricsFor, splits, systemLabel, systemMode } from "../lib/metrics";
+import { headline, isNeuroRoute, metricsFor, splits, systemLabel } from "../lib/metrics";
 import type { BenchmarkReport } from "../lib/types";
 
 export function Characteristics() {
@@ -51,7 +51,7 @@ export function Characteristics() {
             <p>{resultsError ? `The results list could not be read: ${resultsError}` : "No benchmark results yet."}</p>
             <p className="hint">
               Run <code>uv run python -m benchmark.datasets.build</code>, then{" "}
-              <code>uv run python -m benchmark.run_eval --split test --modes cheap,balanced,best</code>.
+              <code>uv run python -m benchmark.run_eval --split test</code>.
             </p>
           </div>
         </Division>
@@ -93,12 +93,12 @@ export function Characteristics() {
               options={splitNames.map((s) => ({ value: s, name: s === "all" ? "all" : `${s} split` }))}
             />
           ) : null}
-          {ours.length ? (
+          {ours.length > 1 ? (
             <Punched
-              legend="NeuroRoute mode"
+              legend="NeuroRoute run"
               value={selected}
               onChange={setSystem}
-              options={ours.map((s) => ({ value: s, name: systemMode(s) ?? s }))}
+              options={ours.map((s) => ({ value: s, name: systemLabel(s) }))}
             />
           ) : null}
         </div>
@@ -138,7 +138,7 @@ export function Characteristics() {
                       <tr>
                         <th scope="col">Parameter</th>
                         <th scope="col" className="num">
-                          {systemMode(selected)}
+                          {systemLabel(selected)}
                         </th>
                         <th scope="col" className="num">
                           Fixed large
