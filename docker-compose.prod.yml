@@ -1,0 +1,50 @@
+# Production override for a public VM:
+#   SITE_ADDRESS=<host> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Caddy serves the web frontend with automatic HTTPS. Nothing else is published; the
+# dashboard is on 127.0.0.1:8501 (reach it with an SSH tunnel).
+services:
+  caddy:
+    image: caddy:2.8.4-alpine
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_ADDRESS:?set SITE_ADDRESS}", "--to", "web:80"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  api:
+    environment:
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-2}
+      TRUSTED_PROXY_HOPS: 2   # Caddy -> nginx -> api
+    ports: !reset []
+    restart: unless-stopped
+
+  web:
+    ports: !reset []
+    restart: unless-stopped
+
+  dashboard:
+    ports: !override
+      - "127.0.0.1:8501:8501"
+    restart: unless-stopped
+
+  qdrant:
+    ports: !reset []
+    restart: unless-stopped
+
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -7,6 +7,9 @@ the answer or escalates to a stronger path. Repeated questions are answered from
 a semantic cache. The goal is to beat a fixed "always use the big model" pipeline
 on cost without losing much accuracy.
 
+**Live demo:** https://32-236-107-92.sslip.io (rate limited, with a daily spending
+cap; see [Deployment](#deployment)).
+
 ## Results
 
 From `benchmark/results/20261203T231654Z.json`: 112 held-out items (chat,
@@ -252,6 +255,40 @@ npm test           # vitest: route diagram, savings estimate, Pareto front, leaf
 npm run build      # type-check and production build into web/dist
 ```
 
+## Deployment
+
+`docker-compose.prod.yml` turns the local stack into a public one on a single VM. Caddy
+serves the web frontend on ports 80 and 443 with an automatic Let's Encrypt
+certificate. The API, databases and dashboard publish no public ports (the dashboard
+listens on `127.0.0.1:8501` for an SSH tunnel). Every service restarts with the VM.
+
+```bash
+# on the VM, in a copy of the repository with its .env
+SITE_ADDRESS=demo.example.com \
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+`SITE_ADDRESS` is the public host name. The live demo runs this way on one AWS EC2
+t3.small (2 vCPU, 2 GB RAM plus 4 GB swap, Sydney) with an Elastic IP. Without a
+domain, `<ip-with-dashes>.sslip.io` resolves to the VM's address and still gets a
+certificate.
+
+The web proxy adds the gateway key, so anyone with the link can route queries. The
+production file therefore turns on two limits on the routing endpoints (`/route`,
+`/route/upload`, `/v1/chat/completions`):
+
+- **Rate limit:** `RATE_LIMIT_PER_MINUTE` routes per client per minute (default 10).
+  Further requests get 429 with `Retry-After`.
+- **Daily spending cap:** `DAILY_BUDGET_USD` of model spend per UTC day (default 2).
+  Each route's `total_cost_usd` is added to a Redis counter. Once the cap is reached,
+  queries already in the semantic cache are still answered and new ones get 429 until
+  00:00 UTC.
+
+Clients are told apart by the address Caddy records (`TRUSTED_PROXY_HOPS=2`: Caddy, then
+nginx), so a forged `X-Forwarded-For` header cannot move a client to another bucket.
+Counters live in Redis; if Redis is unreachable the API counts in memory and keeps
+serving.
+
 ## Demo
 
 1. Start the stack: `docker compose up -d --build`, then open http://localhost:8080
@@ -360,6 +397,9 @@ no built-in defaults and use the form `provider:model-id`. Providers are
 | `TAVILY_API_KEY` | unset | Web search through Tavily |
 | `WEB_SEARCH_FALLBACK` | `true` | Without a Tavily key, web lookups use Wikipedia's public API |
 | `GATEWAY_API_KEY` | unset | Key callers must send; unset leaves the gateway open |
+| `RATE_LIMIT_PER_MINUTE` | `0` (off) | Routes per client per minute; over it the API answers 429 |
+| `DAILY_BUDGET_USD` | `0` (off) | Daily OpenAI spend (UTC); over it only cached answers are served |
+| `TRUSTED_PROXY_HOPS` | `0` | Proxies in front of the API whose `X-Forwarded-For` is trusted |
 | `QDRANT_URL` | `http://localhost:6333` | Vector store for retrieval |
 | `REDIS_URL` | `redis://localhost:6379/0` | Semantic cache |
 | `DATABASE_URL` | local Postgres | Telemetry and feedback store |
@@ -422,6 +462,7 @@ Disclosed as the hackathon rules require. All are used under their own licenses.
 | FastAPI, Pydantic, httpx, SQLAlchemy, scikit-learn, sympy, tiktoken, pypdf, MCP SDK | Gateway, validation, clients, learned router, calculator, token counts, PDF text, MCP server |
 | React, Vite, marked, DOMPurify, yaml; Archivo, EB Garamond, Fragment Mono (SIL OFL, via Fontsource) | Web frontend |
 | Streamlit, Plotly | Dashboard |
+| AWS EC2, Caddy, Let's Encrypt, sslip.io | Public deployment: VM, HTTPS proxy, certificate, host name |
 | GSM8K (`openai/gsm8k`, MIT) | Math benchmark items |
 | MBPP (`google-research-datasets/mbpp`, CC BY 4.0) | Code benchmark items |
 | TriviaQA (`mandarjoshi/trivia_qa`; license listed as unknown on its dataset card, used for evaluation only) | Factual benchmark items |
