@@ -137,11 +137,14 @@ class TierSuggester:
         heuristic_tier: int,
         *,
         embedding: EmbeddingResult | None = None,
+        raise_only: bool = False,
     ) -> tuple[int, str, list[NodeResult]]:
-        """(tier, source, nodes) where source is "learned" or "llm".
+        """(tier, source, nodes) where source is "learned", "llm" or "heuristic".
 
         `embedding` is the query's embedding if it was already computed (by the cache
-        lookup) with the same model; it is then not paid for twice.
+        lookup) with the same model; it is then not paid for twice. With `raise_only`,
+        a learned tier at or below `heuristic_tier` returns the heuristic tier without
+        the LLM tie-break (the planner would discard a lower tier anyway).
         """
         nodes: list[NodeResult] = []
         model_ref = self.embedder.model_ref
@@ -159,6 +162,8 @@ class TierSuggester:
             data={"learned_tier": learned_tier, "heuristic_tier": heuristic_tier,
                   "probabilities": probs, "embedding_reused": reused},
         ))  # fmt: skip
+        if raise_only and learned_tier < heuristic_tier:
+            return heuristic_tier, "heuristic", nodes
         if learned_tier == heuristic_tier or self.tiebreak is None:
             return learned_tier, "learned", nodes
         pair = (min(learned_tier, heuristic_tier), max(learned_tier, heuristic_tier))

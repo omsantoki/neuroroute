@@ -92,8 +92,9 @@ class EscalationLadder:
         heuristic = rule_tier(profile, self.policy)
         try:
             tier, source, nodes = await self.suggester.suggest(
-                query, profile, heuristic, embedding=embedding
-            )
+                query, profile, heuristic, embedding=embedding,
+                raise_only=self.policy.start_from_difficulty,
+            )  # fmt: skip
         except AdapterError as exc:
             result.notes.append(f"learned router unavailable ({exc}); using policy rules")
             return 0.0

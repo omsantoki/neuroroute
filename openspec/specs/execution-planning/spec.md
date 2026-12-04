@@ -6,7 +6,7 @@ Maps a query profile and routing mode to a concrete, inspectable execution plan,
 ## Requirements
 
 ### Requirement: Policy table drives tier selection
-The planner SHALL read a policy file that defines, per routing mode (cheap, balanced, best), a confidence threshold, a tier offset and a highest allowed tier, and an ordered list of rules that match on difficulty range and task type to a starting tier. The first matching rule MUST win. The resulting starting tier MUST be the rule tier plus the mode offset, clamped between 1 and the mode's highest tier.
+The planner SHALL read a policy file that defines, per routing mode (cheap, balanced, best), a confidence threshold, a tier offset and a highest allowed tier, and an ordered list of rules that match on difficulty range and task type to a starting tier. The first matching rule MUST win. When the profile carries a learned tier suggestion, it MUST replace the rule tier, unless the policy's `start_from_difficulty` is on; then the rule tier is the lowest base tier and the suggestion can only raise it. The resulting starting tier MUST be the base tier plus the mode offset, clamped between 1 and the mode's highest tier.
 
 #### Scenario: Easy query in balanced mode
 - **WHEN** a profile with difficulty 1 is planned in balanced mode
@@ -23,6 +23,14 @@ The planner SHALL read a policy file that defines, per routing mode (cheap, bala
 #### Scenario: Invalid policy file
 - **WHEN** the policy file references a tier that is not defined
 - **THEN** loading the policy fails with a validation error
+
+#### Scenario: Difficulty floor
+- **WHEN** `start_from_difficulty` is on and a difficulty-4 math profile with a learned suggestion of tier 1 is planned in balanced mode
+- **THEN** the plan starts at the rule tier 3
+
+#### Scenario: Learned suggestion raises the start
+- **WHEN** `start_from_difficulty` is on and a difficulty-1 profile with a learned suggestion of tier 2 is planned in balanced mode
+- **THEN** the plan starts at tier 2
 
 ### Requirement: Each tier attempt is an execution graph
 For each tier attempt the planner SHALL produce an execution graph as a JSON-serializable DAG. The graph MUST contain the configured number of independent model sample nodes for that tier, all using the model configured for that tier, and one confidence check node that depends on every sample. Context nodes (retrieval, calculator, web search) that the profile needs MUST run before the samples in the first attempt, and the samples MUST depend on them; later attempts reuse their results. When the policy enables the verifier for the tier, a verifier node MUST depend on the check node and be the output node; otherwise the check node is the output node. Model ids MUST come from settings, never from the policy file.

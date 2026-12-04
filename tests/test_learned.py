@@ -87,6 +87,48 @@ async def test_tiebreak_failure_falls_back_to_heuristic(tmp_path) -> None:
     assert tier == 3 and "tie-break failed" in nodes[-1].data["note"]
 
 
+async def test_raise_only_skips_tiebreak_for_a_lower_prediction(tmp_path) -> None:
+    tiebreak = FakeAdapter("t1", ['{"tier": 1}'])
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=EASY), tiebreak)
+    tier, source, nodes = await suggester.suggest(
+        "prove it", analyze("x"), heuristic_tier=3, raise_only=True
+    )
+    assert (tier, source) == (3, "heuristic") and tiebreak.calls == []
+    assert [n.node_id for n in nodes] == ["router"]
+
+
+async def test_raise_only_still_tiebreaks_a_higher_prediction(tmp_path) -> None:
+    tiebreak = FakeAdapter("t1", ['{"tier": 3}'])
+    suggester = TierSuggester(_router(tmp_path), FakeEmbedder(default=HARD), tiebreak)
+    tier, source, _ = await suggester.suggest("q", analyze("q"), heuristic_tier=1, raise_only=True)
+    assert (tier, source) == (3, "llm") and len(tiebreak.calls) == 1
+
+
+class RecordingSuggester:
+    def __init__(self) -> None:
+        self.kwargs: dict = {}
+
+    async def suggest(self, query, profile, heuristic_tier, **kwargs):
+        self.kwargs = kwargs
+        return heuristic_tier, "heuristic", []
+
+
+@pytest.mark.parametrize("floor", [True, False])
+async def test_ladder_passes_the_difficulty_floor(floor: bool) -> None:
+    policy = mechanics_policy(calibration=False).model_copy(update={"start_from_difficulty": floor})
+    t1 = FakeAdapter("t1", ["William Shakespeare"])
+    settings = Settings(_env_file=None, openai_api_key=FAKE_KEY, model_tier1="openai:t1",
+                        model_tier2="openai:t1", model_tier3="openai:t1")  # fmt: skip
+    handlers = {
+        NodeKind.LLM: LLMNodeHandler(FakeAdapters({"openai:t1": t1})),
+        NodeKind.VERIFIER: SelfConsistencyHandler(policy.confidence, FakeEmbedder()),
+    }
+    suggester = RecordingSuggester()
+    ladder = EscalationLadder(settings, policy, handlers, suggester=suggester)  # type: ignore[arg-type]
+    await ladder.route("Who wrote Hamlet?")
+    assert suggester.kwargs["raise_only"] is floor
+
+
 async def test_train_writes_model_and_reports_accuracy(tmp_path) -> None:
     items, rows = [], []
     for i in range(30):

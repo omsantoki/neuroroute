@@ -6,7 +6,7 @@ TBD - created by archiving change add-dashboard. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Live routing view
-The dashboard SHALL let a user enter a query, choose a mode (cheap, balanced, best) and optionally attach image, audio or PDF files, send it to the API, and show the answer, the execution graph that ran (with escalations visibly distinguished from the attempt that produced the answer) and a per-node table of kind, model, tokens, cost, latency and confidence. API errors MUST be shown as a message, not a crash.
+The dashboard SHALL let a user enter a query and optionally attach image, audio or PDF files, send it to the API with the default routing policy, and show the answer, the execution graph that ran (with escalations visibly distinguished from the attempt that produced the answer) and a per-node table of kind, model, tokens, cost, latency and confidence. It MUST NOT ask the user to choose a routing mode or a model. API errors MUST be shown as a message, not a crash.
 
 #### Scenario: Query with an escalation
 - **WHEN** a routed query escalates from tier 1 to tier 2

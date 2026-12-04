@@ -158,6 +158,9 @@ class Policy(BaseModel):
     budgets: BudgetPolicy = Field(default_factory=BudgetPolicy)
     risk: RiskPolicy = Field(default_factory=RiskPolicy)
     fast_lane: FastLanePolicy = Field(default_factory=FastLanePolicy)
+    # On: the first matching difficulty rule is the lowest start tier and the learned
+    # router can only raise it. Off: the learned suggestion replaces the rule tier.
+    start_from_difficulty: bool = False
 
     @model_validator(mode="after")
     def _cross_references(self) -> Policy:
@@ -278,13 +281,15 @@ def select_route(
     max_usd: float = 0.05,
     max_ms: int = 30_000,
 ) -> RoutePlan:
-    """Apply the first matching rule, the mode's offset and cap, risk and the budget."""
+    """Apply the first matching rule (or the learned suggestion), the mode's offset and cap,
+    risk and the budget. With `start_from_difficulty` the suggestion can only raise the rule."""
     mode_policy = policy.modes[mode]
     rule = next((r for r in policy.rules if r.matches(profile)), None)
     base_tier = rule.tier if rule else 1
     rule_name = rule.name if rule else "default"
-    if profile.suggested_tier is not None:
-        base_tier, rule_name = profile.suggested_tier, f"{profile.source}-suggestion"
+    suggested = profile.suggested_tier
+    if suggested is not None and (not policy.start_from_difficulty or suggested > base_tier):
+        base_tier, rule_name = suggested, f"{profile.source}-suggestion"
     defined = sorted(t for t in policy.tiers if t <= mode_policy.max_tier)
     max_tier = defined[-1]
     start = max(1, min(max_tier, base_tier + mode_policy.tier_offset))

@@ -178,3 +178,27 @@ def test_option_override_reaches_verifier(policy, settings: Settings) -> None:
     assert verifier.params["reasoning_effort"] == "minimal"
     plain = build_attempt_graph(1, profile(1), policy, settings)
     assert "reasoning_effort" not in next(n for n in plain.nodes if n.id == "t1_verify").params
+
+
+def suggested(difficulty: int, task: TaskType, tier: int) -> QueryProfile:
+    return QueryProfile(
+        difficulty=difficulty, task_type=task, suggested_tier=tier, source="learned"
+    )
+
+
+def test_difficulty_floor_keeps_the_rule_tier(policy) -> None:
+    floor = policy.model_copy(update={"start_from_difficulty": True})
+    plan = select_route(suggested(4, TaskType.MATH, 1), "balanced", floor)
+    assert plan.start_tier == 3 and plan.rule == "hard-proof-or-code"
+
+
+def test_learned_suggestion_raises_above_the_floor(policy) -> None:
+    floor = policy.model_copy(update={"start_from_difficulty": True})
+    plan = select_route(suggested(1, TaskType.CHAT, 2), "balanced", floor)
+    assert plan.start_tier == 2 and plan.rule == "learned-suggestion"
+
+
+def test_without_floor_the_suggestion_replaces_the_rule(policy) -> None:
+    no_floor = policy.model_copy(update={"start_from_difficulty": False})
+    plan = select_route(suggested(4, TaskType.MATH, 1), "balanced", no_floor)
+    assert plan.start_tier == 1 and plan.rule == "learned-suggestion"

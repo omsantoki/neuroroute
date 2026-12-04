@@ -35,6 +35,13 @@ rules:
   - {name: moderate-general,    difficulty: [4, 4], tier: 2}
   - {name: easy,                difficulty: [1, 3], tier: 1}
 
+# Starting tier. On: the first matching rule above is the lowest start, and the learned
+# router can only raise it (moderate/hard prompts start on a bigger model). Off: the
+# learned router's suggestion replaces the rule tier. Off by default: on the held-out
+# split, starting from difficulty moved 18 math/code items to tier 2-3, cost 33% more per
+# query and changed none of their answers (20261204T150115Z vs 20261204T150349Z).
+start_from_difficulty: false
+
 # Context nodes run once, before the samples of the first attempt, and are reused when
 # the ladder escalates. Each is added only when the profile needs it and its handler exists.
 context:
