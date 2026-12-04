@@ -19,28 +19,27 @@ cache, so the numbers measure routing alone. Answers are graded automatically: e
 alias match, final number, running the code against the dataset's tests, or (for
 open-ended items) `gpt-5-mini` against a reference answer.
 
-### Large held-out set: 531 questions
+### Large held-out set: 1,062 questions
 
-From `benchmark/results/20261204T163653Z.json`: 531 questions drawn at random from 1,062
-GSM8K, TriviaQA and MBPP items that share nothing with the development set. Accuracy is
-shown with its 95% interval.
+From `benchmark/results/20261204T181347Z.json`: 1,062 GSM8K, TriviaQA and MBPP questions
+that share nothing with the development set. Accuracy is shown with its 95% interval.
 
 | System | Accuracy | Avg cost / query | p50 latency | p95 latency |
 |---|---:|---:|---:|---:|
-| **NeuroRoute** | **92.7%** (90.1-94.6) | **$0.00137** | 6.72 s | 16.12 s |
-| Fixed small (tier 1 only) | 87.0% (83.9-89.6) | $0.00012 | 2.20 s | 4.84 s |
-| Fixed mid (tier 2 only) | 90.6% (87.8-92.8) | $0.00046 | 3.38 s | 8.75 s |
-| Fixed large (tier 3 only) | 94.2% (91.8-95.9) | $0.00410 | 2.48 s | 5.35 s |
+| **NeuroRoute** | **93.7%** (92.1-95.0) | **$0.00130** | 7.31 s | 18.14 s |
+| Fixed small (tier 1 only) | 87.9% (85.8-89.7) | $0.00012 | 2.17 s | 5.61 s |
+| Fixed mid (tier 2 only) | 91.4% (89.6-93.0) | $0.00046 | 4.44 s | 11.84 s |
+| Fixed large (tier 3 only) | 94.4% (92.8-95.6) | $0.00389 | 2.42 s | 5.01 s |
 
-- **Against always using the large model:** 66.6% cheaper for 1.5 fewer points; the
-  intervals overlap.
-- **Against the mid-size model:** 2.1 points more accurate at about three times its cost.
+- **Against always using the large model:** 66.6% cheaper for 0.7 fewer points; the
+  intervals overlap. Trivia: 419 of 450 against the flagship's 420.
+- **Against the mid-size model:** 2.3 points more accurate at about three times its cost.
 - **Perfect router:** sending each question to the cheapest tier that got it right would
-  score 96.4% at $0.00028. NeuroRoute captures 72% of that router's saving.
-- **Confidence means something:** of the 471 answers reported at 0.9 or more, 94% were
-  right; of the 7 below 0.5, 14% were.
-- **The other 531 questions are not answered yet:** the OpenAI account ran out of credit
-  during that half. Re-running the same command answers only the missing half (about $3).
+  score 96.6% at $0.00030. NeuroRoute captures 72% of that router's saving.
+- **Confidence means something:** of the 941 answers reported at 0.9 or more, 95% were
+  right; of the 13 below 0.5, 15% were.
+- **Latency is the price of checking:** the median answer takes 7.3 s against 2.4 s for a
+  single flagship call, because NeuroRoute samples twice and verifies.
 
 ### Hard factual set: SimpleQA
 
@@ -130,7 +129,7 @@ What these numbers also show:
 - **The verifier runs only when its score can change the stop/escalate decision.**
 - **The mid-size model alone is cheaper.** Routing pays for its checks (two samples and
   a verifier per attempt), so it beats the large model on cost, not the mid-size one;
-  it beats the mid-size model on accuracy (+2.1 points on the large set, +55 on SimpleQA).
+  it beats the mid-size model on accuracy (+2.3 points on the large set, +55 on SimpleQA).
 - **The learned router adds little so far.** It was trained on 134 items, 124 of
   them labelled "tier 1 is enough", and its held-out accuracy equals always picking
   tier 1. Feedback labels (`/feedback`, `scripts/retrain_router.py`) are how it gets
