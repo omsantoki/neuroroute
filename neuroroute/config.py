@@ -114,6 +114,12 @@ class Settings(BaseSettings):
     cache_ttl_s: int = Field(default=7 * 24 * 3600, gt=0)
     cache_max_entries: int = Field(default=2000, ge=1)
 
+    # Public deployment limits on routing endpoints (0 = off)
+    rate_limit_per_minute: int = Field(default=0, ge=0)
+    daily_budget_usd: float = Field(default=0.0, ge=0)
+    # Proxies in front of the API whose X-Forwarded-For entries are trusted
+    trusted_proxy_hops: int = Field(default=0, ge=0)
+
     # Routing policy file; empty means the bundled planner/policies.yaml
     policies_path: str | None = None
 

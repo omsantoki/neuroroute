@@ -51,3 +51,10 @@ Requests from the frontend SHALL go to a same-origin `/api` proxy, and the proxy
 #### Scenario: Key configured
 - **WHEN** `GATEWAY_API_KEY` is set and the frontend routes a query
 - **THEN** the gateway accepts the request and the bundle contains no key
+
+### Requirement: Proxy forwards the client address
+The web container's `/api/` proxy SHALL append the client address to `X-Forwarded-For`, so the gateway can rate limit browser users per client.
+
+#### Scenario: Browser route
+- **WHEN** a browser sends a route through the web frontend
+- **THEN** the API sees the browser's address in `X-Forwarded-For`

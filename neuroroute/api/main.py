@@ -13,6 +13,13 @@ from pydantic import BaseModel, Field, field_validator
 from neuroroute import __version__
 from neuroroute.analyzer.learned import LearnedRouter, TierSuggester
 from neuroroute.api.auth import key_middleware
+from neuroroute.api.limits import (
+    FallbackLimitStore,
+    LimitStore,
+    MemoryLimitStore,
+    RedisLimitStore,
+    UsageLimits,
+)
 from neuroroute.api.openai_compat import build_openai_router
 from neuroroute.cache.semantic import CacheBackend, RedisCacheBackend, SemanticCache
 from neuroroute.confidence.verifier import LLMVerifierHandler
@@ -143,7 +150,34 @@ def build_router(
     return ladder, Resources(registry, qdrant, web_search, cache)
 
 
-def create_app(*, router: Router | None = None, store: TelemetryStore | None = None) -> FastAPI:
+async def is_cached(
+    router: Router, query: str, mode: str, attachments: list[Attachment] | None, use_cache: bool
+) -> bool:
+    """True if the router's cache would answer this request (served free over the cap)."""
+    cache = getattr(router, "cache", None)
+    if cache is None or not use_cache or attachments:
+        return False
+    return (await cache.lookup(query, mode)).hit is not None
+
+
+def build_limits(settings: Settings) -> UsageLimits:
+    """Usage limits from settings; counters in Redis only when a limit is on."""
+    on = settings.rate_limit_per_minute > 0 or settings.daily_budget_usd > 0
+    store: LimitStore = (
+        FallbackLimitStore(RedisLimitStore(settings.redis_url)) if on else MemoryLimitStore()
+    )
+    return UsageLimits(
+        store, per_minute=settings.rate_limit_per_minute,
+        daily_budget_usd=settings.daily_budget_usd, trusted_hops=settings.trusted_proxy_hops,
+    )  # fmt: skip
+
+
+def create_app(
+    *,
+    router: Router | None = None,
+    store: TelemetryStore | None = None,
+    limits: UsageLimits | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if app.state.store is None:
@@ -157,6 +191,8 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
         finally:
             if app.state.registry is not None:
                 await app.state.registry.aclose()
+            if app.state.limits is not None:
+                await app.state.limits.aclose()
             if app.state.store is not None:
                 await app.state.store.close()
 
@@ -173,6 +209,17 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
     app.state.router = router
     app.state.store = store
     app.state.registry = None
+    app.state.limits = limits
+
+    def get_limits(request: Request) -> UsageLimits:
+        state = request.app.state
+        if state.limits is None:
+            try:
+                settings = get_settings()
+            except Exception:  # settings invalid: routing reports that itself
+                return UsageLimits(MemoryLimitStore())
+            state.limits = build_limits(settings)
+        return state.limits
 
     def get_router(request: Request) -> Router:
         state = request.app.state
@@ -220,10 +267,23 @@ def create_app(*, router: Router | None = None, store: TelemetryStore | None = N
         attachments: list[Attachment] | None = None,
         use_cache: bool = True,
     ) -> RouteResult:
+        limits = get_limits(request)
+        rate = await limits.check_rate(request)
+        if not rate.allowed:
+            raise HTTPException(
+                status_code=429, detail=rate.message,
+                headers={"Retry-After": str(rate.retry_after_s)},
+            )  # fmt: skip
         try:
-            result = await get_router(request).route(query, mode, attachments, use_cache=use_cache)
+            router = get_router(request)
+            if await limits.over_budget() and not await is_cached(
+                router, query, mode, attachments, use_cache
+            ):
+                raise HTTPException(status_code=429, detail=limits.budget_message())
+            result = await router.route(query, mode, attachments, use_cache=use_cache)
         except RouterConfigError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        await limits.record(result.total_cost_usd)
         if result.stop_reason == "error":
             errors = [f"{n.node_id}: {n.error}" for n in result.nodes if n.error]
             raise HTTPException(
