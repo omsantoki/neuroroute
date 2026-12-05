@@ -10,6 +10,32 @@ on cost without losing much accuracy.
 **Live demo:** https://32-236-107-92.sslip.io (rate limited, with a daily spending
 cap; see [Deployment](#deployment)).
 
+## SNH-AI-02 at a glance
+
+The challenge asks for a system that picks a computational path per input, not just a
+model. Each decision it lists is made per query:
+
+| Decision | How NeuroRoute makes it | Where |
+|---|---|---|
+| Which model runs | Start tier from difficulty, task and the learned router; climbs tier 1 → 2 → 3 when unsure | `planner/policy.py`, `escalation/ladder.py` |
+| Whether retrieval is needed | Analyzer flags documentation questions; a Qdrant retrieval node is added to the graph | `analyzer/heuristics.py`, `executor/rag.py` |
+| Whether vision/audio is needed | Images go to the vision model, audio to local Whisper, PDFs to text extraction before routing | `executor/multimodal.py`, `executor/audio.py` |
+| Whether a tool is invoked | Calculator for arithmetic, web lookup for current or unsure facts; generated code is run against the query's tests | `executor/tools/`, `confidence/hard_checks.py` |
+| Whether another model verifies | Verifier node when its grade can change the stop/escalate decision; always for high-risk requests | `confidence/verifier.py`, `planner/graph_builder.py` |
+| How much budget to allocate | Per-query cost and latency budget from difficulty and risk, capped globally | `planner/policy.py` |
+| When to stop reasoning | Stop when calibrated confidence clears the bar; otherwise escalate until the top tier or the budget | `escalation/ladder.py` |
+
+And the expected output:
+
+| Expected output | Evidence |
+|---|---|
+| At least 3 components/models | 3 model tiers, a verifier, a vision model, embeddings, Whisper, RAG, calculator, code runner, web lookup, semantic cache |
+| Dynamic routing | Every response returns its `plan` and `path`; the Test bench draws the executed graph |
+| Confidence estimation | Sample agreement, verifier grade and hard checks, calibrated to 0..1 ([calibration](#large-held-out-set-1062-questions)) |
+| Cost/latency tracking | Every node records model, tokens, cost and latency in Postgres; shown in the Log and dashboard |
+| Automatic escalation | Below the bar the ladder climbs a tier; without it accuracy drops 6.3 points ([ablations](#mixed-test-split-112-questions-and-what-each-stage-contributes)) |
+| Measurable improvement over a fixed pipeline | 66.7% cheaper than always using the flagship on 1,062 held-out questions for 0.7 points; +8 points at half the cost on SimpleQA |
+
 ## Results
 
 Tier models: `gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2), `gpt-5.5` (tier 3). There is no
@@ -37,7 +63,7 @@ merged into the `20261204T181347Z` run; every other item's route is unchanged.
   intervals overlap. Trivia: 418 of 450 against the flagship's 420.
 - **Against the mid-size model:** 2.2 points more accurate at about three times its cost.
 - **Perfect router:** sending each question to the cheapest tier that got it right would
-  score 96.6% at $0.00030. NeuroRoute captures 72% of that router's saving.
+  score 96.7% at $0.00030. NeuroRoute captures 72% of that router's saving.
 - **Confidence means something:** of the 942 answers reported at 0.9 or more, 95% were
   right; of the 12 below 0.5, 17% were.
 - **Latency is the price of checking:** the median answer takes 7.3 s against 2.4 s for a
@@ -168,6 +194,29 @@ What these numbers also show:
 The full report, per-category accuracy and the plots are next to the JSON file in
 `benchmark/results/`; the web frontend's Characteristics section shows them interactively.
 
+### Models, tokens and hardware
+
+- **Models:** OpenAI `gpt-5-nano` (tier 1), `gpt-5-mini` (tier 2, verifier, vision),
+  `gpt-5.5` (tier 3), `text-embedding-3-small` (retrieval, cache, router features);
+  faster-whisper `base` for audio. No model was fine-tuned.
+- **Learned router:** a scikit-learn logistic regression over query embeddings and
+  heuristic features, trained on CPU on the 134-item train split
+  (`models/router.pkl`, 20 KB).
+- **Retrieval:** Qdrant collection `neuroroute_docs` with FastAPI 0.115.0 documentation
+  chunks, embedded with `text-embedding-3-small`, top 4 per query.
+- **Hardware:** no GPU. Models run through the OpenAI API; Whisper runs on CPU (int8).
+  The live demo runs on one AWS t3.small (2 vCPU, 2 GB RAM).
+
+Token usage and end-to-end latency from the recorded demo run (`scripts/demo_run.json`,
+all nodes of the route included):
+
+| Query | Route | Tokens in / out | Cost | Latency |
+|---|---|---:|---:|---:|
+| "Hi! What can you help me with?" | Fast lane, tier 1, no escalation | 373 / 219 | $0.00022 | 2.7 s |
+| "What is 15% of 240?" | Calculator + tier 1, confident | 304 / 230 | $0.00020 | 4.5 s |
+| "According to the FastAPI docs, how do I run a background task ...?" | Retrieval + tier 1, escalated to tier 2 | 5,260 / 2,357 | $0.00404 | 17.6 s |
+| "Prove that there are infinitely many prime numbers." | Rated difficulty 5, started on tier 3 | 172 / 460 | $0.00790 | 5.2 s |
+
 ## Architecture
 
 NeuroRoute follows the SNH-AI-02 pipeline stage for stage:
@@ -284,7 +333,7 @@ Requirements: Docker, plus Python 3.11+ and [uv](https://docs.astral.sh/uv/) for
 local development and the benchmark.
 
 ```bash
-git clone <repo> neuroroute && cd neuroroute
+git clone https://github.com/omsantoki/neuroroute.git && cd neuroroute
 cp .env.example .env     # set OPENAI_API_KEY and the MODEL_* lines, e.g.
                          # MODEL_TIER1=openai:gpt-5-nano  MODEL_TIER2=openai:gpt-5-mini
                          # MODEL_TIER3=openai:gpt-5.5     MODEL_VERIFIER=openai:gpt-5-mini
