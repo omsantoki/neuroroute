@@ -214,8 +214,8 @@ all nodes of the route included):
 |---|---|---:|---:|---:|
 | "Hi! What can you help me with?" | Fast lane, tier 1, no escalation | 373 / 219 | $0.00022 | 2.7 s |
 | "What is 15% of 240?" | Calculator + tier 1, confident | 304 / 230 | $0.00020 | 4.5 s |
+| "Write a Python function is_palindrome(s) ..." | Router + tier 1, verified | 713 / 915 | $0.00073 | 6.8 s |
 | "According to the FastAPI docs, how do I run a background task ...?" | Retrieval + tier 1, escalated to tier 2 | 5,260 / 2,357 | $0.00404 | 17.6 s |
-| "Prove that there are infinitely many prime numbers." | Rated difficulty 5, started on tier 3 | 172 / 460 | $0.00790 | 5.2 s |
 
 ## Architecture
 
